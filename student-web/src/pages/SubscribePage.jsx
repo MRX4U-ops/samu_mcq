@@ -8,7 +8,7 @@ import {
   Crown, ChevronLeft, CheckCircle, MessageCircle, Star, Zap,
   BookOpen, Brain, Trophy, Target, Flame, Shield, ArrowRight,
   Ticket, Gift, Percent, Sparkles, Loader2, AlertCircle, Clock,
-  Copy, Check, QrCode, Upload, CreditCard, RefreshCw, Calendar, XCircle
+  Copy, Check, QrCode, Upload, CreditCard, RefreshCw, Calendar, XCircle, HelpCircle
 } from 'lucide-react';
 import styles from './SubscribePage.module.css';
 
@@ -408,10 +408,22 @@ export default function SubscribePage() {
               </div>
             )}
 
-            {subStatusKey === 'REJECTED' && liveSub.reason && (
-              <div style={{ marginTop: 12, padding: '10px 14px', borderRadius: 12, background: '#FEF2F2', border: '1px solid #FECACA', fontSize: 12.5, fontWeight: 700, color: '#991B1B', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <XCircle size={16} />
-                <span>Latest payment rejected: {liveSub.reason}. You may create a new order below.</span>
+            {subStatusKey === 'REJECTED' && (
+              <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 12, background: '#FEF2F2', border: '1px solid #FECACA', fontSize: 12.5, fontWeight: 700, color: '#991B1B', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <XCircle size={16} style={{ flexShrink: 0 }} />
+                  <span>
+                    Latest payment failed/rejected{liveSub.reason ? `: ${liveSub.reason}` : '.'} You may create a new order below or contact Help Desk & Support.
+                  </span>
+                </div>
+                <div>
+                  <Link
+                    to="/help?category=Payment%20Issue"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 9, background: '#DC2626', color: '#FFFFFF', textDecoration: 'none', fontSize: 12, fontWeight: 800 }}
+                  >
+                    <HelpCircle size={14} /> Open Help Desk & Support →
+                  </Link>
+                </div>
               </div>
             )}
           </div>
@@ -731,8 +743,24 @@ export default function SubscribePage() {
                         {h.verifiedAt && <span>Reviewed: {new Date(h.verifiedAt).toLocaleDateString()}</span>}
                       </div>
                       {h.rejectionReason && (
-                        <div style={{ marginTop: 6, color: '#B91C1C', fontWeight: 700 }}>
-                          Rejection Reason: {h.rejectionReason}
+                        <div style={{ marginTop: 6, color: '#B91C1C', fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                          <span>Rejection Reason: {h.rejectionReason}</span>
+                          <Link
+                            to={`/help?category=Payment%20Issue&orderId=${encodeURIComponent(h.orderId || '')}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 8, background: '#FEE2E2', color: '#991B1B', textDecoration: 'none', fontSize: 11.5, fontWeight: 800 }}
+                          >
+                            <HelpCircle size={13} /> Help Desk & Support
+                          </Link>
+                        </div>
+                      )}
+                      {!h.rejectionReason && (h.status === 'rejected' || h.status === 'failed') && (
+                        <div style={{ marginTop: 6 }}>
+                          <Link
+                            to={`/help?category=Payment%20Issue&orderId=${encodeURIComponent(h.orderId || '')}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 10px', borderRadius: 8, background: '#FEE2E2', color: '#991B1B', textDecoration: 'none', fontSize: 11.5, fontWeight: 800 }}
+                          >
+                            <HelpCircle size={13} /> Payment Failed — Contact Help Desk & Support
+                          </Link>
                         </div>
                       )}
                     </div>
@@ -742,6 +770,55 @@ export default function SubscribePage() {
             )}
           </div>
         )}
+
+        {/* ── Help Desk & Support (Always visible for payment issues & failed payments) ── */}
+        <div className={styles.card} style={{ borderColor: (subStatusKey === 'REJECTED' || submitError || orderError) ? '#FECACA' : '#BAE6FD', background: (subStatusKey === 'REJECTED' || submitError || orderError) ? '#FFFBFB' : '#FFFFFF' }}>
+          <div className={styles.cardLabel} style={{ color: (subStatusKey === 'REJECTED' || submitError || orderError) ? '#B91C1C' : '#0284C7' }}>
+            ✦ HELP DESK & SUPPORT (PAYMENT ISSUES)
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0F172A', marginBottom: 4 }}>
+                {(subStatusKey === 'REJECTED' || submitError || orderError)
+                  ? 'Payment failed or rejected? Our support team can verify & help immediately.'
+                  : 'Having trouble with UPI payment, UTR submission, or activation?'}
+              </div>
+              <div style={{ fontSize: 12.5, color: '#475569', lineHeight: 1.5 }}>
+                Raise a high-priority <strong>Payment Issue</strong> ticket with your Order ID / UTR and track admin replies directly in the Help Desk, or message us on Telegram.
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <Link
+                to={`/help?category=Payment%20Issue${activeOrder?.orderId ? `&orderId=${encodeURIComponent(activeOrder.orderId)}` : ''}`}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 7,
+                  padding: '10px 16px', borderRadius: 12,
+                  background: 'linear-gradient(135deg, #E11D48, #BE123C)',
+                  color: '#FFFFFF', textDecoration: 'none',
+                  fontSize: 13, fontWeight: 800,
+                  boxShadow: '0 4px 14px rgba(225, 29, 72, 0.25)'
+                }}
+              >
+                <HelpCircle size={16} />
+                <span>Open Help Desk & Support</span>
+              </Link>
+              <a
+                href="https://t.me/mrx4u"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  padding: '10px 14px', borderRadius: 12,
+                  background: '#E0F2FE', color: '#0369A1',
+                  textDecoration: 'none', fontSize: 12.5, fontWeight: 800
+                }}
+              >
+                <MessageCircle size={15} />
+                <span>Telegram @mrx4u</span>
+              </a>
+            </div>
+          </div>
+        </div>
 
         {/* ── Features Included ── */}
         {!isSubscribed && (

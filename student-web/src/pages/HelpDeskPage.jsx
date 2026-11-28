@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   HelpCircle, Send, ChevronLeft, Ticket, CheckCircle,
   MessageSquare, RefreshCw, Clock, ShieldCheck, ExternalLink
@@ -29,8 +29,16 @@ const STATUS_META = {
 
 export default function HelpDeskPage() {
   const { user } = useAuth();
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('General Support');
+  const [searchParams] = useSearchParams();
+  const initialCat = CATEGORIES.includes(searchParams.get('category'))
+    ? searchParams.get('category')
+    : 'General Support';
+  const initialOrderId = searchParams.get('orderId') || '';
+  const initialTitle = searchParams.get('subject')
+    || (initialOrderId ? `Payment Issue - Order ${initialOrderId}` : '');
+
+  const [title, setTitle] = useState(initialTitle);
+  const [category, setCategory] = useState(initialCat);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
