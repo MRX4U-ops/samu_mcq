@@ -280,46 +280,40 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         )}
       </div>
 
-      {/* Subject Topics Bar */}
-      {topics.length > 0 && (
-        <div className={styles.topicsSection}>
-          <div className={styles.topicsHeaderRow}>
-            <span className={styles.topicsCount}>
-              {selectedYear === 'all' ? `All Subjects (${visibleTopics.length})` : `${activeYearObj.label} Subjects (${visibleTopics.length})`}
-            </span>
-            {visibleTopics.length > 10 && (
+      {/* Left Sidebar (Subjects in rows) + Right Media Content */}
+      <div className={styles.workspaceLayout}>
+        {topics.length > 0 && (
+          <aside className={styles.topicsSidebar}>
+            <div className={styles.topicsHeaderRow}>
+              <span className={styles.topicsCount}>
+                {selectedYear === 'all' ? `All Subjects (${visibleTopics.length})` : `${activeYearObj.label} (${visibleTopics.length})`}
+              </span>
+            </div>
+            <div className={styles.topicsSidebarList}>
               <button
                 type="button"
-                className={styles.toggleTopicsBtn}
-                onClick={() => setShowAllTopics((v) => !v)}
+                className={`${styles.topicRowBtn} ${selectedTopicId === 0 ? styles.topicRowBtnActive : ''}`}
+                onClick={() => setSelectedTopicId(0)}
               >
-                {showAllTopics ? 'Show Less ▲' : `Show All ${visibleTopics.length} Subjects ▼`}
+                <span className={styles.topicRowLabel}>All Subjects</span>
+                <span className={styles.topicRowBadge}>{visibleTopics.length}</span>
               </button>
-            )}
-          </div>
-          <div className={showAllTopics ? styles.topicsGrid : styles.topicsRow}>
-            <button
-              type="button"
-              className={`${styles.topicChip} ${selectedTopicId === 0 ? styles.topicChipActive : ''}`}
-              onClick={() => setSelectedTopicId(0)}
-            >
-              All ({visibleTopics.length})
-            </button>
-            {visibleTopics.map((t) => (
-              <button
-                type="button"
-                key={t.id}
-                className={`${styles.topicChip} ${selectedTopicId === t.id ? styles.topicChipActive : ''}`}
-                onClick={() => setSelectedTopicId(t.id)}
-              >
-                {t.title}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+              {visibleTopics.map((t) => (
+                <button
+                  type="button"
+                  key={t.id}
+                  className={`${styles.topicRowBtn} ${selectedTopicId === t.id ? styles.topicRowBtnActive : ''}`}
+                  onClick={() => setSelectedTopicId(t.id)}
+                >
+                  <span className={styles.topicRowLabel}>{t.title}</span>
+                </button>
+              ))}
+            </div>
+          </aside>
+        )}
 
-      {/* Filter & Search */}
+        <div className={styles.mediaMain}>
+          {/* Filter & Search */}
       <div className={styles.controls}>
         <div className={styles.filterTabs}>
           <button
@@ -520,6 +514,8 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
           )}
         </>
       )}
+        </div>
+      </div>
 
       {/* Built-in Player Modal (Video + PDF) */}
       {activeMedia && (

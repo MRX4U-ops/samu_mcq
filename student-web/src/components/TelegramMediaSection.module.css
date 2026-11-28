@@ -133,15 +133,30 @@
   line-height: 1.45;
 }
 
-.topicsSection {
-  margin-bottom: 14px;
+.workspaceLayout {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.topicsSidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px;
+  position: sticky;
+  top: 84px;
 }
 
 .topicsHeaderRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .topicsCount {
@@ -152,53 +167,86 @@
   letter-spacing: 0.4px;
 }
 
-.toggleTopicsBtn {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8 !important;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.topicsRow {
+.topicsSidebarList {
   display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 6px;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 68vh;
+  overflow-y: auto;
+  padding-right: 4px;
   scrollbar-width: thin;
 }
 
-.topicsGrid {
+.topicRowBtn {
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-}
-
-.topicChip {
-  flex-shrink: 0;
-  padding: 7px 13px;
+  padding: 9px 11px;
   border-radius: 10px;
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
+  border: 1px solid transparent;
+  background: transparent;
   color: #1e293b !important;
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
-.topicChip:hover {
-  border-color: #0284c7;
-  background: #f0f9ff;
+.topicRowBtn:hover {
+  background: #e0f2fe;
+  border-color: #bae6fd;
+  color: #0f4c75 !important;
 }
 
-.topicChipActive {
-  background: #0f4c75;
-  border-color: #0f4c75;
+.topicRowBtnActive {
+  background: #0f4c75 !important;
+  border-color: #0f4c75 !important;
   color: #ffffff !important;
+  font-weight: 700;
+}
+
+.topicRowLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topicRowBadge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 76, 117, 0.1);
+  color: #0f4c75;
+  flex-shrink: 0;
+}
+
+.topicRowBtnActive .topicRowBadge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.mediaMain {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 820px) {
+  .workspaceLayout {
+    flex-direction: column;
+  }
+
+  .topicsSidebar {
+    width: 100%;
+    position: static;
+  }
+
+  .topicsSidebarList {
+    max-height: 220px;
+  }
 }
 
 .controls {
