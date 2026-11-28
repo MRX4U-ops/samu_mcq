@@ -223,7 +223,7 @@ const NEW_HUB_ITEMS = [
   },
   {
     id: 'notes',
-    label: 'Study Notes',
+    label: 'SamDTU Notes WB',
     sub: 'High-Yield Guides',
     tag: 'GUIDES',
     to: '/telegram-media?channel=notes',
