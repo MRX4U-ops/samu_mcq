@@ -243,7 +243,7 @@ const NEW_HUB_ITEMS = [
     label: 'SSMU Portal',
     sub: 'University Site',
     tag: 'CAMPUS',
-    href: 'https://ssmu.org',
+    href: 'https://mt.sammu.uz/login/index.php',
     icon: Globe,
     iconBg: 'linear-gradient(135deg, #0F4C75 0%, #1A6FA8 50%, #1E40AF 100%)',
     glowColor: 'rgba(15, 76, 117, 0.45)',
