@@ -6,20 +6,26 @@ const {
   TELEGRAM_API_HASH,
   TELEGRAM_SESSION_STRING,
   TELEGRAM_GROUP_ID,
+  TELEGRAM_NOTES_GROUP_ID,
 } = require('../config/env');
 
 let client = null;
 let connectingPromise = null;
-let cachedEntity = null;
+const entityCache = new Map();
 const feedCache = new Map();
 const CACHE_TTL_MS = 5 * 1000; // 5s short cache so Telegram adds/deletes sync live
 
-function isConfigured() {
+function resolveRawGroupId(channel = 'default') {
+  if (channel === 'notes') return TELEGRAM_NOTES_GROUP_ID;
+  return TELEGRAM_GROUP_ID;
+}
+
+function isConfigured(channel = 'default') {
   return Boolean(
     TELEGRAM_API_ID &&
     TELEGRAM_API_HASH &&
     TELEGRAM_SESSION_STRING &&
-    TELEGRAM_GROUP_ID
+    resolveRawGroupId(channel)
   );
 }
 
@@ -55,16 +61,20 @@ async function getClient() {
   return connectingPromise;
 }
 
-async function getGroupEntity() {
-  if (cachedEntity) return cachedEntity;
+async function getGroupEntity(channel = 'default') {
+  if (entityCache.has(channel)) return entityCache.get(channel);
   const tgClient = await getClient();
 
-  const rawId = TELEGRAM_GROUP_ID;
+  const rawId = resolveRawGroupId(channel);
+  if (!rawId) {
+    throw new Error(`Telegram ${channel} channel is not configured yet.`);
+  }
   try {
     // Support @username, t.me/link, or numeric chat/channel ID
     const target = /^-?\d+$/.test(rawId) ? bigInt(rawId) : rawId;
-    cachedEntity = await tgClient.getEntity(target);
-    return cachedEntity;
+    const entity = await tgClient.getEntity(target);
+    entityCache.set(channel, entity);
+    return entity;
   } catch (err) {
     // Fallback: search dialogs by matching ID or title
     const dialogs = await tgClient.getDialogs({ limit: 100 });
@@ -77,8 +87,8 @@ async function getGroupEntity() {
       );
     });
     if (match && match.entity) {
-      cachedEntity = match.entity;
-      return cachedEntity;
+      entityCache.set(channel, match.entity);
+      return match.entity;
     }
     throw new Error(`Could not resolve Telegram group "${rawId}": ${err.message}`);
   }
@@ -142,15 +152,15 @@ function parseMediaMessage(msg) {
   };
 }
 
-async function getForumTopics({ forceRefresh = false } = {}) {
-  const cacheKey = 'topics';
+async function getForumTopics({ channel = 'default', forceRefresh = false } = {}) {
+  const cacheKey = `${channel}:topics`;
   const cached = feedCache.get(cacheKey);
   if (!forceRefresh && cached && Date.now() - cached.ts < CACHE_TTL_MS) {
     return cached.data;
   }
 
   const tgClient = await getClient();
-  const entity = await getGroupEntity();
+  const entity = await getGroupEntity(channel);
 
   try {
     const res = await tgClient.invoke(
@@ -191,15 +201,15 @@ function sortMediaSequence(items) {
   return [...items].sort((a, b) => a.id - b.id);
 }
 
-async function getGroupMedia({ limit = 200, offsetId = 0, type = 'all', topicId = 0, forceRefresh = false } = {}) {
-  const cacheKey = `${limit}:${offsetId}:${type}:${topicId}`;
+async function getGroupMedia({ channel = 'default', limit = 200, offsetId = 0, type = 'all', topicId = 0, forceRefresh = false } = {}) {
+  const cacheKey = `${channel}:${limit}:${offsetId}:${type}:${topicId}`;
   const cached = feedCache.get(cacheKey);
   if (!forceRefresh && cached && Date.now() - cached.ts < CACHE_TTL_MS) {
     return cached.data;
   }
 
   const tgClient = await getClient();
-  const entity = await getGroupEntity();
+  const entity = await getGroupEntity(channel);
 
   const isTopicQuery = Boolean(topicId && Number(topicId) > 0);
   const maxItems = isTopicQuery ? Math.min(limit, 500) : Math.min(limit, 100);
@@ -254,9 +264,9 @@ async function getGroupMedia({ limit = 200, offsetId = 0, type = 'all', topicId 
   return result;
 }
 
-async function streamMedia(messageId, req, res) {
+async function streamMedia(messageId, req, res, channel = 'default') {
   const tgClient = await getClient();
-  const entity = await getGroupEntity();
+  const entity = await getGroupEntity(channel);
 
   const msgs = await tgClient.getMessages(entity, { ids: [Number(messageId)] });
   const msg = msgs && msgs[0];
@@ -377,9 +387,9 @@ async function streamMedia(messageId, req, res) {
   res.end();
 }
 
-async function getThumbnail(messageId, res) {
+async function getThumbnail(messageId, res, channel = 'default') {
   const tgClient = await getClient();
-  const entity = await getGroupEntity();
+  const entity = await getGroupEntity(channel);
 
   const msgs = await tgClient.getMessages(entity, { ids: [Number(messageId)] });
   const msg = msgs && msgs[0];

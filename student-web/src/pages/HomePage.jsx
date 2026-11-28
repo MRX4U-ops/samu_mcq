@@ -226,7 +226,7 @@ const NEW_HUB_ITEMS = [
     label: 'Study Notes',
     sub: 'High-Yield Guides',
     tag: 'GUIDES',
-    to: '/guidance',
+    to: '/telegram-media?channel=notes',
     icon: BookOpen,
     iconBg: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #60A5FA 100%)',
     glowColor: 'rgba(37, 99, 235, 0.45)',

@@ -95,13 +95,13 @@ function formatDate(iso) {
   }
 }
 
-export default function TelegramMediaSection({ compact = false, initialLimit = 300 }) {
+export default function TelegramMediaSection({ compact = false, initialLimit = 300, channel = 'default' }) {
   const [items, setItems] = useState([]);
   const [topics, setTopics] = useState([]);
   const [selectedYear, setSelectedYear] = useState('all');
   const [selectedTopicId, setSelectedTopicId] = useState(0);
   const [showAllTopics, setShowAllTopics] = useState(true);
-  const [groupTitle, setGroupTitle] = useState('SAMU TIGERS');
+  const [groupTitle, setGroupTitle] = useState(channel === 'notes' ? 'Study Notes Channel' : 'SAMU TIGERS');
   const [filter, setFilter] = useState('all'); // 'all' | 'video' | 'pdf'
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -117,7 +117,10 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
 
   const fetchTopics = async (forceRefresh = false) => {
     try {
-      const qs = forceRefresh ? '?refresh=1' : '';
+      const params = new URLSearchParams();
+      if (channel !== 'default') params.set('channel', channel);
+      if (forceRefresh) params.set('refresh', '1');
+      const qs = params.toString() ? `?${params.toString()}` : '';
       const res = await fetch(`${API_BASE_URL}/api/telegram/topics${qs}`);
       if (!res.ok) return;
       const data = await res.json();
@@ -142,6 +145,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         limit: String(limitToFetch),
         type: selectedType,
       });
+      if (channel !== 'default') params.set('channel', channel);
       if (offset) params.set('offsetId', String(offset));
       if (topicId) params.set('topicId', String(topicId));
       if (forceRefresh) params.set('refresh', '1');
@@ -204,8 +208,13 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       })
     : topics;
 
-  const streamUrl = (id, download = false) =>
-    `${API_BASE_URL}/api/telegram/stream/${id}${download ? '?download=1' : ''}`;
+  const streamUrl = (id, download = false) => {
+    const p = new URLSearchParams();
+    if (download) p.set('download', '1');
+    if (channel !== 'default') p.set('channel', channel);
+    const qs = p.toString() ? `?${p.toString()}` : '';
+    return `${API_BASE_URL}/api/telegram/stream/${id}${qs}`;
+  };
 
   return (
     <section className={styles.wrapper}>
@@ -410,7 +419,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                     <>
                       {item.hasThumb ? (
                         <img
-                          src={`${API_BASE_URL}/api/telegram/thumb/${item.id}`}
+                          src={`${API_BASE_URL}/api/telegram/thumb/${item.id}${channel !== 'default' ? `?channel=${channel}` : ''}`}
                           alt={item.title}
                           className={styles.thumbImg}
                           loading="lazy"

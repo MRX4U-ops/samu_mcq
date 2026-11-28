@@ -4,22 +4,25 @@ const telegramService = require('../services/telegramService');
 
 // GET /api/telegram/status
 router.get('/status', (req, res) => {
+  const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   res.json({
-    configured: telegramService.isConfigured(),
+    configured: telegramService.isConfigured(channel),
+    channel,
   });
 });
 
 // GET /api/telegram/topics
 router.get('/topics', async (req, res) => {
+  const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
-    if (!telegramService.isConfigured()) {
+    if (!telegramService.isConfigured(channel)) {
       return res.status(503).json({
         configured: false,
         topics: [],
       });
     }
     const forceRefresh = req.query.refresh === '1';
-    const data = await telegramService.getForumTopics({ forceRefresh });
+    const data = await telegramService.getForumTopics({ channel, forceRefresh });
     res.json({ configured: true, ...data });
   } catch (err) {
     console.error('Telegram topics error:', err.message);
@@ -29,11 +32,14 @@ router.get('/topics', async (req, res) => {
 
 // GET /api/telegram/feed?limit=30&offsetId=0&type=all&topicId=0
 router.get('/feed', async (req, res) => {
+  const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
-    if (!telegramService.isConfigured()) {
+    if (!telegramService.isConfigured(channel)) {
       return res.status(503).json({
         configured: false,
-        error: 'Telegram group sync is not configured yet on the server.',
+        error: channel === 'notes'
+          ? 'Study Notes Telegram channel is not configured yet (set TELEGRAM_NOTES_GROUP_ID on the server).'
+          : 'Telegram group sync is not configured yet on the server.',
       });
     }
 
@@ -46,7 +52,7 @@ router.get('/feed', async (req, res) => {
       ? req.query.type
       : 'all';
 
-    const data = await telegramService.getGroupMedia({ limit, offsetId, type, topicId, forceRefresh });
+    const data = await telegramService.getGroupMedia({ channel, limit, offsetId, type, topicId, forceRefresh });
     res.json({ configured: true, ...data });
   } catch (err) {
     console.error('Telegram feed error:', err.message);
@@ -56,8 +62,9 @@ router.get('/feed', async (req, res) => {
 
 // GET /api/telegram/stream/:messageId
 router.get('/stream/:messageId', async (req, res) => {
+  const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
-    await telegramService.streamMedia(req.params.messageId, req, res);
+    await telegramService.streamMedia(req.params.messageId, req, res, channel);
   } catch (err) {
     console.error('Telegram stream error:', err.message);
     if (!res.headersSent) {
@@ -70,8 +77,9 @@ router.get('/stream/:messageId', async (req, res) => {
 
 // GET /api/telegram/thumb/:messageId
 router.get('/thumb/:messageId', async (req, res) => {
+  const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
-    await telegramService.getThumbnail(req.params.messageId, res);
+    await telegramService.getThumbnail(req.params.messageId, res, channel);
   } catch (err) {
     if (!res.headersSent) res.status(404).end();
   }

@@ -17,5 +17,6 @@ module.exports = {
   TELEGRAM_API_HASH: process.env.TELEGRAM_API_HASH?.trim() || '',
   TELEGRAM_SESSION_STRING: process.env.TELEGRAM_SESSION_STRING?.trim() || '',
   TELEGRAM_GROUP_ID: process.env.TELEGRAM_GROUP_ID?.trim() || '',
+  TELEGRAM_NOTES_GROUP_ID: process.env.TELEGRAM_NOTES_GROUP_ID?.trim() || '',
   PORT: process.env.PORT || 5000,
 };
