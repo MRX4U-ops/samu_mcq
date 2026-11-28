@@ -118,61 +118,121 @@ async function getGroupEntity(channel = 'default') {
 }
 
 function parseMediaMessage(msg) {
-  if (!msg || !msg.media || !msg.media.document) return null;
+  if (!msg || msg.action) return null;
 
-  const doc = msg.media.document;
-  const mimeType = doc.mimeType || '';
-  const size = Number(doc.size || 0);
-  const attrs = doc.attributes || [];
-
-  let fileName = '';
-  let isVideo = false;
-  let duration = 0;
-
-  for (const attr of attrs) {
-    if (attr.className === 'DocumentAttributeFilename' && attr.fileName) {
-      fileName = attr.fileName;
-    }
-    if (attr.className === 'DocumentAttributeVideo') {
-      isVideo = true;
-      duration = Number(attr.duration || 0);
-    }
-  }
-
-  const lowerName = fileName.toLowerCase();
-  const isPdf = mimeType === 'application/pdf' || lowerName.endsWith('.pdf');
-  const isVideoFile =
-    isVideo ||
-    mimeType.startsWith('video/') ||
-    /\.(mp4|mkv|webm|mov|avi)$/i.test(lowerName);
-
-  if (!isVideoFile && !isPdf) {
-    // Also allow common study document formats
-    const isStudyDoc = /\.(docx?|pptx?|xlsx?|txt)$/i.test(lowerName);
-    if (!isStudyDoc) return null;
-  }
-
-  const category = isVideoFile ? 'video' : isPdf ? 'pdf' : 'document';
   const rawCaption = (msg.message || '').trim();
   const captionLines = rawCaption ? rawCaption.split('\n').map((l) => l.trim()).filter(Boolean) : [];
-  const title =
-    captionLines[0]?.slice(0, 120) ||
-    fileName ||
-    `${category.toUpperCase()} #${msg.id}`;
-  const subCaption = captionLines.length > 1 ? captionLines.slice(1).join('\n') : '';
+  const dateIso = msg.date ? new Date(msg.date * 1000).toISOString() : null;
 
-  return {
-    id: msg.id,
-    type: category,
-    title,
-    caption: subCaption,
-    fileName,
-    mimeType: mimeType || (isPdf ? 'application/pdf' : 'video/mp4'),
-    size,
-    duration,
-    date: msg.date ? new Date(msg.date * 1000).toISOString() : null,
-    hasThumb: Boolean(doc.thumbs && doc.thumbs.length > 0),
-  };
+  // 1. Document / Video / PDF / PPT / DOCX / etc.
+  if (msg.media && msg.media.document) {
+    const doc = msg.media.document;
+    const mimeType = doc.mimeType || '';
+    const size = Number(doc.size || 0);
+    const attrs = doc.attributes || [];
+
+    let fileName = '';
+    let isVideo = false;
+    let isSticker = false;
+    let duration = 0;
+
+    for (const attr of attrs) {
+      if (attr.className === 'DocumentAttributeFilename' && attr.fileName) {
+        fileName = attr.fileName;
+      }
+      if (attr.className === 'DocumentAttributeVideo') {
+        isVideo = true;
+        duration = Number(attr.duration || 0);
+      }
+      if (attr.className === 'DocumentAttributeSticker') {
+        isSticker = true;
+      }
+    }
+
+    if (isSticker) return null;
+
+    const lowerName = fileName.toLowerCase();
+    const extMatch = lowerName.match(/\.([a-z0-9]+)$/);
+    const ext = extMatch ? extMatch[1].toUpperCase() : '';
+
+    const isPdf = mimeType === 'application/pdf' || lowerName.endsWith('.pdf');
+    const isVideoFile =
+      isVideo ||
+      mimeType.startsWith('video/') ||
+      /\.(mp4|mkv|webm|mov|avi)$/i.test(lowerName);
+    const isImageFile =
+      mimeType.startsWith('image/') ||
+      /\.(jpe?g|png|gif|webp|bmp)$/i.test(lowerName);
+
+    const category = isVideoFile
+      ? 'video'
+      : isPdf
+        ? 'pdf'
+        : isImageFile
+          ? 'image'
+          : 'document';
+
+    const title =
+      captionLines[0]?.slice(0, 120) ||
+      fileName ||
+      `${category.toUpperCase()} #${msg.id}`;
+    const subCaption = captionLines.length > 1 ? captionLines.slice(1).join('\n') : '';
+
+    return {
+      id: msg.id,
+      type: category,
+      ext: ext || (isVideoFile ? 'VIDEO' : isPdf ? 'PDF' : isImageFile ? 'IMAGE' : 'FILE'),
+      title,
+      caption: subCaption,
+      fileName,
+      mimeType: mimeType || (isPdf ? 'application/pdf' : isVideoFile ? 'video/mp4' : 'application/octet-stream'),
+      size,
+      duration,
+      date: dateIso,
+      hasThumb: Boolean(doc.thumbs && doc.thumbs.length > 0),
+    };
+  }
+
+  // 2. Telegram Photo
+  if (msg.media && msg.media.photo) {
+    const title = captionLines[0]?.slice(0, 120) || `Study Image #${msg.id}`;
+    const subCaption = captionLines.length > 1 ? captionLines.slice(1).join('\n') : '';
+    return {
+      id: msg.id,
+      type: 'image',
+      ext: 'PHOTO',
+      title,
+      caption: subCaption,
+      fileName: `photo_${msg.id}.jpg`,
+      mimeType: 'image/jpeg',
+      size: 0,
+      duration: 0,
+      date: dateIso,
+      hasThumb: true,
+    };
+  }
+
+  // 3. Text Note / Announcement
+  if (rawCaption) {
+    const title = captionLines[0]?.slice(0, 120) || `Note #${msg.id}`;
+    const subCaption = captionLines.length > 1 ? captionLines.slice(1).join('\n') : '';
+    return {
+      id: msg.id,
+      type: 'note',
+      ext: 'NOTE',
+      title,
+      caption: subCaption,
+      fullText: rawCaption,
+      fileName: '',
+      mimeType: 'text/plain',
+      size: 0,
+      duration: 0,
+      date: dateIso,
+      hasThumb: false,
+    };
+  }
+
+  return null;
 }
 
 async function getForumTopics({ channel = 'default', forceRefresh = false } = {}) {
@@ -262,7 +322,13 @@ async function getGroupMedia({ channel = 'default', limit = 200, offsetId = 0, t
       oldestMessageId = msg.id;
       const parsed = parseMediaMessage(msg);
       if (!parsed) continue;
-      if (type !== 'all' && parsed.type !== type) continue;
+      if (type !== 'all') {
+        if (type === 'note') {
+          if (parsed.type !== 'note' && parsed.type !== 'image') continue;
+        } else if (parsed.type !== type) {
+          continue;
+        }
+      }
       items.push(parsed);
       if (items.length >= maxItems) break;
     }
@@ -293,7 +359,21 @@ async function streamMedia(messageId, req, res, channel = 'default') {
 
   const msgs = await tgClient.getMessages(entity, { ids: [Number(messageId)] });
   const msg = msgs && msgs[0];
-  if (!msg || !msg.media || !msg.media.document) {
+  if (!msg || !msg.media) {
+    return res.status(404).json({ error: 'Media not found' });
+  }
+
+  if (msg.media.photo && !msg.media.document) {
+    const buffer = await tgClient.downloadMedia(msg);
+    if (!buffer) return res.status(404).json({ error: 'Image not found' });
+    const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Content-Disposition', `${disposition}; filename="photo_${messageId}.jpg"`);
+    res.set('Cache-Control', 'public, max-age=3600');
+    return res.send(buffer);
+  }
+
+  if (!msg.media.document) {
     return res.status(404).json({ error: 'Media not found' });
   }
 
@@ -307,8 +387,23 @@ async function streamMedia(messageId, req, res, channel = 'default') {
       fileName = attr.fileName;
     }
   }
-  if (fileName.toLowerCase().endsWith('.pdf')) {
+  const lowerFile = fileName.toLowerCase();
+  if (lowerFile.endsWith('.pdf')) {
     mimeType = 'application/pdf';
+  } else if (lowerFile.endsWith('.pptx')) {
+    mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  } else if (lowerFile.endsWith('.ppt')) {
+    mimeType = 'application/vnd.ms-powerpoint';
+  } else if (lowerFile.endsWith('.docx')) {
+    mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  } else if (lowerFile.endsWith('.doc')) {
+    mimeType = 'application/msword';
+  } else if (lowerFile.endsWith('.xlsx')) {
+    mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  } else if (lowerFile.endsWith('.xls')) {
+    mimeType = 'application/vnd.ms-excel';
+  } else if (lowerFile.endsWith('.txt')) {
+    mimeType = 'text/plain; charset=utf-8';
   }
 
   const isVideoStream = mimeType.startsWith('video/') || /\.(mp4|mkv|webm|mov|avi)$/i.test(fileName);
@@ -416,7 +511,19 @@ async function getThumbnail(messageId, res, channel = 'default') {
 
   const msgs = await tgClient.getMessages(entity, { ids: [Number(messageId)] });
   const msg = msgs && msgs[0];
-  if (!msg || !msg.media || !msg.media.document || !msg.media.document.thumbs?.length) {
+  if (!msg || !msg.media) {
+    return res.status(404).end();
+  }
+
+  if (msg.media.photo && !msg.media.document) {
+    const buffer = await tgClient.downloadMedia(msg);
+    if (!buffer) return res.status(404).end();
+    res.set('Content-Type', 'image/jpeg');
+    res.set('Cache-Control', 'public, max-age=86400');
+    return res.send(buffer);
+  }
+
+  if (!msg.media.document || !msg.media.document.thumbs?.length) {
     return res.status(404).end();
   }
 

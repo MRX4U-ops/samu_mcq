@@ -48,7 +48,7 @@ router.get('/feed', async (req, res) => {
     const limit = Math.min(parseInt(req.query.limit || defaultLimit, 10), 500);
     const offsetId = parseInt(req.query.offsetId || '0', 10);
     const forceRefresh = req.query.refresh === '1';
-    const type = ['all', 'video', 'pdf', 'document'].includes(req.query.type)
+    const type = ['all', 'video', 'pdf', 'document', 'note', 'image'].includes(req.query.type)
       ? req.query.type
       : 'all';
 

@@ -314,32 +314,48 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
 
         <div className={styles.mediaMain}>
           {/* Filter & Search */}
-      <div className={styles.controls}>
-        <div className={styles.filterTabs}>
-          <button
-            type="button"
-            className={`${styles.filterTab} ${filter === 'all' ? styles.filterTabActive : ''}`}
-            onClick={() => setFilter('all')}
-          >
-            All Media
-          </button>
-          <button
-            type="button"
-            className={`${styles.filterTab} ${filter === 'video' ? styles.filterTabActive : ''}`}
-            onClick={() => setFilter('video')}
-          >
-            <Play size={13} />
-            <span>Videos</span>
-          </button>
-          <button
-            type="button"
-            className={`${styles.filterTab} ${filter === 'pdf' ? styles.filterTabActive : ''}`}
-            onClick={() => setFilter('pdf')}
-          >
-            <FileText size={13} />
-            <span>PDFs &amp; Notes</span>
-          </button>
-        </div>
+          <div className={styles.controls}>
+            <div className={styles.filterTabs}>
+              <button
+                type="button"
+                className={`${styles.filterTab} ${filter === 'all' ? styles.filterTabActive : ''}`}
+                onClick={() => setFilter('all')}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                className={`${styles.filterTab} ${filter === 'video' ? styles.filterTabActive : ''}`}
+                onClick={() => setFilter('video')}
+              >
+                <Play size={13} />
+                <span>Videos</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.filterTab} ${filter === 'pdf' ? styles.filterTabActive : ''}`}
+                onClick={() => setFilter('pdf')}
+              >
+                <FileText size={13} />
+                <span>PDFs</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.filterTab} ${filter === 'document' ? styles.filterTabActive : ''}`}
+                onClick={() => setFilter('document')}
+              >
+                <FileText size={13} />
+                <span>PPT / Docs</span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.filterTab} ${filter === 'note' ? styles.filterTabActive : ''}`}
+                onClick={() => setFilter('note')}
+              >
+                <BookOpen size={13} />
+                <span>Notes &amp; Images</span>
+              </button>
+            </div>
 
         <div className={styles.searchBox}>
           <Search size={15} className={styles.searchIcon} />
@@ -434,11 +450,27 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                         </span>
                       )}
                     </>
+                  ) : item.type === 'image' ? (
+                    <>
+                      <img
+                        src={`${API_BASE_URL}/api/telegram/thumb/${item.id}${channel !== 'default' ? `?channel=${channel}` : ''}`}
+                        alt={item.title}
+                        className={styles.thumbImg}
+                        loading="lazy"
+                      />
+                      <span className={styles.durationBadge}>{item.ext || 'PHOTO'}</span>
+                    </>
+                  ) : item.type === 'note' ? (
+                    <div className={styles.notePlaceholder}>
+                      <BookOpen size={24} />
+                      <span className={styles.noteBadge}>NOTE</span>
+                      <p className={styles.noteSnippet}>{item.fullText || item.title}</p>
+                    </div>
                   ) : (
                     <div className={styles.pdfPlaceholder}>
                       <FileText size={34} />
                       <span className={styles.pdfBadge}>
-                        {item.type === 'pdf' ? 'PDF DOCUMENT' : 'STUDY FILE'}
+                        {item.ext || (item.type === 'pdf' ? 'PDF' : 'FILE')}
                       </span>
                     </div>
                   )}
@@ -477,18 +509,30 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                         <>
                           <Play size={14} /> <span>Play Here</span>
                         </>
-                      ) : (
+                      ) : item.type === 'note' ? (
+                        <>
+                          <BookOpen size={14} /> <span>Read Note</span>
+                        </>
+                      ) : item.type === 'image' ? (
+                        <>
+                          <BookOpen size={14} /> <span>View Image</span>
+                        </>
+                      ) : item.type === 'pdf' ? (
                         <>
                           <BookOpen size={14} /> <span>Open PDF</span>
                         </>
+                      ) : (
+                        <>
+                          <BookOpen size={14} /> <span>Open {item.ext || 'File'}</span>
+                        </>
                       )}
                     </button>
-                    {item.type !== 'video' && (
+                    {item.type !== 'video' && item.type !== 'note' && (
                       <a
                         href={streamUrl(item.id, true)}
                         download={item.fileName || undefined}
                         className={styles.downloadIconBtn}
-                        title="Download PDF"
+                        title={`Download ${item.ext || 'File'}`}
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Download size={15} />
@@ -524,13 +568,19 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
             <div className={styles.modalHeader}>
               <div className={styles.modalTitleWrap}>
                 <span className={styles.modalTypePill}>
-                  {activeMedia.type === 'video' ? 'VIDEO PLAYER' : 'PDF VIEWER'}
+                  {activeMedia.type === 'video'
+                    ? 'VIDEO PLAYER'
+                    : activeMedia.type === 'note'
+                      ? 'STUDY NOTE'
+                      : activeMedia.type === 'image'
+                        ? 'IMAGE VIEWER'
+                        : `${activeMedia.ext || 'FILE'} VIEWER`}
                 </span>
                 <h2 className={styles.modalTitle}>{activeMedia.title}</h2>
               </div>
 
               <div className={styles.modalHeaderBtns}>
-                {activeMedia.type !== 'video' && (
+                {activeMedia.type !== 'video' && activeMedia.type !== 'note' && (
                   <>
                     <a
                       href={streamUrl(activeMedia.id, true)}
@@ -591,6 +641,22 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                     ))}
                   </div>
                 </>
+              ) : activeMedia.type === 'note' ? (
+                <div className={styles.noteModalBody}>
+                  <pre className={styles.noteModalText}>{activeMedia.fullText || activeMedia.title}</pre>
+                </div>
+              ) : activeMedia.type === 'image' ? (
+                <img
+                  src={streamUrl(activeMedia.id)}
+                  alt={activeMedia.title}
+                  className={styles.imageModalPreview}
+                />
+              ) : /\.(pptx?|docx?|xlsx?)$/i.test(activeMedia.fileName || '') ? (
+                <iframe
+                  src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(streamUrl(activeMedia.id))}`}
+                  title={activeMedia.title}
+                  className={styles.pdfFrame}
+                />
               ) : (
                 <iframe
                   src={streamUrl(activeMedia.id)}
