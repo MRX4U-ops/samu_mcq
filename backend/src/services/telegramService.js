@@ -8,6 +8,7 @@ const {
   TELEGRAM_GROUP_ID,
   TELEGRAM_NOTES_GROUP_ID,
 } = require('../config/env');
+const paymentStore = require('./paymentStore');
 
 let client = null;
 let connectingPromise = null;
@@ -15,24 +16,43 @@ const entityCache = new Map();
 const feedCache = new Map();
 const CACHE_TTL_MS = 5 * 1000; // 5s short cache so Telegram adds/deletes sync live
 
-function resolveRawGroupId(channel = 'default') {
-  if (channel === 'notes') return TELEGRAM_NOTES_GROUP_ID;
+async function resolveRawGroupId(channel = 'default') {
+  if (channel === 'notes') {
+    try {
+      const settings = await paymentStore.getGlobalSettings();
+      const fromSettings = (settings?.telegramNotesGroupId || '').trim();
+      if (fromSettings) return fromSettings;
+    } catch {
+      // Fallback to env var if settings read fails
+    }
+    return TELEGRAM_NOTES_GROUP_ID;
+  }
   return TELEGRAM_GROUP_ID;
 }
 
-function isConfigured(channel = 'default') {
+async function isConfigured(channel = 'default') {
+  const rawId = await resolveRawGroupId(channel);
   return Boolean(
     TELEGRAM_API_ID &&
     TELEGRAM_API_HASH &&
     TELEGRAM_SESSION_STRING &&
-    resolveRawGroupId(channel)
+    rawId
   );
 }
 
+function clearChannelCache(channel = 'notes') {
+  entityCache.delete(channel);
+  for (const key of feedCache.keys()) {
+    if (key.startsWith(`${channel}:`)) {
+      feedCache.delete(key);
+    }
+  }
+}
+
 async function getClient() {
-  if (!isConfigured()) {
+  if (!TELEGRAM_API_ID || !TELEGRAM_API_HASH || !TELEGRAM_SESSION_STRING) {
     throw new Error(
-      'Telegram MTProto is not configured. Set TELEGRAM_API_ID, TELEGRAM_API_HASH, TELEGRAM_SESSION_STRING, and TELEGRAM_GROUP_ID.'
+      'Telegram MTProto is not configured. Set TELEGRAM_API_ID, TELEGRAM_API_HASH, and TELEGRAM_SESSION_STRING.'
     );
   }
 
@@ -65,7 +85,7 @@ async function getGroupEntity(channel = 'default') {
   if (entityCache.has(channel)) return entityCache.get(channel);
   const tgClient = await getClient();
 
-  const rawId = resolveRawGroupId(channel);
+  const rawId = await resolveRawGroupId(channel);
   if (!rawId) {
     throw new Error(`Telegram ${channel} channel is not configured yet.`);
   }
@@ -78,14 +98,17 @@ async function getGroupEntity(channel = 'default') {
   } catch (err) {
     // Fallback: search dialogs by matching ID or title
     const dialogs = await tgClient.getDialogs({ limit: 100 });
-    const match = dialogs.find((d) => {
-      const idStr = d.id ? d.id.toString() : '';
-      return (
-        idStr === rawId ||
-        idStr === rawId.replace(/^-100/, '') ||
-        (d.title && d.title.toLowerCase() === rawId.toLowerCase())
-      );
-    });
+    const normalized = rawId.toLowerCase();
+    const match =
+      dialogs.find((d) => {
+        const idStr = d.id ? d.id.toString() : '';
+        return (
+          idStr === rawId ||
+          idStr === rawId.replace(/^-100/, '') ||
+          (d.title && d.title.toLowerCase() === normalized)
+        );
+      }) ||
+      dialogs.find((d) => d.title && d.title.toLowerCase().startsWith(normalized));
     if (match && match.entity) {
       entityCache.set(channel, match.entity);
       return match.entity;
@@ -407,6 +430,7 @@ async function getThumbnail(messageId, res, channel = 'default') {
 
 module.exports = {
   isConfigured,
+  clearChannelCache,
   getForumTopics,
   getGroupMedia,
   streamMedia,

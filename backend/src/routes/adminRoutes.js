@@ -14,6 +14,7 @@ const notificationService = require('../services/notificationService');
 const battleStore = require('../services/battleStore');
 const battleEngine = require('../services/battleEngine');
 const clinicalCaseStore = require('../services/clinicalCaseStore');
+const telegramService = require('../services/telegramService');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
@@ -198,6 +199,9 @@ router.put('/settings', requirePermission('manage_settings'), async (req, res) =
 
     const prev = await paymentStore.getGlobalSettings();
     const updated = await paymentStore.updateGlobalSettings(body, req.user);
+    if (body.telegramNotesGroupId !== undefined && body.telegramNotesGroupId !== prev?.telegramNotesGroupId) {
+      telegramService.clearChannelCache('notes');
+    }
     if (body.announcementBanner && body.announcementBanner.trim() && body.announcementBanner.trim() !== prev?.announcementBanner) {
       notificationService.notifySystemEvent({
         targetAll: true,

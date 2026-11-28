@@ -9,6 +9,7 @@ const AppSettings = () => {
     maintenanceMode: false,
     announcementBanner: '',
     telegramLink: 'https://t.me/mrx4u',
+    telegramNotesGroupId: '',
     minAppVersion: '1.0.8',
     contentVersion: '2.4.0',
     supportEmail: 'samumcqs@gmail.com',
@@ -155,6 +156,20 @@ const AppSettings = () => {
               <label className="block mb-1">Official Support Email</label>
               <input type="email" className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl" value={settings.supportEmail} onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })} />
             </div>
+          </div>
+
+          <div className="pt-2 text-xs font-semibold text-slate-700">
+            <label className="block mb-1">Study Notes Telegram Channel / Group ID</label>
+            <input
+              type="text"
+              placeholder="-100xxxxxxxxxx, @channelname, or group title (e.g. MBBS Masterclass)"
+              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs"
+              value={settings.telegramNotesGroupId || ''}
+              onChange={(e) => setSettings({ ...settings, telegramNotesGroupId: e.target.value })}
+            />
+            <p className="text-[11px] font-normal text-slate-500 mt-1">
+              Powers the <span className="font-semibold">Study Notes (GUIDES)</span> card for students. Make sure the synced Telegram account has joined this channel/group. (Also supports <code className="bg-slate-100 px-1 rounded">TELEGRAM_NOTES_GROUP_ID</code> on Render.)
+            </p>
           </div>
         </div>
 

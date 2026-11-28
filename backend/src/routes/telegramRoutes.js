@@ -3,10 +3,10 @@ const router = express.Router();
 const telegramService = require('../services/telegramService');
 
 // GET /api/telegram/status
-router.get('/status', (req, res) => {
+router.get('/status', async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   res.json({
-    configured: telegramService.isConfigured(channel),
+    configured: await telegramService.isConfigured(channel),
     channel,
   });
 });
@@ -15,7 +15,7 @@ router.get('/status', (req, res) => {
 router.get('/topics', async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
-    if (!telegramService.isConfigured(channel)) {
+    if (!(await telegramService.isConfigured(channel))) {
       return res.status(503).json({
         configured: false,
         topics: [],
@@ -34,7 +34,7 @@ router.get('/topics', async (req, res) => {
 router.get('/feed', async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
-    if (!telegramService.isConfigured(channel)) {
+    if (!(await telegramService.isConfigured(channel))) {
       return res.status(503).json({
         configured: false,
         error: channel === 'notes'
