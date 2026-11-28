@@ -11,7 +11,7 @@ import {
   Stethoscope, Bell, Gift, Bookmark, Globe, ChevronRight,
   Zap, Star, TrendingUp, Clock, Lock, Unlock, Sparkles, Crown,
   MessageCircle, Search, Mic, Users, Award, ChevronLeft, ArrowRight,
-  Send, X, Bot, PlayCircle, Image as ImageIcon, RotateCcw, Maximize2, Copy, Check
+  Send, X, Bot, PlayCircle, Image as ImageIcon, RotateCcw, Maximize2, Copy, Check, GraduationCap
 } from 'lucide-react';
 import { formatAIResponse } from '../utils/formatAIResponse';
 import { requestAI } from '../utils/aiClient';
@@ -252,6 +252,21 @@ const NEW_HUB_ITEMS = [
     cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
     tagBg: '#E2E8F0',
     tagColor: '#0F4C75',
+  },
+  {
+    id: 'hemis',
+    label: 'HEMIS UZ',
+    sub: 'Student System',
+    tag: 'PORTAL',
+    href: 'https://my.hemis.uz/',
+    icon: GraduationCap,
+    iconBg: 'linear-gradient(135deg, #047857 0%, #059669 50%, #34D399 100%)',
+    glowColor: 'rgba(5, 150, 105, 0.45)',
+    border: '#A7F3D0',
+    hoverBorder: '#059669',
+    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #ECFDF5 100%)',
+    tagBg: '#D1FAE5',
+    tagColor: '#047857',
   },
   {
     id: 'community',
