@@ -1,24 +1,43 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Bot, Send, Image as ImageIcon, X, ChevronLeft, Loader, BrainCircuit } from 'lucide-react';
+import { Send, Image as ImageIcon, X, ChevronLeft, BrainCircuit, RotateCcw, Copy, Check } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
-import { supabase } from '../lib/supabase';
+import { formatAIResponse } from '../utils/formatAIResponse';
+import { requestAI } from '../utils/aiClient';
 import styles from './AskAIPage.module.css';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
+const INITIAL_PAGE_MSG = {
+  role: 'assistant',
+  content: 'Hello! I am **SAMU AI**. Ask me any medical question or upload an image of an MCQ or diagram for a high-yield clinical explanation.',
+};
+
+const QUICK_PROMPTS = [
+  'Explain HOCM pathophysiology',
+  'Amoxicillin mechanism of action',
+  'Frank-Starling law of the heart',
+  'Cranial nerves summary',
+  'ECG changes in acute STEMI',
+  'Metabolic acidosis vs alkalosis',
+];
 
 export default function AskAIPage() {
   const { user } = useAuth();
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      content: 'Hello! I am SAMU AI. Ask me any medical question or upload an image of a medical question to get a detailed explanation.',
-    }
-  ]);
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('samu_ai_page_chat');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [INITIAL_PAGE_MSG];
+  });
   const [input, setInput] = useState('');
+  const [language, setLanguage] = useState('English');
   const [selectedImage, setSelectedImage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState(null);
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -27,6 +46,12 @@ export default function AskAIPage() {
   };
 
   useEffect(() => {
+    try {
+      const toSave = messages.slice(-25).map(({ role, content, sourcePath, requiresUpgrade }) => ({
+        role, content, sourcePath, requiresUpgrade
+      }));
+      sessionStorage.setItem('samu_ai_page_chat', JSON.stringify(toSave));
+    } catch {}
     scrollToBottom();
   }, [messages, isLoading]);
 
@@ -55,69 +80,85 @@ export default function AskAIPage() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if ((!input.trim() && !selectedImage) || isLoading) return;
+  const handleClearChat = () => {
+    setMessages([INITIAL_PAGE_MSG]);
+    removeImage();
+    try { sessionStorage.removeItem('samu_ai_page_chat'); } catch {}
+  };
 
-    const userMessage = { role: 'user', content: input, image: selectedImage?.preview };
+  const handleCopy = (idx, text) => {
+    navigator.clipboard?.writeText(text || '');
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 1500);
+  };
+
+  const sendMessage = async (overrideText) => {
+    const requestText = (overrideText ?? input).trim();
+    const requestImage = overrideText ? null : selectedImage?.base64;
+    const requestPreview = overrideText ? null : selectedImage?.preview;
+
+    if ((!requestText && !requestImage) || isLoading) return;
+
+    const userMessage = {
+      role: 'user',
+      content: requestText || 'Analyze this medical image',
+      image: requestPreview
+    };
     setMessages(prev => [...prev, userMessage]);
-    
-    const requestText = input;
-    const requestImage = selectedImage?.base64;
-    
-    setInput('');
-    setSelectedImage(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    
+
+    if (!overrideText) {
+      setInput('');
+      setSelectedImage(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+
     setIsLoading(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      const authHeaders = {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
-      let response;
-      if (requestImage) {
-        response = await fetch(`${API_BASE_URL}/api/ai/analyze-image`, {
-          method: 'POST',
-          headers: authHeaders,
-          body: JSON.stringify({
-            imageBase64: requestImage,
-            prompt: requestText || 'Please analyze this medical image.'
-          })
-        });
-      } else {
-        response = await fetch(`${API_BASE_URL}/api/ai/ask`, {
-          method: 'POST',
-          headers: authHeaders,
-          body: JSON.stringify({
-            question: requestText,
-            language: 'English'
-          })
-        });
-      }
+      const recentHistory = messages.slice(-6).map(m => ({ role: m.role, content: m.content }));
+      const data = await requestAI({
+        question: requestText,
+        language,
+        history: recentHistory,
+        imageBase64: requestImage || null,
+        prompt: requestText,
+      });
 
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to get response from AI');
-      }
+      const replyContent = requestImage
+        ? [
+            data.question && data.question !== 'Image Analysis' ? `**Detected Question:** ${data.question}` : '',
+            data.answer ? `**${data.answer}**` : '',
+            data.explanation || data.response || data.reply || '',
+          ].filter(Boolean).join('\n\n')
+        : (data.response || data.reply || data.analysis || data.answer || "I'm sorry, I couldn't process that.");
 
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: data.response || data.reply || data.analysis || data.answer || "I'm sorry, I couldn't process that."
+        content: replyContent,
+        sourcePath: data.path || (data.source ? `Source: ${data.source}` : null)
       }]);
     } catch (error) {
       console.error('AI Error:', error);
-      setMessages(prev => [...prev, {
-        role: 'assistant',
-        content: `Sorry, I encountered an error: ${error.message}`
-      }]);
+      if (error.status === 401 || error.status === 403) {
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          content: error.message || 'Active subscription required to use SAMU AI Tutor.',
+          requiresUpgrade: true
+        }]);
+      } else {
+        setMessages(prev => [...prev, {
+          role: 'assistant',
+          content: `Sorry, I encountered an error: ${error.message}`
+        }]);
+      }
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    sendMessage();
   };
 
   return (
@@ -125,28 +166,77 @@ export default function AskAIPage() {
       <Navbar />
       <div className={styles.container}>
         <div className={styles.header}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <Link to="/home" style={{ color: '#fff', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255,255,255,0.15)', padding: '6px 12px', borderRadius: 12 }}>
+          <div className={styles.headerTopRow}>
+            <Link to="/home" className={styles.backBtn}>
               <ChevronLeft size={18} />
-              <span style={{ fontSize: 13, fontWeight: 'bold' }}>Back</span>
+              <span>Back</span>
             </Link>
+            <div className={styles.headerControls}>
+              <div className={styles.langSwitch}>
+                {[
+                  { key: 'English', label: 'EN' },
+                  { key: 'Hinglish', label: 'Hinglish' },
+                  { key: 'Malayalam', label: 'മലയാളം' }
+                ].map((l) => (
+                  <button
+                    key={l.key}
+                    type="button"
+                    className={`${styles.langBtn} ${language === l.key ? styles.langBtnActive : ''}`}
+                    onClick={() => setLanguage(l.key)}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className={styles.clearBtn} onClick={handleClearChat} title="Clear conversation">
+                <RotateCcw size={15} />
+                <span>Clear</span>
+              </button>
+            </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <BrainCircuit size={32} color="#fbbf24" />
             <div>
-              <h1 className={styles.headerTitle}>Ask AI</h1>
-              <p className={styles.headerSub}>Your personal medical AI tutor. Powered by Llama 3.3 70B.</p>
+              <h1 className={styles.headerTitle}>SAMU AI Tutor</h1>
+              <p className={styles.headerSub}>Your personal MBBS medical AI assistant — text Q&A & MCQ image solver.</p>
             </div>
           </div>
+        </div>
+
+        <div className={styles.quickBtns}>
+          {QUICK_PROMPTS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              className={styles.quickBtn}
+              onClick={() => sendMessage(q)}
+              disabled={isLoading}
+            >
+              {q}
+            </button>
+          ))}
         </div>
 
         <div className={styles.chatBox}>
           {messages.map((msg, idx) => (
             <div key={idx} className={msg.role === 'user' ? styles.msgUser : styles.msgAI}>
               {msg.image && (
-                <img src={msg.image} alt="User upload" style={{ maxWidth: '100%', borderRadius: 8, marginBottom: 8 }} />
+                <img src={msg.image} alt="User upload" style={{ maxWidth: '100%', maxHeight: 260, borderRadius: 10, marginBottom: 8, display: 'block' }} />
               )}
-              {msg.content}
+              {msg.role === 'assistant' ? formatAIResponse(msg.content) : msg.content}
+              {msg.requiresUpgrade && (
+                <Link to="/subscribe" className={styles.upgradeBtn}>
+                  Unlock with Pro →
+                </Link>
+              )}
+              {msg.role === 'assistant' && idx > 0 && !msg.requiresUpgrade && (
+                <div className={styles.msgFooter}>
+                  <span className={styles.sourceTag}>{msg.sourcePath || language}</span>
+                  <button type="button" className={styles.copyBtn} onClick={() => handleCopy(idx, msg.content)}>
+                    {copiedIdx === idx ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
+                  </button>
+                </div>
+              )}
             </div>
           ))}
           
@@ -167,6 +257,7 @@ export default function AskAIPage() {
             <div style={{ position: 'relative', display: 'inline-block' }}>
               <img src={selectedImage.preview} alt="Preview" style={{ height: 60, borderRadius: 8, border: '2px solid #4f46e5' }} />
               <button 
+                type="button"
                 onClick={removeImage} 
                 style={{ position: 'absolute', top: -8, right: -8, background: '#f43f5e', color: '#fff', border: 'none', borderRadius: '50%', width: 24, height: 24, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
@@ -181,6 +272,7 @@ export default function AskAIPage() {
             type="button" 
             onClick={() => fileInputRef.current?.click()}
             disabled={isLoading}
+            title="Upload MCQ or medical diagram"
             style={{ background: 'transparent', border: 'none', color: '#4f46e5', cursor: 'pointer', padding: 8 }}
           >
             <ImageIcon size={22} />
@@ -195,7 +287,7 @@ export default function AskAIPage() {
           
           <textarea
             className={styles.textArea}
-            placeholder="Ask a medical question..."
+            placeholder="Ask a medical question or attach an MCQ screenshot..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={isLoading}

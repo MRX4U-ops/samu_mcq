@@ -875,8 +875,10 @@
   position: fixed;
   bottom: 156px;
   right: 24px;
-  width: 360px;
-  height: 480px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  height: 520px;
+  max-height: calc(100vh - 180px);
   background: #FFFFFF;
   border: 1.5px solid #BAE6FD;
   box-shadow: 0 20px 50px rgba(15, 76, 117, 0.18);
@@ -896,35 +898,82 @@
 .chatHeader {
   background: linear-gradient(135deg, #0F4C75, #1A6FA8);
   color: #FFFFFF;
-  padding: 16px;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
-.chatHeaderLeft { display: flex; align-items: center; gap: 10px; }
+.chatHeaderLeft { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .chatHeaderTitle { font-size: 14.5px; font-weight: 800; }
-.chatHeaderSub { font-size: 11px; color: rgba(255, 255, 255, 0.75); margin-top: 1px; }
+.chatHeaderSub { font-size: 11px; color: rgba(255, 255, 255, 0.78); margin-top: 1px; }
+
+.chatHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
 
 .chatClose {
-  background: transparent; border: none; color: rgba(255, 255, 255, 0.85);
-  cursor: pointer; padding: 4px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12); border: none; color: rgba(255, 255, 255, 0.9);
+  cursor: pointer; width: 28px; height: 28px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, color 0.2s;
 }
-.chatClose:hover { background: rgba(255, 255, 255, 0.2); color: #FFFFFF; }
+.chatClose:hover { background: rgba(255, 255, 255, 0.24); color: #FFFFFF; }
+
+.chatLangBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 14px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+}
+.chatLangLabel {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748B;
+}
+.chatLangPills {
+  display: flex;
+  gap: 4px;
+}
+.chatLangPill {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.chatLangPillActive {
+  background: #0284C7;
+  border-color: #0284C7;
+  color: #FFFFFF;
+}
 
 .chatMessages {
-  flex: 1; padding: 16px; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 12px;
+  flex: 1; padding: 14px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
 }
 
 .chatMsgUser {
   align-self: flex-end;
-  background: #0284C7;
+  background: linear-gradient(135deg, #0284C7, #0369A1);
   color: #FFFFFF;
   padding: 10px 14px;
   border-radius: 16px 16px 4px 16px;
   font-size: 13px; max-width: 82%; font-weight: 500;
+  line-height: 1.45;
   box-shadow: 0 2px 8px rgba(2, 132, 199, 0.2);
 }
 
@@ -934,11 +983,49 @@
   color: #0F172A;
   padding: 10px 14px;
   border-radius: 16px 16px 16px 4px;
-  font-size: 13px; max-width: 82%; line-height: 1.5; font-weight: 500;
+  font-size: 13px; max-width: 88%; line-height: 1.5; font-weight: 500;
+  border: 1px solid #E2E8F0;
+}
+
+.chatMsgFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.chatCopyBtn {
+  background: transparent;
+  border: none;
+  color: #64748B;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.chatCopyBtn:hover { color: #0284C7; background: rgba(2, 132, 199, 0.08); }
+
+.chatUpgradeLink {
+  display: inline-block;
+  margin-top: 8px;
+  background: #0284C7;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 10px;
+  text-decoration: none;
 }
 
 .chatTyping {
-  display: flex; gap: 4px; padding: 8px 12px;
+  display: flex; gap: 4px; padding: 10px 14px;
   align-self: flex-start; background: #F1F5F9; border-radius: 16px 16px 16px 4px;
 }
 
@@ -954,16 +1041,68 @@
   40% { transform: scale(1); }
 }
 
+.chatImagePreviewBar {
+  padding: 6px 12px 0;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chatImageThumbWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.chatImageThumb {
+  height: 48px;
+  border-radius: 8px;
+  border: 1.5px solid #0284C7;
+}
+
+.chatImageRemove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: #EF4444;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .chatInputArea {
   border-top: 1px solid #E2E8F0;
-  padding: 12px; background: #FFFFFF;
-  display: flex; gap: 8px;
+  padding: 10px 12px; background: #FFFFFF;
+  display: flex; align-items: center; gap: 6px;
 }
+
+.chatAttachBtn {
+  background: #F0F9FF;
+  border: 1px solid #BAE6FD;
+  color: #0284C7;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.chatAttachBtn:hover:not(:disabled) { background: #E0F2FE; }
+.chatAttachBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .chatInput {
   flex: 1; border: 1.5px solid #CBD5E1; border-radius: 12px;
   padding: 8px 12px; font-size: 13px; outline: none; font-family: inherit;
-  transition: all 0.2s;
+  transition: all 0.2s; min-width: 0;
 }
 .chatInput:focus {
   border-color: #0284C7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
@@ -979,15 +1118,21 @@
 .chatSendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .chatPrompts {
-  display: flex; gap: 6px; padding: 0 12px 8px;
+  display: flex; gap: 6px; padding: 6px 12px 8px;
   overflow-x: auto; background: #FFFFFF;
+  border-top: 1px solid #F1F5F9;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.chatPrompts::-webkit-scrollbar {
+  display: none;
 }
 
 .chatPromptChip {
   background: #F0F9FF; border: 1px solid #BAE6FD;
   color: #0284C7; font-size: 11.5px; font-weight: 700;
-  padding: 5px 12px; border-radius: 999px; cursor: pointer;
-  white-space: nowrap; transition: all 0.2s;
+  padding: 5px 11px; border-radius: 999px; cursor: pointer;
+  white-space: nowrap; flex-shrink: 0; transition: all 0.2s;
 }
 .chatPromptChip:hover { background: #E0F2FE; border-color: #0284C7; }
 

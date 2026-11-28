@@ -11,8 +11,10 @@ import {
   Stethoscope, Bell, Gift, Bookmark, Globe, ChevronRight,
   Zap, Star, TrendingUp, Clock, Lock, Unlock, Sparkles, Crown,
   MessageCircle, Search, Mic, Users, Award, ChevronLeft, ArrowRight,
-  Send, X, Bot, PlayCircle
+  Send, X, Bot, PlayCircle, Image as ImageIcon, RotateCcw, Maximize2, Copy, Check
 } from 'lucide-react';
+import { formatAIResponse } from '../utils/formatAIResponse';
+import { requestAI } from '../utils/aiClient';
 import styles from './HomePage.module.css';
 
 /* ── Constants ───────────────────────────────────────── */
@@ -445,13 +447,28 @@ export default function HomePage() {
   const [copiedCode, setCopiedCode] = useState(null);
 
   // Chatbot State
+  const INITIAL_CHAT_MSG = {
+    role: 'assistant',
+    content: 'Hi! I am your SAMU AI study assistant. Ask me any medical question or upload an MCQ screenshot!'
+  };
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
-  const [chatMessages, setChatMessages] = useState([
-    { role: 'assistant', content: 'Hi! I am your SAMU AI study assistant. Ask me anything about your medical courses!' }
-  ]);
+  const [chatLanguage, setChatLanguage] = useState('English');
+  const [chatImage, setChatImage] = useState(null);
+  const [copiedChatIdx, setCopiedChatIdx] = useState(null);
+  const [chatMessages, setChatMessages] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('samu_ai_widget_chat');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return [INITIAL_CHAT_MSG];
+  });
   const [chatLoading, setChatLoading] = useState(false);
   const chatMessagesEndRef = useRef(null);
+  const chatFileInputRef = useRef(null);
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
 
@@ -460,49 +477,94 @@ export default function HomePage() {
   };
 
   useEffect(() => {
+    try {
+      const toSave = chatMessages.slice(-20).map(({ role, content, requiresUpgrade }) => ({ role, content, requiresUpgrade }));
+      sessionStorage.setItem('samu_ai_widget_chat', JSON.stringify(toSave));
+    } catch {}
     if (isChatOpen) {
       scrollToChatBottom();
     }
   }, [chatMessages, isChatOpen]);
 
-  const handleSendChatMessage = async (textToSend) => {
-    const text = textToSend || chatInput;
-    if (!text.trim() || chatLoading) return;
+  const handleChatImageSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setChatMessages(prev => [...prev, { role: 'assistant', content: 'Please select an image smaller than 5MB.' }]);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setChatImage({
+        preview: reader.result,
+        base64: reader.result.split(',')[1],
+      });
+    };
+    reader.readAsDataURL(file);
+  };
 
-    setChatMessages(prev => [...prev, { role: 'user', content: text }]);
-    setChatInput('');
+  const handleClearChat = () => {
+    setChatMessages([INITIAL_CHAT_MSG]);
+    setChatImage(null);
+    try { sessionStorage.removeItem('samu_ai_widget_chat'); } catch {}
+  };
+
+  const handleCopyChatMsg = (idx, text) => {
+    navigator.clipboard?.writeText(text || '');
+    setCopiedChatIdx(idx);
+    setTimeout(() => setCopiedChatIdx(null), 1500);
+  };
+
+  const handleSendChatMessage = async (textToSend) => {
+    const text = (textToSend ?? chatInput).trim();
+    if ((!text && !chatImage) || chatLoading) return;
+
+    const currentImage = chatImage;
+    setChatMessages(prev => [
+      ...prev,
+      { role: 'user', content: text || 'Analyze this medical image', image: currentImage?.preview }
+    ]);
+    if (!textToSend) setChatInput('');
+    setChatImage(null);
+    if (chatFileInputRef.current) chatFileInputRef.current.value = '';
     setChatLoading(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      const response = await fetch(`${API_BASE_URL}/api/ai/ask`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          question: text,
-          language: 'English'
-        })
+      const recentHistory = chatMessages.slice(-6).map(m => ({ role: m.role, content: m.content }));
+      const data = await requestAI({
+        question: text,
+        language: chatLanguage,
+        history: recentHistory,
+        imageBase64: currentImage?.base64 || null,
+        prompt: text,
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to get response');
-      }
+      const formattedReply = currentImage?.base64
+        ? [
+            data.answer ? `**${data.answer}**` : '',
+            data.explanation || data.response || data.reply || '',
+            data.path ? `Source: *${data.path}*` : ''
+          ].filter(Boolean).join('\n\n')
+        : (data.response || data.reply || data.answer || "I'm sorry, I couldn't get a response.");
 
       setChatMessages(prev => [...prev, {
         role: 'assistant',
-        content: data.response || data.reply || data.answer || "I'm sorry, I couldn't get a response."
+        content: formattedReply
       }]);
     } catch (err) {
       console.error(err);
-      setChatMessages(prev => [...prev, {
-        role: 'assistant',
-        content: `Sorry, I encountered an error: ${err.message}. Make sure your backend server is running.`
-      }]);
+      if (err.status === 401 || err.status === 403) {
+        setChatMessages(prev => [...prev, {
+          role: 'assistant',
+          content: err.message || 'Active subscription required to use SAMU AI Tutor.',
+          requiresUpgrade: true
+        }]);
+      } else {
+        setChatMessages(prev => [...prev, {
+          role: 'assistant',
+          content: `Sorry, I encountered an error: ${err.message}.`
+        }]);
+      }
     } finally {
       setChatLoading(false);
     }
@@ -1358,18 +1420,85 @@ export default function HomePage() {
               <Brain size={18} color="#fbbf24" />
               <div>
                 <div className={styles.chatHeaderTitle}>SAMU AI Tutor</div>
-                <div className={styles.chatHeaderSub}>Ask me anything</div>
+                <div className={styles.chatHeaderSub}>High-Yield MBBS Assistant</div>
               </div>
             </div>
-            <button className={styles.chatClose} onClick={() => setIsChatOpen(false)}>
-              <X size={16} />
-            </button>
+            <div className={styles.chatHeaderActions}>
+              <button
+                type="button"
+                className={styles.chatClose}
+                onClick={handleClearChat}
+                title="Clear chat"
+              >
+                <RotateCcw size={14} />
+              </button>
+              <button
+                type="button"
+                className={styles.chatClose}
+                onClick={() => navigate('/ask-ai')}
+                title="Open full-screen Ask AI"
+              >
+                <Maximize2 size={14} />
+              </button>
+              <button
+                type="button"
+                className={styles.chatClose}
+                onClick={() => setIsChatOpen(false)}
+                title="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div className={styles.chatLangBar}>
+            <span className={styles.chatLangLabel}>Language:</span>
+            <div className={styles.chatLangPills}>
+              {[
+                { key: 'English', label: 'English' },
+                { key: 'Hinglish', label: 'Hinglish' },
+                { key: 'Malayalam', label: 'മലയാളം' }
+              ].map((lang) => (
+                <button
+                  key={lang.key}
+                  type="button"
+                  className={`${styles.chatLangPill} ${chatLanguage === lang.key ? styles.chatLangPillActive : ''}`}
+                  onClick={() => setChatLanguage(lang.key)}
+                >
+                  {lang.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className={styles.chatMessages}>
             {chatMessages.map((msg, idx) => (
               <div key={idx} className={msg.role === 'user' ? styles.chatMsgUser : styles.chatMsgAI}>
-                {msg.content}
+                {msg.image && (
+                  <img
+                    src={msg.image}
+                    alt="Uploaded medical question"
+                    style={{ maxWidth: '100%', borderRadius: 10, marginBottom: 6, display: 'block' }}
+                  />
+                )}
+                {msg.role === 'assistant' ? formatAIResponse(msg.content) : msg.content}
+                {msg.requiresUpgrade && (
+                  <Link to="/subscribe" className={styles.chatUpgradeLink}>
+                    Unlock with Pro →
+                  </Link>
+                )}
+                {msg.role === 'assistant' && idx > 0 && !msg.requiresUpgrade && (
+                  <div className={styles.chatMsgFooter}>
+                    <span style={{ fontSize: 10, color: '#94A3B8' }}>{chatLanguage}</span>
+                    <button
+                      type="button"
+                      className={styles.chatCopyBtn}
+                      onClick={() => handleCopyChatMsg(idx, msg.content)}
+                    >
+                      {copiedChatIdx === idx ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
             {chatLoading && (
@@ -1386,6 +1515,7 @@ export default function HomePage() {
             {['Explain HOCM', 'Amoxicillin MOA', 'Dose of paracetamol', 'What is COPD?'].map(prompt => (
               <button 
                 key={prompt} 
+                type="button"
                 className={styles.chatPromptChip}
                 onClick={() => handleSendChatMessage(prompt)}
                 disabled={chatLoading}
@@ -1395,10 +1525,45 @@ export default function HomePage() {
             ))}
           </div>
 
+          {chatImage && (
+            <div className={styles.chatImagePreviewBar}>
+              <div className={styles.chatImageThumbWrap}>
+                <img src={chatImage.preview} alt="Preview" className={styles.chatImageThumb} />
+                <button
+                  type="button"
+                  className={styles.chatImageRemove}
+                  onClick={() => {
+                    setChatImage(null);
+                    if (chatFileInputRef.current) chatFileInputRef.current.value = '';
+                  }}
+                >
+                  <X size={11} />
+                </button>
+              </div>
+              <span style={{ fontSize: 11.5, color: '#475569', fontWeight: 600 }}>Image ready to analyze</span>
+            </div>
+          )}
+
           <form 
             onSubmit={(e) => { e.preventDefault(); handleSendChatMessage(); }} 
             className={styles.chatInputArea}
           >
+            <button
+              type="button"
+              className={styles.chatAttachBtn}
+              onClick={() => chatFileInputRef.current?.click()}
+              disabled={chatLoading}
+              title="Upload MCQ or diagram image"
+            >
+              <ImageIcon size={16} />
+            </button>
+            <input
+              type="file"
+              ref={chatFileInputRef}
+              onChange={handleChatImageSelect}
+              accept="image/*"
+              style={{ display: 'none' }}
+            />
             <input
               type="text"
               className={styles.chatInput}
@@ -1410,7 +1575,7 @@ export default function HomePage() {
             <button 
               type="submit" 
               className={styles.chatSendBtn}
-              disabled={chatLoading || !chatInput.trim()}
+              disabled={chatLoading || (!chatInput.trim() && !chatImage)}
             >
               <Send size={16} />
             </button>

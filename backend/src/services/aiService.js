@@ -43,9 +43,41 @@ const MEDICAL_KNOWLEDGE_CACHE = {
   "hypertension": "Hypertension (high blood pressure) is a condition where the force of the blood against the artery walls is too high (usually >140/90 mmHg). It is a major risk factor for stroke and heart disease. Often called a 'silent killer' because it may have no symptoms. Management includes DASH diet and antihypertensive drugs."
 };
 
-const askGroq = async (question) => {
+const buildSystemPrompt = (language = 'English') => {
+  const langInstruction =
+    language === 'Hinglish'
+      ? 'Respond in natural Hinglish (Romanized Hindi mixed with standard English medical terms like preload, receptor, MOA, pathophysiology). Keep it easy for Indian MBBS students.'
+      : language === 'Malayalam'
+      ? 'Respond in clear Malayalam script, keeping standard English medical/anatomical/drug terms in parentheses where helpful for MBBS exams.'
+      : 'Respond in clear, crisp medical English.';
+
+  return `You are SAMU AI Tutor, an expert medical professor for MBBS students. ${langInstruction}
+Format your answer cleanly using short bold section headings and concise bullet points (e.g., **Key Concept**, **Mechanism / Clinical Features**, **High-Yield Exam Pearl**). Keep responses focused, accurate, and high-yield.`;
+};
+
+const sanitizeHistory = (history) => {
+  if (!Array.isArray(history)) return [];
+  return history
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-6)
+    .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 1200) }));
+};
+
+const askGroq = async (question, language = 'English', history = []) => {
   if (!env.GROQ_API_KEY) return null;
-  const models = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+  const models = [
+    'llama-3.3-70b-versatile',
+    'llama-3.1-8b-instant',
+    'openai/gpt-oss-120b',
+    'qwen/qwen3.8-27b',
+    'openai/gpt-oss-20b'
+  ];
+
+  const messages = [
+    { role: 'system', content: buildSystemPrompt(language) },
+    ...sanitizeHistory(history),
+    { role: 'user', content: question }
+  ];
 
   for (const model of models) {
     try {
@@ -54,11 +86,8 @@ const askGroq = async (question) => {
         'https://api.groq.com/openai/v1/chat/completions',
         {
           model,
-          messages: [
-            { role: 'system', content: 'You are an expert medical professor for MBBS students. Provide a clear, accurate, high-yield clinical answer in 6-8 concise lines.' },
-            { role: 'user', content: question }
-          ],
-          temperature: 0.7,
+          messages,
+          temperature: 0.5,
           max_tokens: 1024
         },
         {
@@ -66,7 +95,7 @@ const askGroq = async (question) => {
             'Authorization': `Bearer ${env.GROQ_API_KEY}`,
             'Content-Type': 'application/json'
           },
-          timeout: 12000
+          timeout: 15000
         }
       );
 
@@ -80,11 +109,12 @@ const askGroq = async (question) => {
 };
 
 // Free fallback via Pollinations Text API if Groq is temporarily rate-limited
-const askHuggingFace = async (question) => {
+const askHuggingFace = async (question, language = 'English') => {
   try {
     console.log('🔗 Trying Fallback AI (Pollinations)');
-    const prompt = encodeURIComponent(`You are an expert medical professor for MBBS students. Answer concisely in 5-7 lines: ${question}`);
-    const response = await axios.get(`https://text.pollinations.ai/${prompt}`, { timeout: 10000 });
+    const langNote = language && language !== 'English' ? ` Answer in ${language}.` : '';
+    const prompt = encodeURIComponent(`You are an expert medical professor for MBBS students.${langNote} Answer concisely with bullet points: ${question}`);
+    const response = await axios.get(`https://text.pollinations.ai/${prompt}`, { timeout: 12000 });
     if (typeof response.data === 'string' && response.data.trim().length > 10) {
       return response.data.trim();
     }
@@ -94,18 +124,23 @@ const askHuggingFace = async (question) => {
   return null;
 };
 
-const getAnswer = async (question, language) => {
+const getAnswer = async (question, language = 'English', history = []) => {
   const qLower = question.toLowerCase().trim();
+  const cleanHistory = sanitizeHistory(history);
+  const canCache = cleanHistory.length === 0;
   const cacheKey = `${qLower}_${language}`;
 
-  // 1. Check Personal AI Cache
-  if (AI_CACHE.has(cacheKey)) return { answer: AI_CACHE.get(cacheKey), source: 'cache' };
+  // 1. Check Personal AI Cache (only for standalone queries without prior context)
+  if (canCache && AI_CACHE.has(cacheKey)) {
+    return { answer: AI_CACHE.get(cacheKey), source: 'cache' };
+  }
 
-  // 2. Check Static Medical Knowledge (Instant & Independent)
-  for (const key in MEDICAL_KNOWLEDGE_CACHE) {
-    if (qLower.includes(key)) {
-      console.log(`📌 Using Medical Knowledge Cache for: ${key}`);
-      return { answer: MEDICAL_KNOWLEDGE_CACHE[key], source: 'medical_knowledge' };
+  // 2. Check Static Medical Knowledge only for direct definition queries in English
+  if (canCache && language === 'English') {
+    const normalized = qLower.replace(/[?.!]/g, '').replace(/^(what is|define|explain)\s+(a\s+|an\s+|the\s+)?/, '').trim();
+    if (MEDICAL_KNOWLEDGE_CACHE[normalized]) {
+      console.log(`📌 Using Medical Knowledge Cache for: ${normalized}`);
+      return { answer: MEDICAL_KNOWLEDGE_CACHE[normalized], source: 'medical_knowledge' };
     }
   }
 
@@ -113,37 +148,32 @@ const getAnswer = async (question, language) => {
   let source = "fallback";
 
   try {
-    const result = await new Promise(async (resolve, reject) => {
-      // Priority 1: Groq (Best & Free)
-      const groqAns = await askGroq(question);
-      if (groqAns) return resolve({ ans: groqAns, src: 'groq' });
-
-      // Priority 2: HuggingFace (Fallback)
-      const hfAns = await askHuggingFace(question);
-      if (hfAns) return resolve({ ans: hfAns, src: 'huggingface' });
-
-      reject(new Error("All AI Engines failed"));
-    });
-
-    finalAnswer = result.ans;
-    source = result.src;
+    const groqAns = await askGroq(question, language, cleanHistory);
+    if (groqAns) {
+      finalAnswer = groqAns;
+      source = 'groq';
+    } else {
+      const hfAns = await askHuggingFace(question, language);
+      if (hfAns) {
+        finalAnswer = hfAns;
+        source = 'huggingface';
+      } else {
+        throw new Error("All AI Engines failed");
+      }
+    }
   } catch (e) {
     console.error("🏁 All AI Engines failed. Returning safety response.");
-    finalAnswer = "I'm currently optimizing my medical database. Please try again in 1 minute for a high-quality answer. You can also join our Telegram for instant support.";
+    finalAnswer = "I'm currently optimizing my medical database. Please try again in a moment for a high-yield answer.";
     source = "fallback";
   }
 
-  // Language processing
-  if (language === 'Hinglish') finalAnswer = convertToHinglish(finalAnswer);
-  else if (language === 'Malayalam') finalAnswer = `[Malayalam]: ${finalAnswer}`;
-
-  if (source !== 'fallback') AI_CACHE.set(cacheKey, finalAnswer);
+  if (canCache && source !== 'fallback') AI_CACHE.set(cacheKey, finalAnswer);
   return { answer: finalAnswer, source };
 };
 
 const MCQ_REPOSITORY = require('../data/mcqRepository');
 
-const analyzeImage = async (imageBase64) => {
+const analyzeImage = async (imageBase64, customPrompt = '', language = 'English') => {
   try {
     const cleanBase64 = imageBase64.includes('base64,')
       ? imageBase64.split('base64,')[1]
@@ -276,14 +306,18 @@ const analyzeImage = async (imageBase64) => {
 
     console.log("ℹ️ No exact match in DB or OCR failed. Falling back to AI Solution...");
 
-    // 3. AI REASONING (PRIORITIZE GROQ IF TEXT FOUND, GEMINI VISION IF NOT)
+    // 3. AI REASONING (PRIORITIZE GROQ IF TEXT FOUND, VISION IF NOT)
     if (extractedText && extractedText.length > 10) {
       console.log("🚀 Using Groq for medical text reasoning...");
-      const groqAnswer = await askGroq(`Analyze this medical question: "${extractedText}". Identify the correct answer and provide a professional clinical explanation.`);
+      const extraNote = customPrompt ? ` Student note: "${customPrompt}".` : '';
+      const groqAnswer = await askGroq(
+        `Analyze this medical question: "${extractedText}".${extraNote} Identify the correct answer and provide a concise, high-yield clinical explanation.`,
+        language
+      );
       if (groqAnswer) {
         return {
           question: extractedText,
-          answer: "AI Clinical Assessment (Groq)",
+          answer: "AI Clinical Assessment",
           explanation: groqAnswer,
           path: 'Global Medical Brain (Groq AI)',
           course: "Digital Repository",
@@ -297,48 +331,52 @@ const analyzeImage = async (imageBase64) => {
 
     if (env.GROQ_API_KEY) {
       console.log("🚀 Using Groq Vision for visual analysis...");
-      try {
-        const response = await axios.post(
-          'https://api.groq.com/openai/v1/chat/completions',
-          {
-            model: 'llama-3.2-11b-vision-preview',
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  { type: 'text', text: 'Analyze this medical question or diagram. Provide the question text, the correct answer, and a short clinical explanation.' },
-                  { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${cleanBase64}` } }
-                ]
-              }
-            ],
-            temperature: 0.5,
-            max_tokens: 512
-          },
-          {
-            headers: {
-              'Authorization': `Bearer ${env.GROQ_API_KEY}`,
-              'Content-Type': 'application/json'
+      const visionPrompt = `${customPrompt ? customPrompt + ' ' : ''}Analyze this medical question or diagram. Provide the question/finding, the correct answer, and a concise clinical explanation.${language && language !== 'English' ? ` Respond in ${language}.` : ''}`;
+      const visionModels = ['llama-3.2-11b-vision-preview', 'llama-3.2-90b-vision-preview'];
+      for (const vModel of visionModels) {
+        try {
+          const response = await axios.post(
+            'https://api.groq.com/openai/v1/chat/completions',
+            {
+              model: vModel,
+              messages: [
+                {
+                  role: 'user',
+                  content: [
+                    { type: 'text', text: visionPrompt },
+                    { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${cleanBase64}` } }
+                  ]
+                }
+              ],
+              temperature: 0.4,
+              max_tokens: 768
             },
-            timeout: 20000
-          }
-        );
+            {
+              headers: {
+                'Authorization': `Bearer ${env.GROQ_API_KEY}`,
+                'Content-Type': 'application/json'
+              },
+              timeout: 20000
+            }
+          );
 
-        const visionText = response.data?.choices?.[0]?.message?.content;
-        if (visionText) {
-          return {
-            question: extractedText || "Image Analysis",
-            answer: "Clinical AI Assessment",
-            explanation: visionText,
-            path: 'Global Medical Brain (Groq Vision)',
-            course: "Clinical Database",
-            subject: "Diagnostic Imaging",
-            topic: "Vision Analysis",
-            topicNo: "AI-V1",
-            source: 'AI'
-          };
+          const visionText = response.data?.choices?.[0]?.message?.content;
+          if (visionText) {
+            return {
+              question: extractedText || "Image Analysis",
+              answer: "Clinical AI Assessment",
+              explanation: visionText,
+              path: 'Global Medical Brain (Groq Vision)',
+              course: "Clinical Database",
+              subject: "Diagnostic Imaging",
+              topic: "Vision Analysis",
+              topicNo: "AI-V1",
+              source: 'AI'
+            };
+          }
+        } catch (groqVisionError) {
+          console.error(`❌ Groq Vision (${vModel}) Error:`, groqVisionError.response?.data || groqVisionError.message);
         }
-      } catch (groqVisionError) {
-        console.error("❌ Groq Vision Error:", groqVisionError.response?.data || groqVisionError.message);
       }
     }
 
