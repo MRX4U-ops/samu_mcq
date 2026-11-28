@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, CreditCard, 
   ShieldCheck, MessageSquare, BookOpen, 
   Edit3, UploadCloud, UsersRound, Settings, 
-  LogOut, Sparkles, X, Ticket, Bell
+  LogOut, Sparkles, X, Ticket, Bell, Sword
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 
@@ -25,6 +25,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     { name: 'Bulk Import', path: '/bulk-import', icon: UploadCloud },
     { name: 'Help Desk', path: '/support', icon: MessageSquare },
     { name: 'Notifications', path: '/notifications', icon: Bell },
+    { name: 'Multiplayer Battles', path: '/battles', icon: Sword },
     ...(isSuper ? [{ name: 'Sub-Admins', path: '/sub-admins', icon: UsersRound }] : []),
     { name: 'App Settings', path: '/settings', icon: Settings },
   ];

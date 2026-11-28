@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { getStats as getRevisionStats, getWeakSubjects } from '../lib/revisionEngine';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import WinnerCertificate from '../components/WinnerCertificate';
 import {
   ChevronLeft, User, Mail, Shield, Calendar, LogOut,
   CheckCircle, Crown, Clock, BookOpen, Brain,
@@ -83,6 +84,10 @@ export default function ProfilePage() {
   // 6. Notifications State
   const [notifLoading, setNotifLoading] = useState(false);
 
+  // Certificates State (Quiz Battle Rank #1 Winner Certificates)
+  const [certificates, setCertificates] = useState([]);
+  const [selectedCert, setSelectedCert] = useState(null);
+
   // 7. Security / Password Change State
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -114,6 +119,13 @@ export default function ProfilePage() {
           setCourseYear(data.personal.courseYear || '');
           setSemester(data.personal.semester || '');
         }
+      }
+      const certRes = await fetch(`${API_BASE_URL}/api/battle/certificates`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (certRes.ok) {
+        const certJson = await certRes.json();
+        setCertificates(certJson.certificates || []);
       }
     } catch (e) {
       console.warn('Profile full load warning:', e.message);
@@ -1126,6 +1138,84 @@ export default function ProfilePage() {
             </div>
           )}
         </div>
+
+        {/* ═══════════════════════════════════════════════════════
+            CERTIFICATES (QUIZ BATTLE RANK #1 WINNERS)
+           ═══════════════════════════════════════════════════════ */}
+        <div className={styles.card}>
+          <div className={styles.cardHeader}>
+            <Award size={18} color="#D97706" />
+            <span>Certificates ({certificates.length})</span>
+            <Link to="/battle" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#EA580C', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              Quiz Battle <ArrowRight size={12} />
+            </Link>
+          </div>
+
+          {certificates.length === 0 ? (
+            <div style={{ fontSize: 13, color: '#64748B', padding: '8px 0' }}>
+              No certificates earned yet. Win <strong>Rank #1</strong> in any Multiplayer Quiz Battle to unlock your official Winner Certificate!
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              {certificates.map((cert) => (
+                <div
+                  key={cert.id}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 14,
+                    background: 'linear-gradient(135deg, #FFFBEB, #FFF7ED)',
+                    border: '1px solid #FCD34D',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: '#78350F', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Trophy size={15} color="#D97706" /> {cert.battleName || 'Quiz Battle Champion'}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#92400E', marginTop: 3 }}>
+                      {cert.subjectTitle} · Score: <strong>{cert.score} pts</strong> ({cert.accuracy}%) · Code: <code>{cert.roomCode}</code>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCert(cert)}
+                    style={{
+                      padding: '7px 13px',
+                      borderRadius: 10,
+                      border: 'none',
+                      background: '#D97706',
+                      color: '#FFFFFF',
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    View Certificate
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {selectedCert && (
+          <div
+            onClick={() => setSelectedCert(null)}
+            style={{
+              position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)',
+              backdropFilter: 'blur(4px)', zIndex: 1000,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+            }}
+          >
+            <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600, width: '100%' }}>
+              <WinnerCertificate certificate={selectedCert} onClose={() => setSelectedCert(null)} />
+            </div>
+          </div>
+        )}
 
         {/* ── Security & Change Password Card ── */}
         <div className={styles.card}>

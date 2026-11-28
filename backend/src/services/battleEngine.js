@@ -1,6 +1,8 @@
+const battleStore = require('./battleStore');
+
 class BattleEngine {
   constructor() {
-    this.activeRooms = new Map(); // RoomCode -> { room, questions, currentQuestionIndex, timer, timeLeft, answersCount, participants: [{userId, name, socketId, score, ready, answers}] }
+    this.activeRooms = new Map();
     this.io = null;
   }
 
@@ -8,306 +10,506 @@ class BattleEngine {
     this.io = io;
   }
 
-  getRoomState(roomCode) {
-    return this.activeRooms.get(roomCode);
+  async getOrLoadRoomState(roomCode) {
+    const code = String(roomCode || '').trim().toUpperCase();
+    if (!code) return null;
+    if (this.activeRooms.has(code)) return this.activeRooms.get(code);
+
+    const saved = await battleStore.loadRoomRecord(code);
+    if (!saved || !saved.room) return null;
+
+    const restored = {
+      room: saved.room,
+      questions: saved.questions || [],
+      participants: saved.participants || [],
+      currentQuestionIndex: -1,
+      timer: null,
+      reviewTimeout: null,
+      timeLeft: saved.room.timePerQuestion || 20,
+      answersCount: 0,
+      phase: 'waiting', // waiting | question | reveal | ended
+      startTime: null,
+      questionStartedAt: null,
+      lastRevealedPayload: null,
+    };
+    this.activeRooms.set(code, restored);
+    return restored;
   }
 
-  async addParticipant(roomCode, userId, name, socketId) {
+  getRoomState(roomCode) {
+    return this.activeRooms.get(String(roomCode || '').trim().toUpperCase()) || null;
+  }
+
+  getPublicRoomPayload(state) {
+    return {
+      id: state.room.id,
+      code: state.room.code,
+      battleName: state.room.battleName,
+      hostUserId: state.room.hostUserId,
+      hostName: state.room.hostName,
+      courseId: state.room.courseId,
+      courseTitle: state.room.courseTitle,
+      subjectId: state.room.subjectId,
+      subjectTitle: state.room.subjectTitle,
+      topicIds: state.room.topicIds,
+      topicsSummary: state.room.topicsSummary,
+      questionType: state.room.questionType,
+      questionCount: state.questions.length,
+      maxPlayers: state.room.maxPlayers,
+      timePerQuestion: state.room.timePerQuestion,
+      status: state.room.status,
+      participants: state.participants.map((p) => ({
+        userId: p.userId,
+        name: p.name,
+        avatarUrl: p.avatarUrl || '',
+        groupNo: p.groupNo || '',
+        isHost: p.userId === state.room.hostUserId,
+        ready: Boolean(p.ready),
+        score: p.score || 0,
+        answeredCurrent: p.answers?.[state.currentQuestionIndex] !== undefined,
+      })),
+    };
+  }
+
+  broadcastLobby(roomCode) {
     const state = this.getRoomState(roomCode);
-    if (!state) return { error: 'Room not found' };
-    
-    const existing = state.participants.find(p => p.userId === userId);
+    if (!state || !this.io) return;
+    const payload = this.getPublicRoomPayload(state);
+    this.io.to(state.room.code).emit('room_lobby_update', payload);
+    this.io.to(state.room.code).emit('room_state_update', payload.participants);
+  }
+
+  async addParticipant(roomCode, userId, name, socketId, extra = {}) {
+    const state = await this.getOrLoadRoomState(roomCode);
+    if (!state) return { error: 'Battle room does not exist. Check your code.' };
+
+    const existing = state.participants.find((p) => p.userId === userId);
     if (existing) {
-      existing.socketId = socketId; // Reconnect socket mapping
-      return { success: true, state };
+      existing.socketId = socketId || existing.socketId;
+      if (name) existing.name = name;
+      if (extra.avatarUrl) existing.avatarUrl = extra.avatarUrl;
+      return { success: true, reconnected: true, state };
     }
 
-    if (state.room.status !== 'lobby') {
-       return { error: 'Game already started' };
+    if (state.room.status === 'CANCELLED') {
+      return { error: 'This battle room was closed by the host.' };
     }
-
+    if (state.room.status === 'COMPLETED') {
+      return { error: 'This battle has already ended.' };
+    }
+    if (state.room.status !== 'WAITING') {
+      return { error: 'Battle has already started. Late joining is not allowed.' };
+    }
     if (state.participants.length >= state.room.maxPlayers) {
-      return { error: 'Room is full' };
+      return { error: `Room is full (${state.room.maxPlayers}/${state.room.maxPlayers} participants).` };
     }
 
     state.participants.push({
       userId,
-      name,
-      socketId,
+      name: name || 'Student',
+      avatarUrl: extra.avatarUrl || '',
+      groupNo: extra.groupNo || '',
+      socketId: socketId || null,
+      isHost: userId === state.room.hostUserId,
       score: 0,
-      ready: false,
+      ready: userId === state.room.hostUserId,
       finished: false,
-      answers: {} // index -> selectedIndex
+      totalTimeMs: 0,
+      answers: {},
+      answerTimes: {},
     });
 
-    return { success: true, state };
+    await battleStore.saveRoomRecord({
+      room: state.room,
+      questions: state.questions,
+      participants: state.participants,
+    });
+
+    return { success: true, reconnected: false, state };
   }
 
   async setReady(roomCode, userId, isReady) {
     const state = this.getRoomState(roomCode);
     if (!state) return null;
-    const p = state.participants.find(p => p.userId === userId);
-    if (p) p.ready = isReady;
+    const p = state.participants.find((part) => part.userId === userId);
+    if (p) p.ready = Boolean(isReady);
+    this.broadcastLobby(roomCode);
     return state;
   }
 
-  async startGame(roomCode, hostUserId) {
-    const state = this.getRoomState(roomCode);
+  async kickParticipant(roomCode, hostUserId, targetUserId) {
+    const state = await this.getOrLoadRoomState(roomCode);
     if (!state) return { error: 'Room not found' };
+    if (state.room.hostUserId !== hostUserId) {
+      return { error: 'Only the host can remove participants' };
+    }
+    if (state.room.status !== 'WAITING') {
+      return { error: 'Cannot remove participants after battle has started' };
+    }
+    if (targetUserId === hostUserId) {
+      return { error: 'Host cannot remove themselves; close the room instead' };
+    }
 
-    state.room.status = 'live';
-    state.startTime = Date.now();
+    const removed = state.participants.find((p) => p.userId === targetUserId);
+    if (!removed) return { error: 'Participant not found in room' };
 
-    // Shuffle options once on start so that ALL players get identical shuffled option indices
-    state.questions.forEach((q) => {
-      const options = [...q.options];
-      const correctVal = options[q.correctIndex || 0];
-
-      // Fisher-Yates Shuffle
-      for (let i = options.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [options[i], options[j]] = [options[j], options[i]];
-      }
-
-      q.shuffledOptions = options;
-      q.shuffledCorrectIndex = options.indexOf(correctVal);
+    state.participants = state.participants.filter((p) => p.userId !== targetUserId);
+    await battleStore.saveRoomRecord({
+      room: state.room,
+      questions: state.questions,
+      participants: state.participants,
     });
 
-    // Start with the first question
-    this.startQuestion(roomCode, 0);
+    if (this.io) {
+      if (removed.socketId) {
+        this.io.to(removed.socketId).emit('participant_kicked', {
+          roomCode: state.room.code,
+          reason: 'Removed from battle room by host.',
+        });
+      }
+      this.io.to(state.room.code).emit('participant_kicked_notice', { userId: targetUserId });
+    }
+    this.broadcastLobby(state.room.code);
+    return { success: true, state };
+  }
 
+  async leaveRoom(roomCode, userId) {
+    const state = await this.getOrLoadRoomState(roomCode);
+    if (!state) return { error: 'Room not found' };
+    if (state.room.hostUserId === userId && state.room.status === 'WAITING') {
+      return this.closeRoom(roomCode, userId);
+    }
+    if (state.room.status !== 'WAITING') {
+      return { error: 'Cannot leave after battle has started' };
+    }
+    state.participants = state.participants.filter((p) => p.userId !== userId);
+    await battleStore.saveRoomRecord({
+      room: state.room,
+      questions: state.questions,
+      participants: state.participants,
+    });
+    this.broadcastLobby(state.room.code);
+    return { success: true };
+  }
+
+  async closeRoom(roomCode, hostUserId, isAdminOverride = false) {
+    const state = await this.getOrLoadRoomState(roomCode);
+    if (!state) return { error: 'Room not found' };
+    if (!isAdminOverride && state.room.hostUserId !== hostUserId) {
+      return { error: 'Only the host can close this room' };
+    }
+
+    if (state.timer) clearInterval(state.timer);
+    if (state.reviewTimeout) clearTimeout(state.reviewTimeout);
+
+    state.room.status = 'CANCELLED';
+    state.room.endedAt = new Date().toISOString();
+    state.phase = 'ended';
+
+    await battleStore.saveRoomRecord({
+      room: state.room,
+      questions: state.questions,
+      participants: state.participants,
+    });
+
+    if (this.io) {
+      this.io.to(state.room.code).emit('room_closed', {
+        roomCode: state.room.code,
+        reason: isAdminOverride ? 'Battle terminated by administrator.' : 'Battle room closed by host.',
+      });
+    }
+    this.activeRooms.delete(state.room.code);
+    return { success: true };
+  }
+
+  async startGame(roomCode, hostUserId) {
+    const state = await this.getOrLoadRoomState(roomCode);
+    if (!state) return { error: 'Room not found' };
+    if (state.room.hostUserId !== hostUserId) {
+      return { error: 'Only the host can start the battle' };
+    }
+    if (state.room.status !== 'WAITING') {
+      return { error: 'Battle already started or ended' };
+    }
+    if (!state.questions || state.questions.length === 0) {
+      return { error: 'No questions available in this room' };
+    }
+    if (state.participants.length < 1) {
+      return { error: 'At least 1 participant is required' };
+    }
+
+    state.room.status = 'IN_PROGRESS';
+    state.room.startedAt = new Date().toISOString();
+    state.startTime = Date.now();
+
+    await battleStore.saveRoomRecord({
+      room: state.room,
+      questions: state.questions,
+      participants: state.participants,
+    });
+
+    if (this.io) {
+      this.io.to(state.room.code).emit('battle_started', this.getPublicRoomPayload(state));
+    }
+
+    this.startQuestion(state.room.code, 0);
     return { success: true, state };
   }
 
   startQuestion(roomCode, questionIndex) {
     const state = this.getRoomState(roomCode);
-    if (!state) return;
+    if (!state || state.room.status !== 'IN_PROGRESS') return;
 
-    if (state.timer) {
-      clearInterval(state.timer);
-    }
+    if (state.timer) clearInterval(state.timer);
+    if (state.reviewTimeout) clearTimeout(state.reviewTimeout);
 
+    const perQ = Number(state.room.timePerQuestion) || 20;
     state.currentQuestionIndex = questionIndex;
-    state.timeLeft = 20; // 20s per question
+    state.timeLeft = perQ;
     state.answersCount = 0;
+    state.phase = 'question';
+    state.questionStartedAt = Date.now();
+    state.lastRevealedPayload = null;
 
     const q = state.questions[questionIndex];
-
-    console.log(`[Battle ${roomCode}] Activating Question ${questionIndex + 1}/${state.questions.length}`);
-
-    // Broadcast active question to all sockets in the room (EXCLUDING correct index for anti-cheat)
-    this.io.to(roomCode).emit('question_active', {
+    const qPayload = {
       questionIndex,
       totalQuestions: state.questions.length,
       question: q.question,
+      imageUrl: q.imageUrl || null,
       options: q.shuffledOptions,
-      timeLeft: 20
-    });
+      timeLeft: perQ,
+      timePerQuestion: perQ,
+    };
 
-    // Start shared timer interval
+    if (this.io) {
+      this.io.to(state.room.code).emit('question_active', qPayload);
+    }
+
     state.timer = setInterval(() => {
       state.timeLeft -= 1;
-      this.io.to(roomCode).emit('timer_tick', { timeLeft: state.timeLeft });
-
+      if (this.io) {
+        this.io.to(state.room.code).emit('timer_tick', { timeLeft: Math.max(0, state.timeLeft) });
+      }
       if (state.timeLeft <= 0) {
         clearInterval(state.timer);
-        this.revealAnswer(roomCode);
+        this.revealAnswer(state.room.code);
       }
     }, 1000);
   }
 
-  submitAnswer(roomCode, userId, questionIndex, selectedIndex, timeTaken) {
+  submitAnswer(roomCode, userId, questionIndex, selectedIndex, clientTimeTaken) {
     const state = this.getRoomState(roomCode);
     if (!state) return { error: 'Room not found' };
-
-    if (state.room.status !== 'live') {
-      return { error: 'Battle is not active' };
+    if (state.room.status !== 'IN_PROGRESS' || state.phase !== 'question') {
+      return { error: 'Question deadline has passed' };
     }
-
-    if (questionIndex !== state.currentQuestionIndex) {
+    if (Number(questionIndex) !== state.currentQuestionIndex) {
       return { error: 'Question is no longer active' };
     }
+    if (state.timeLeft <= 0) {
+      return { error: 'Time expired for this question' };
+    }
 
-    const p = state.participants.find(part => part.userId === userId);
-    if (!p) return { error: 'Player not found in room' };
-
+    const p = state.participants.find((part) => part.userId === userId);
+    if (!p) return { error: 'You are not a participant in this room' };
     if (p.answers[questionIndex] !== undefined) {
-      return { error: 'Answer already submitted for this question' };
+      return { error: 'Answer already locked for this question' };
     }
 
-    // Anti-Cheat: Reject abnormal click speed (< 500ms)
-    if (timeTaken < 500) {
-      console.log(`[Battle Anti-Cheat] Suspiciously fast submission from ${userId}: ${timeTaken}ms. Ignoring score credit.`);
+    const serverElapsedMs = Math.max(0, Date.now() - (state.questionStartedAt || Date.now()));
+    const perQMs = (Number(state.room.timePerQuestion) || 20) * 1000;
+    if (serverElapsedMs > perQMs + 1500) {
+      return { error: 'Submission rejected after server deadline' };
     }
 
-    // Record submission
-    p.answers[questionIndex] = selectedIndex;
+    p.answers[questionIndex] = Number(selectedIndex);
+    p.answerTimes[questionIndex] = serverElapsedMs;
+    p.totalTimeMs = (p.totalTimeMs || 0) + serverElapsedMs;
     state.answersCount += 1;
 
     const q = state.questions[questionIndex];
-    const isCorrect = (selectedIndex === q.shuffledCorrectIndex);
+    const isCorrect = Number(selectedIndex) === q.shuffledCorrectIndex;
+    const antiCheatOk = serverElapsedMs >= 300 || (clientTimeTaken >= 300);
 
-    // Compute live scoring
-    if (isCorrect && timeTaken >= 500) {
-      let points = 10; // Base points
-      // Speed bonus: +5 points for answering correctly under 5 seconds
-      if (timeTaken <= 5000) {
-        points += 5;
-      }
-      p.score += points;
+    if (isCorrect && antiCheatOk) {
+      const basePoints = 100;
+      const ratio = Math.max(0, Math.min(1, state.timeLeft / (Number(state.room.timePerQuestion) || 20)));
+      const speedBonus = Math.round(ratio * 50);
+      p.score += basePoints + speedBonus;
     }
 
-    // Broadcast real-time answered count update
-    this.io.to(roomCode).emit('player_answered', {
-      userId,
-      answersCount: state.answersCount,
-      totalPlayers: state.participants.length
-    });
+    if (this.io) {
+      this.io.to(state.room.code).emit('player_answered', {
+        userId,
+        answersCount: state.answersCount,
+        totalPlayers: state.participants.length,
+      });
+    }
 
-    // If everyone in the room has locked their answers, skip countdown wait
-    const allAnswered = state.participants.every(part => part.answers[questionIndex] !== undefined);
+    const allAnswered = state.participants.every((part) => part.answers[questionIndex] !== undefined);
     if (allAnswered) {
-      console.log(`[Battle ${roomCode}] All players answered. Advancing to answer reveal immediately.`);
       clearInterval(state.timer);
-      this.revealAnswer(roomCode);
+      this.revealAnswer(state.room.code);
     }
 
-    return { success: true };
+    return { success: true, lockedIndex: Number(selectedIndex) };
   }
 
   revealAnswer(roomCode) {
     const state = this.getRoomState(roomCode);
-    if (!state) return;
+    if (!state || state.phase === 'reveal' || state.phase === 'ended') return;
 
-    if (state.timer) {
-      clearInterval(state.timer);
-    }
+    if (state.timer) clearInterval(state.timer);
+    state.phase = 'reveal';
 
     const qIndex = state.currentQuestionIndex;
     const q = state.questions[qIndex];
     const leaderboard = this.getLeaderboard(state);
 
-    console.log(`[Battle ${roomCode}] Revealing Answer for question index ${qIndex}`);
-
-    // Broadcast correct choice, explanation, and updated standings
-    this.io.to(roomCode).emit('question_result', {
+    const payload = {
       questionIndex: qIndex,
       correctIndex: q.shuffledCorrectIndex,
       explanation: q.explanation || '',
-      leaderboard
-    });
+      leaderboard,
+    };
+    state.lastRevealedPayload = payload;
 
-    // 5-second review countdown before loading next question
-    setTimeout(() => {
+    if (this.io) {
+      this.io.to(state.room.code).emit('question_result', payload);
+    }
+
+    state.reviewTimeout = setTimeout(() => {
       const nextIndex = qIndex + 1;
       if (nextIndex < state.questions.length) {
-        this.startQuestion(roomCode, nextIndex);
+        this.startQuestion(state.room.code, nextIndex);
       } else {
-        this.endGame(roomCode);
+        this.endGame(state.room.code);
       }
-    }, 5000);
+    }, 4500);
   }
 
   getLeaderboard(state) {
+    const totalQ = state.questions.length || 1;
+    const currentAsked = Math.max(1, state.currentQuestionIndex + 1);
     return state.participants
-       .map(p => ({ 
-         userId: p.userId, 
-         name: p.name, 
-         score: p.score, 
-         answersCount: Object.keys(p.answers).length 
-       }))
-       .sort((a, b) => b.score - a.score);
+      .map((p) => {
+        let correctCount = 0;
+        let wrongCount = 0;
+        state.questions.forEach((q, idx) => {
+          if (p.answers[idx] !== undefined) {
+            if (p.answers[idx] === q.shuffledCorrectIndex) correctCount++;
+            else wrongCount++;
+          }
+        });
+        const answeredCount = Object.keys(p.answers || {}).length;
+        const accuracy = Math.round((correctCount / (state.room.status === 'COMPLETED' ? totalQ : currentAsked)) * 100);
+        return {
+          userId: p.userId,
+          name: p.name,
+          avatarUrl: p.avatarUrl || '',
+          groupNo: p.groupNo || '',
+          isHost: p.userId === state.room.hostUserId,
+          score: p.score || 0,
+          correctAnswers: correctCount,
+          wrongAnswers: wrongCount,
+          unanswered: Math.max(0, totalQ - answeredCount),
+          answersCount: answeredCount,
+          accuracy,
+          totalTimeMs: p.totalTimeMs || 0,
+        };
+      })
+      .sort((a, b) => (b.score - a.score) || (a.totalTimeMs - b.totalTimeMs))
+      .map((row, idx) => ({ ...row, rank: idx + 1 }));
   }
 
   async endGame(roomCode) {
     const state = this.getRoomState(roomCode);
     if (!state) return;
 
-    if (state.timer) {
-      clearInterval(state.timer);
-    }
+    if (state.timer) clearInterval(state.timer);
+    if (state.reviewTimeout) clearTimeout(state.reviewTimeout);
 
-    state.room.status = 'ended';
+    state.room.status = 'COMPLETED';
+    state.room.endedAt = new Date().toISOString();
+    state.phase = 'ended';
+
     const leaderboard = this.getLeaderboard(state);
+    const winner = leaderboard[0] || null;
+    let winnerCertificate = null;
 
-    console.log(`[Battle ${roomCode}] Battle Arena Match Ended! Leaderboard compiled.`);
-
-    // Persist final standings and results to Supabase Postgres (rls enabled)
     try {
-      const { supabaseAdmin } = require('../config/supabase');
-      
-      const { data: dbRoom, error: roomErr } = await supabaseAdmin
-        .from('battle_rooms')
-        .insert({
-          code: roomCode,
-          host_user_id: state.room.hostUserId.includes('-') ? state.room.hostUserId : '662b9213-1f4a-9b5f-3d8a-9b1c662b9213', // UUID conversion safeguard
-          course_id: state.room.courseId,
-          subject_id: state.room.subjectId,
-          topic_id: state.room.topicId,
-          task_type: state.room.taskType === 'situational_task' ? 'situational_task' : 'test_question',
-          status: 'ended'
-        })
-        .select()
-        .single();
+      await battleStore.saveRoomRecord({
+        room: state.room,
+        questions: state.questions,
+        participants: state.participants,
+      });
 
-      if (roomErr) throw roomErr;
+      const totalQuestions = state.questions.length;
+      for (const row of leaderboard) {
+        await battleStore.appendUserBattleHistory(row.userId, {
+          roomCode: state.room.code,
+          battleName: state.room.battleName,
+          courseTitle: state.room.courseTitle,
+          subjectTitle: state.room.subjectTitle,
+          topicsSummary: state.room.topicsSummary,
+          questionType: state.room.questionType,
+          totalQuestions,
+          rank: row.rank,
+          totalParticipants: leaderboard.length,
+          score: row.score,
+          correctAnswers: row.correctAnswers,
+          wrongAnswers: row.wrongAnswers,
+          unanswered: row.unanswered,
+          accuracy: row.accuracy,
+          totalTimeMs: row.totalTimeMs,
+          winnerName: winner?.name || '',
+          endedAt: state.room.endedAt,
+        });
+      }
 
-      if (dbRoom) {
-        for (let i = 0; i < leaderboard.length; i++) {
-          const p = state.participants.find(part => part.userId === leaderboard[i].userId);
-          const totalQ = state.questions.length;
-          let correctCount = 0;
-          
-          state.questions.forEach((q, qIndex) => {
-            if (p.answers[qIndex] === q.shuffledCorrectIndex) {
-              correctCount++;
-            }
+      if (winner) {
+        winnerCertificate = await battleStore.issueWinnerCertificate(winner.userId, {
+          roomCode: state.room.code,
+          battleName: state.room.battleName || `${state.room.subjectTitle} Battle`,
+          winnerName: winner.name,
+          courseTitle: state.room.courseTitle || '',
+          subjectTitle: state.room.subjectTitle || '',
+          topicsSummary: state.room.topicsSummary || '',
+          score: winner.score,
+          correctAnswers: winner.correctAnswers,
+          totalQuestions,
+          accuracy: winner.accuracy,
+          totalParticipants: leaderboard.length,
+        });
+
+        // Notify participants via Notification System
+        try {
+          const notificationService = require('./notificationService');
+          await notificationService.notifySystemEvent({
+            userIds: leaderboard.map((r) => r.userId),
+            title: `Battle Completed: ${winner.name} Won!`,
+            message: `${state.room.subjectTitle} (${state.room.code}) finished. ${winner.name} took Rank #1 with ${winner.score} pts.`,
+            type: 'quiz_battle',
+            actionText: 'View Results',
+            actionUrl: '/battle',
+            eventKey: `battle_end_${state.room.code}`,
           });
-
-          const accuracy = totalQ > 0 ? (correctCount / totalQ) * 100 : 0;
-          const userUUID = p.userId.includes('-') ? p.userId : '662b9213-1f4a-9b5f-3d8a-9b1c662b9213';
-
-          // Insert player
-          await supabaseAdmin
-            .from('battle_players')
-            .insert({
-              room_id: dbRoom.id,
-              user_id: userUUID,
-              score: p.score,
-              answers: p.answers,
-              is_ready: p.ready,
-              finished: true
-            });
-
-          // Insert result
-          await supabaseAdmin
-            .from('battle_results')
-            .insert({
-              room_id: dbRoom.id,
-              user_id: userUUID,
-              rank: i + 1,
-              correct_answers: correctCount,
-              wrong_answers: totalQ - correctCount,
-              accuracy,
-              points: p.score
-            });
-        }
-        console.log(`[Battle ${roomCode}] Successfully saved battle rooms, players, and results in Supabase.`);
+        } catch {}
       }
     } catch (err) {
-      console.log(`[Battle DB Warning] Graceful Skip: Postgres table writes bypassed. Error: ${err.message}`);
+      console.error(`[Battle ${state.room.code}] Persistence error:`, err.message);
     }
 
-    // Broadcast final game end stand
-    this.io.to(roomCode).emit('game_end', { leaderboard });
+    if (this.io) {
+      this.io.to(state.room.code).emit('game_end', {
+        leaderboard,
+        roomMeta: this.getPublicRoomPayload(state),
+        winnerCertificate,
+      });
+    }
 
-    // Release memory resources
-    this.activeRooms.delete(roomCode);
-  }
-
-  // Submitted compatibility placeholder
-  async submitQuiz(roomCode, userId, answersMap) {
-    return { success: true, score: 0 };
+    this.activeRooms.delete(state.room.code);
   }
 }
 

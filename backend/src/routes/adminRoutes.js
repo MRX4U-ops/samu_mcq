@@ -11,6 +11,8 @@ const {
 } = require('../middleware/authMiddleware');
 const paymentStore = require('../services/paymentStore');
 const notificationService = require('../services/notificationService');
+const battleStore = require('../services/battleStore');
+const battleEngine = require('../services/battleEngine');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
@@ -1547,6 +1549,79 @@ router.get('/notifications/:id/analytics', async (req, res) => {
     const campaign = await notificationService.getCampaignById(req.params.id);
     if (!campaign) return res.status(404).json({ error: 'Notification not found' });
     res.json({ id: campaign.id, title: campaign.title, status: campaign.status, analytics: campaign.analytics });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ==========================================
+// 12. MULTIPLAYER QUIZ BATTLE CONTROLS
+// ==========================================
+router.get('/battles', async (req, res) => {
+  try {
+    const [config, rooms] = await Promise.all([
+      battleStore.getBattleConfig(),
+      battleStore.listRoomSummaries(),
+    ]);
+
+    const activeRooms = rooms.filter((r) => r.status === 'WAITING' || r.status === 'IN_PROGRESS');
+    const completedRooms = rooms.filter((r) => r.status === 'COMPLETED' || r.status === 'CANCELLED');
+    const stats = {
+      totalBattles: rooms.length,
+      activeCount: activeRooms.length,
+      completedCount: rooms.filter((r) => r.status === 'COMPLETED').length,
+      cancelledCount: rooms.filter((r) => r.status === 'CANCELLED').length,
+      totalParticipants: rooms.reduce((s, r) => s + (r.participantCount || 0), 0),
+    };
+
+    res.json({ config, stats, rooms });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/battles/config', async (req, res) => {
+  try {
+    const updated = await battleStore.updateBattleConfig(req.body || {}, req.user);
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/battles/:code', async (req, res) => {
+  try {
+    const state = await battleEngine.getOrLoadRoomState(req.params.code);
+    if (!state) return res.status(404).json({ error: 'Battle room not found' });
+    res.json({ room: battleEngine.getPublicRoomPayload(state) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/battles/:code/kick', async (req, res) => {
+  try {
+    const state = await battleEngine.getOrLoadRoomState(req.params.code);
+    if (!state) return res.status(404).json({ error: 'Room not found' });
+    const targetUserId = req.body?.userId;
+    state.participants = state.participants.filter((p) => p.userId !== targetUserId);
+    await battleStore.saveRoomRecord({
+      room: state.room,
+      questions: state.questions,
+      participants: state.participants,
+    });
+    battleEngine.broadcastLobby(state.room.code);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/battles/:code/terminate', async (req, res) => {
+  try {
+    const result = await battleEngine.closeRoom(req.params.code, req.user.id, true);
+    if (result.error) return res.status(400).json({ error: result.error });
+    res.json({ ok: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

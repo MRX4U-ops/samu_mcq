@@ -6,53 +6,60 @@ const socketService = (io) => {
   io.on('connection', (socket) => {
     console.log('User connected:', socket.id);
 
-    // Using REST API for room creation, so client only joins via socket
-    socket.on('player_join', async ({ roomCode, userId, name }) => {
+    socket.on('player_join', async ({ roomCode, userId, name, avatarUrl, groupNo }) => {
       try {
         if (!roomCode || !userId) {
           socket.emit('error', { message: 'Missing roomCode or userId' });
           return;
         }
-        
-        const result = await battleEngine.addParticipant(roomCode, userId, name, socket.id);
-        
+        const code = String(roomCode).trim().toUpperCase();
+        const result = await battleEngine.addParticipant(code, userId, name, socket.id, { avatarUrl, groupNo });
+
         if (result.error) {
           socket.emit('error', { message: result.error });
-        } else {
-          socket.join(roomCode);
-          io.to(roomCode).emit('room_state_update', result.state.participants);
+          return;
+        }
 
-          // Notify other participants in the battle room
+        socket.join(code);
+        battleEngine.broadcastLobby(code);
+
+        if (!result.reconnected && result.state.room.status === 'WAITING') {
           try {
             const otherUserIds = (result.state.participants || [])
-              .map((p) => p.userId || p.user_id)
+              .map((p) => p.userId)
               .filter((id) => id && id !== userId);
             if (otherUserIds.length > 0) {
               const notificationService = require('./notificationService');
               notificationService.notifySystemEvent({
                 userIds: otherUserIds,
                 title: 'Player Joined Quiz Battle',
-                message: `${name || 'A student'} joined your battle room (${roomCode}).`,
+                message: `${name || 'A student'} joined room ${code}.`,
                 type: 'quiz_battle',
                 actionText: 'Open Battle',
                 actionUrl: '/battle',
-                eventKey: `battle_join_${roomCode}_${userId}`,
+                eventKey: `battle_join_${code}_${userId}`,
               });
             }
           } catch {}
+        }
 
-          // If game is live, send current active question details to the reconnected socket
-          if (result.state.room.status === 'live' && result.state.currentQuestionIndex >= 0) {
-            const qIndex = result.state.currentQuestionIndex;
-            const q = result.state.questions[qIndex];
-            console.log(`[Socket Reconnect] Syncing active question ${qIndex} to user ${userId} in room ${roomCode}`);
-            socket.emit('question_active', {
-              questionIndex: qIndex,
-              totalQuestions: result.state.questions.length,
-              question: q.question,
-              options: q.shuffledOptions,
-              timeLeft: result.state.timeLeft
-            });
+        // Reconnect handling during live battle
+        const state = result.state;
+        if (state.room.status === 'IN_PROGRESS' && state.currentQuestionIndex >= 0) {
+          const q = state.questions[state.currentQuestionIndex];
+          const participant = state.participants.find((p) => p.userId === userId);
+          socket.emit('question_active', {
+            questionIndex: state.currentQuestionIndex,
+            totalQuestions: state.questions.length,
+            question: q.question,
+            imageUrl: q.imageUrl || null,
+            options: q.shuffledOptions,
+            timeLeft: Math.max(0, state.timeLeft),
+            timePerQuestion: state.room.timePerQuestion,
+            lockedOptionIndex: participant?.answers?.[state.currentQuestionIndex] ?? null,
+          });
+          if (state.phase === 'reveal' && state.lastRevealedPayload) {
+            socket.emit('question_result', state.lastRevealedPayload);
           }
         }
       } catch (err) {
@@ -63,22 +70,16 @@ const socketService = (io) => {
 
     socket.on('player_ready', async ({ roomCode, userId, isReady }) => {
       try {
-        const state = await battleEngine.setReady(roomCode, userId, isReady);
-        if (state) {
-          io.to(roomCode).emit('room_state_update', state.participants);
-        }
+        await battleEngine.setReady(roomCode, userId, isReady);
       } catch (err) {
         console.error('[Socket player_ready Error]:', err);
-        socket.emit('error', { message: 'Failed to set ready state: ' + err.message });
       }
     });
 
     socket.on('start_game', async ({ roomCode, hostUserId }) => {
       try {
         const result = await battleEngine.startGame(roomCode, hostUserId);
-        if (result && result.error) {
-           socket.emit('error', { message: result.error });
-        }
+        if (result?.error) socket.emit('error', { message: result.error });
       } catch (err) {
         console.error('[Socket start_game Error]:', err);
         socket.emit('error', { message: 'Failed to start game: ' + err.message });
@@ -87,19 +88,41 @@ const socketService = (io) => {
 
     socket.on('submit_answer', async ({ roomCode, userId, questionIndex, selectedIndex, timeTaken }) => {
       try {
-        const result = await battleEngine.submitAnswer(roomCode, userId, questionIndex, selectedIndex, timeTaken);
-        if (result && result.error) {
-          socket.emit('error', { message: result.error });
-        }
+        const result = battleEngine.submitAnswer(roomCode, userId, questionIndex, selectedIndex, timeTaken);
+        if (result?.error) socket.emit('error', { message: result.error });
       } catch (err) {
         console.error('[Socket submit_answer Error]:', err);
         socket.emit('error', { message: 'Failed to submit answer: ' + err.message });
       }
     });
 
+    socket.on('kick_participant', async ({ roomCode, hostUserId, targetUserId }) => {
+      try {
+        const result = await battleEngine.kickParticipant(roomCode, hostUserId, targetUserId);
+        if (result?.error) socket.emit('error', { message: result.error });
+      } catch (err) {
+        socket.emit('error', { message: err.message });
+      }
+    });
+
+    socket.on('leave_room', async ({ roomCode, userId }) => {
+      try {
+        await battleEngine.leaveRoom(roomCode, userId);
+        socket.leave(String(roomCode || '').trim().toUpperCase());
+      } catch {}
+    });
+
+    socket.on('close_room', async ({ roomCode, hostUserId }) => {
+      try {
+        const result = await battleEngine.closeRoom(roomCode, hostUserId);
+        if (result?.error) socket.emit('error', { message: result.error });
+      } catch (err) {
+        socket.emit('error', { message: err.message });
+      }
+    });
+
     socket.on('disconnect', () => {
       console.log('User disconnected:', socket.id);
-      // Could implement a short timeout to remove them from room if they don't reconnect
     });
   });
 };
