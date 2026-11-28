@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { formatAIResponse } from '../utils/formatAIResponse';
 import { requestAI } from '../utils/aiClient';
+import samdtuLogo from '../assets/samdtu-logo.jpg';
 import styles from './HomePage.module.css';
 
 /* ── Constants ───────────────────────────────────────── */
@@ -228,7 +229,8 @@ const NEW_HUB_ITEMS = [
     tag: 'GUIDES',
     to: '/telegram-media?channel=notes',
     icon: BookOpen,
-    iconBg: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #60A5FA 100%)',
+    iconImg: samdtuLogo,
+    iconBg: '#FFFFFF',
     glowColor: 'rgba(37, 99, 235, 0.45)',
     border: '#BFDBFE',
     hoverBorder: '#3B82F6',
@@ -1016,10 +1018,19 @@ export default function HomePage() {
                   style={{
                     background: item.iconBg,
                     boxShadow: `0 10px 22px -3px ${item.glowColor}`,
+                    padding: item.iconImg ? '2px' : undefined,
                   }}
                 >
-                  <div className={styles.newHubIconGloss} />
-                  <IconComp size={28} color="#FFFFFF" strokeWidth={2.4} />
+                  {!item.iconImg && <div className={styles.newHubIconGloss} />}
+                  {item.iconImg ? (
+                    <img
+                      src={item.iconImg}
+                      alt={item.label}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '14px' }}
+                    />
+                  ) : (
+                    <IconComp size={28} color="#FFFFFF" strokeWidth={2.4} />
+                  )}
                 </div>
 
                 <div className={styles.newHubInfo}>
