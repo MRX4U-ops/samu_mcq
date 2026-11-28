@@ -12,6 +12,7 @@ import McqEditor from './pages/McqEditor';
 import BulkUpload from './pages/BulkUpload';
 import SupportTickets from './pages/SupportTickets';
 import SubAdmins from './pages/SubAdmins';
+import Notifications from './pages/Notifications';
 import AppSettings from './pages/AppSettings';
 import LoginPage from './pages/LoginPage';
 import ResetPassword from './pages/ResetPassword';
@@ -44,6 +45,7 @@ const App = () => {
         <Route path="mcq-editor" element={<McqEditor />} />
         <Route path="bulk-import" element={<BulkUpload />} />
         <Route path="support" element={<SupportTickets />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="sub-admins" element={<SubAdmins />} />
         <Route path="settings" element={<AppSettings />} />
       </Route>

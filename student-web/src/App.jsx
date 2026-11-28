@@ -36,6 +36,7 @@ const DrugReferencePage = lazyWithRetry(() => import('./pages/DrugReferencePage'
 const ClinicalCasePage  = lazyWithRetry(() => import('./pages/ClinicalCasePage'));
 const RevisionEnginePage= lazyWithRetry(() => import('./pages/RevisionEnginePage'));
 const TelegramMediaPage = lazyWithRetry(() => import('./pages/TelegramMediaPage'));
+const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage'));
 const AdminPage         = lazyWithRetry(() => import('./pages/AdminPage'));
 
 // ── Prefetch all page chunks in the background after first render ─────────────
@@ -115,6 +116,7 @@ export default function App() {
             <Route path="/clinical-case"    element={<ProtectedRoute><ClinicalCasePage /></ProtectedRoute>} />
             <Route path="/revision"         element={<ProtectedRoute><RevisionEnginePage /></ProtectedRoute>} />
             <Route path="/telegram-media"   element={<ProtectedRoute><TelegramMediaPage /></ProtectedRoute>} />
+            <Route path="/notifications"    element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/admin"            element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
 
             {/* Fallback */}

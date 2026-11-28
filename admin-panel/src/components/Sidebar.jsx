@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, CreditCard, 
   ShieldCheck, MessageSquare, BookOpen, 
   Edit3, UploadCloud, UsersRound, Settings, 
-  LogOut, Sparkles, X, Ticket
+  LogOut, Sparkles, X, Ticket, Bell
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 
@@ -24,6 +24,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     { name: 'Live MCQ Editor', path: '/mcq-editor', icon: Edit3 },
     { name: 'Bulk Import', path: '/bulk-import', icon: UploadCloud },
     { name: 'Help Desk', path: '/support', icon: MessageSquare },
+    { name: 'Notifications', path: '/notifications', icon: Bell },
     ...(isSuper ? [{ name: 'Sub-Admins', path: '/sub-admins', icon: UsersRound }] : []),
     { name: 'App Settings', path: '/settings', icon: Settings },
   ];

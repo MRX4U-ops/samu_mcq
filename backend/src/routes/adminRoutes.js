@@ -10,6 +10,7 @@ const {
   requirePermission,
 } = require('../middleware/authMiddleware');
 const paymentStore = require('../services/paymentStore');
+const notificationService = require('../services/notificationService');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
@@ -194,6 +195,17 @@ router.put('/settings', requirePermission('manage_settings'), async (req, res) =
 
     const prev = await paymentStore.getGlobalSettings();
     const updated = await paymentStore.updateGlobalSettings(body, req.user);
+    if (body.announcementBanner && body.announcementBanner.trim() && body.announcementBanner.trim() !== prev?.announcementBanner) {
+      notificationService.notifySystemEvent({
+        targetAll: true,
+        title: 'New Announcement',
+        message: body.announcementBanner.trim(),
+        type: 'announcements',
+        actionText: 'View Dashboard',
+        actionUrl: '/home',
+        eventKey: `ann_${Date.now()}`,
+      });
+    }
     await paymentStore.appendAuditLog({
       category: 'SETTINGS',
       targetId: 'global',
@@ -1193,6 +1205,15 @@ router.post('/academic/mcqs', async (req, res) => {
       .select()
       .single();
     if (error) throw error;
+    notificationService.notifySystemEvent({
+      targetAll: true,
+      title: 'New MCQ Content Added',
+      message: 'A new practice MCQ has been added to the question bank.',
+      type: 'content_updates',
+      actionText: 'Practice Now',
+      actionUrl: '/home',
+      eventKey: `mcq_add_${data.id}`,
+    });
     res.status(201).json({ message: 'MCQ added successfully', mcq: data });
   } catch (error) {
     res.status(500).json({ error: 'Failed to create MCQ' });
@@ -1249,6 +1270,15 @@ router.post('/academic/mcqs/bulk', async (req, res) => {
     }));
     const { data, error } = await supabaseAdmin.from('mcqs').insert(payload).select();
     if (error) throw error;
+    notificationService.notifySystemEvent({
+      targetAll: true,
+      title: 'New Study Content Published',
+      message: `${data.length} new MCQs were just added to your curriculum.`,
+      type: 'content_updates',
+      actionText: 'Start Practicing',
+      actionUrl: '/home',
+      eventKey: `mcq_bulk_${topicId}_${Date.now()}`,
+    });
     res.status(201).json({ message: `Successfully imported ${data.length} MCQs`, count: data.length });
   } catch (error) {
     res.status(500).json({ error: 'Failed to bulk import MCQs' });
@@ -1421,6 +1451,104 @@ router.delete('/sub-admins/:id', superAdminOnly, async (req, res) => {
     res.json({ message: 'Admin privileges revoked', profile: data });
   } catch (error) {
     res.status(500).json({ error: 'Failed to revoke admin privileges' });
+  }
+});
+
+// ==========================================
+// 11. NOTIFICATION MANAGEMENT & ANALYTICS
+// ==========================================
+router.get('/notifications', async (req, res) => {
+  try {
+    const { category, status, fromDate, toDate, search } = req.query;
+    const data = await notificationService.listCampaigns({
+      category,
+      status,
+      fromDate,
+      toDate,
+      search,
+    });
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/notifications', async (req, res) => {
+  try {
+    const campaign = await notificationService.createCampaign(req.body || {}, req.user);
+    res.status(201).json(campaign);
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+router.get('/notifications/:id', async (req, res) => {
+  try {
+    const campaign = await notificationService.getCampaignById(req.params.id);
+    if (!campaign) return res.status(404).json({ error: 'Notification not found' });
+    res.json(campaign);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/notifications/:id', async (req, res) => {
+  try {
+    const updated = await notificationService.updateCampaign(req.params.id, req.body || {});
+    if (!updated) return res.status(404).json({ error: 'Notification not found' });
+    res.json(updated);
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+router.delete('/notifications/:id', async (req, res) => {
+  try {
+    const deleted = await notificationService.deleteCampaign(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'Notification not found' });
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/notifications/:id/publish', async (req, res) => {
+  try {
+    const published = await notificationService.publishCampaign(req.params.id);
+    if (!published) return res.status(404).json({ error: 'Notification not found' });
+    res.json(published);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/notifications/:id/schedule', async (req, res) => {
+  try {
+    const scheduled = await notificationService.scheduleCampaign(req.params.id, req.body?.scheduledAt);
+    if (!scheduled) return res.status(404).json({ error: 'Notification not found' });
+    res.json(scheduled);
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+router.post('/notifications/:id/cancel', async (req, res) => {
+  try {
+    const cancelled = await notificationService.cancelCampaign(req.params.id);
+    if (!cancelled) return res.status(404).json({ error: 'Notification not found' });
+    res.json(cancelled);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/notifications/:id/analytics', async (req, res) => {
+  try {
+    const campaign = await notificationService.getCampaignById(req.params.id);
+    if (!campaign) return res.status(404).json({ error: 'Notification not found' });
+    res.json({ id: campaign.id, title: campaign.title, status: campaign.status, analytics: campaign.analytics });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 

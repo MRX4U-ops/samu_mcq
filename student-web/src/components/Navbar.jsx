@@ -2,7 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { Stethoscope, Bell, LogOut, Shield, Menu, X, ChevronRight, Gift, Sparkles, Check } from 'lucide-react';
+import {
+  Stethoscope, Bell, LogOut, Shield, Menu, X, ChevronRight, Gift,
+  Check, Trash2, CheckCheck, Megaphone, BookOpen, Crown, Swords, ShieldAlert, Inbox
+} from 'lucide-react';
+import { notificationsApi, groupNotificationsByDate, getCategoryMeta } from '../utils/notificationsApi';
 import styles from './Navbar.module.css';
 
 const NAV_LINKS = [
@@ -26,6 +30,10 @@ export default function Navbar() {
   // Notification State
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notifItems, setNotifItems] = useState([]);
+  const [notifPage, setNotifPage] = useState(1);
+  const [notifHasMore, setNotifHasMore] = useState(false);
+  const [notifLoading, setNotifLoading] = useState(false);
   const [activePromo, setActivePromo] = useState(null);
   const notifRef = useRef(null);
 
@@ -48,10 +56,31 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showNotifications]);
 
-  // Fetch active coupon for notification alert
+  const loadNotifications = async (page = 1, append = false) => {
+    if (!user) return;
+    if (!append) setNotifLoading(true);
+    try {
+      const data = await notificationsApi.list({ page, limit: 10 });
+      setNotifItems((prev) => (append ? [...prev, ...(data.notifications || [])] : (data.notifications || [])));
+      setUnreadCount(data.unreadCount || 0);
+      setNotifHasMore(Boolean(data.hasMore));
+      setNotifPage(page);
+    } catch (e) {
+      console.error('Navbar notification load error:', e);
+    } finally {
+      setNotifLoading(false);
+    }
+  };
+
+  // Fetch unread count + promo alert on mount and poll every 60s
   useEffect(() => {
     if (!user) return;
-    async function checkNotifications() {
+    let cancelled = false;
+    async function refreshCounts() {
+      try {
+        const cnt = await notificationsApi.unreadCount();
+        if (!cancelled) setUnreadCount(cnt);
+      } catch {}
       try {
         const { data } = await supabase
           .from('promo_codes')
@@ -59,34 +88,66 @@ export default function Navbar() {
           .eq('is_active', true)
           .order('created_at', { ascending: false })
           .limit(1);
-
-        if (data && data.length > 0) {
+        if (!cancelled && data && data.length > 0) {
           const promo = data[0];
           const val = parseFloat(promo.discount_percentage) || 0;
           const isDays = val < 0;
-          const benefit = isDays 
-            ? `${Math.round(Math.abs(val))} Days Free Access` 
+          const benefit = isDays
+            ? `${Math.round(Math.abs(val))} Days Free Access`
             : (val === 100 ? '100% Free Full Access' : `${val}% Discount`);
-          
           setActivePromo({ ...promo, benefit });
-
-          const isRead = localStorage.getItem('samu_read_promo_' + promo.code);
-          if (!isRead) {
-            setUnreadCount(1);
-          }
         }
-      } catch (e) {
-        console.error('Navbar notification load error:', e);
-      }
+      } catch {}
     }
-    checkNotifications();
+    refreshCounts();
+    const timer = setInterval(refreshCounts, 60000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, [user]);
 
-  const handleMarkAllRead = () => {
+  useEffect(() => {
+    if (showNotifications && user) {
+      loadNotifications(1, false);
+    }
+  }, [showNotifications, user]);
+
+  const handleMarkOneRead = async (n) => {
+    if (n.is_read) return;
+    setNotifItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
+    setUnreadCount((c) => Math.max(0, c - 1));
+    try { await notificationsApi.markRead(n.id); } catch {}
+  };
+
+  const handleDeleteOne = async (id, wasUnread) => {
+    setNotifItems((prev) => prev.filter((x) => x.id !== id));
+    if (wasUnread) setUnreadCount((c) => Math.max(0, c - 1));
+    try { await notificationsApi.remove(id); } catch {}
+  };
+
+  const handleMarkAllRead = async () => {
     if (activePromo?.code) {
       localStorage.setItem('samu_read_promo_' + activePromo.code, 'true');
     }
+    setNotifItems((prev) => prev.map((x) => ({ ...x, is_read: true })));
     setUnreadCount(0);
+    try { await notificationsApi.markAllRead(); } catch {}
+  };
+
+  const handleClearAllNotifs = async () => {
+    setNotifItems([]);
+    setUnreadCount(0);
+    setNotifHasMore(false);
+    try { await notificationsApi.clearAll(); } catch {}
+  };
+
+  const renderNotifIcon = (type) => {
+    if (type === 'content_updates') return <BookOpen size={15} color="#047857" />;
+    if (type?.includes('subscription') || type?.includes('payment')) return <Crown size={15} color="#B45309" />;
+    if (type === 'quiz_battle') return <Swords size={15} color="#7E22CE" />;
+    if (type === 'account_security') return <ShieldAlert size={15} color="#BE123C" />;
+    return <Megaphone size={15} color="#0369A1" />;
   };
 
   const isSuper = isSuperAdmin || user?.email?.toLowerCase() === 'mohd6396889713@gmail.com' || profile?.role === 'admin';
@@ -159,9 +220,20 @@ export default function Navbar() {
                   className={styles.bellBtn} 
                   title="Notifications"
                   onClick={() => setShowNotifications(prev => !prev)}
+                  style={{ position: 'relative' }}
                 >
                   <Bell size={18} />
-                  {unreadCount > 0 && <span className={styles.bellDot} />}
+                  {unreadCount > 0 && (
+                    <span
+                      style={{
+                        position: 'absolute', top: 2, right: 2, minWidth: 16, height: 16,
+                        padding: '0 4px', borderRadius: 999, background: '#EF4444', color: '#fff',
+                        fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center'
+                      }}
+                    >
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
                 </button>
 
                 {showNotifications && (
@@ -173,16 +245,28 @@ export default function Navbar() {
                           <span className={styles.notifBadge}>{unreadCount} New</span>
                         )}
                       </div>
-                      {unreadCount > 0 && (
-                        <button onClick={handleMarkAllRead} className={styles.notifMarkAllBtn}>
-                          <Check size={12} /> Mark read
-                        </button>
-                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {unreadCount > 0 && (
+                          <button onClick={handleMarkAllRead} className={styles.notifMarkAllBtn} title="Mark all as read">
+                            <CheckCheck size={12} /> All read
+                          </button>
+                        )}
+                        {notifItems.length > 0 && (
+                          <button
+                            onClick={handleClearAllNotifs}
+                            className={styles.notifMarkAllBtn}
+                            style={{ color: '#BE123C', borderColor: '#FECDD3' }}
+                            title="Clear all"
+                          >
+                            <Trash2 size={12} /> Clear
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className={styles.notifList}>
                       {activePromo && (
-                        <div className={`${styles.notifItem} ${unreadCount > 0 ? styles.notifItemUnread : ''}`}>
+                        <div className={styles.notifItem}>
                           <div className={styles.notifIconBox}>
                             <Gift size={18} color="#0284C7" />
                           </div>
@@ -195,14 +279,11 @@ export default function Navbar() {
                               New Coupon Code: <strong>{activePromo.code}</strong>
                             </div>
                             <div className={styles.notifItemBody}>
-                              Use code <strong>{activePromo.code}</strong> on Plans page to get <strong>{activePromo.benefit}</strong>! (1 use/account)
+                              Use code <strong>{activePromo.code}</strong> on Plans page to get <strong>{activePromo.benefit}</strong>!
                             </div>
-                            <Link 
-                              to={`/subscribe?code=${activePromo.code}`} 
-                              onClick={() => {
-                                handleMarkAllRead();
-                                setShowNotifications(false);
-                              }}
+                            <Link
+                              to={`/subscribe?code=${activePromo.code}`}
+                              onClick={() => setShowNotifications(false)}
                               className={styles.notifActionBtn}
                             >
                               Redeem Coupon →
@@ -211,23 +292,99 @@ export default function Navbar() {
                         </div>
                       )}
 
-                      <div className={styles.notifItem}>
-                        <div className={styles.notifIconBoxGray}>
-                          <Sparkles size={16} color="#475569" />
+                      {notifLoading ? (
+                        <div style={{ padding: 20, textAlign: 'center', fontSize: 12.5, color: '#64748B' }}>
+                          Loading notifications...
                         </div>
-                        <div className={styles.notifContent}>
-                          <div className={styles.notifItemHeader}>
-                            <span className={styles.notifItemTagInfo}>STUDY TIP</span>
-                            <span className={styles.notifTime}>Today</span>
-                          </div>
-                          <div className={styles.notifItemTitle}>
-                            Keep up your study streak!
-                          </div>
-                          <div className={styles.notifItemBody}>
-                            Complete 10 test MCQs today to maintain your daily streak and earn points.
-                          </div>
+                      ) : notifItems.length === 0 ? (
+                        <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748B', fontSize: 12.5 }}>
+                          <Inbox size={26} color="#94A3B8" style={{ marginBottom: 6 }} />
+                          <div style={{ fontWeight: 700, color: '#334155' }}>No notifications yet</div>
+                          <div>You're all caught up!</div>
                         </div>
-                      </div>
+                      ) : (
+                        groupNotificationsByDate(notifItems).map(([groupLabel, groupList]) => (
+                          <div key={groupLabel}>
+                            <div style={{ padding: '6px 14px 4px', fontSize: 10.5, fontWeight: 800, color: '#64748B', textTransform: 'uppercase', background: '#F8FAFC' }}>
+                              {groupLabel}
+                            </div>
+                            {groupList.map((n) => {
+                              const meta = getCategoryMeta(n.type);
+                              return (
+                                <div key={n.id} className={`${styles.notifItem} ${!n.is_read ? styles.notifItemUnread : ''}`}>
+                                  <div className={styles.notifIconBox} style={{ background: meta.bg }}>
+                                    {renderNotifIcon(n.type)}
+                                  </div>
+                                  <div className={styles.notifContent}>
+                                    <div className={styles.notifItemHeader}>
+                                      <span className={styles.notifItemTag} style={{ background: meta.bg, color: meta.color }}>
+                                        {meta.label}
+                                      </span>
+                                      <span className={styles.notifTime}>
+                                        {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                      </span>
+                                    </div>
+                                    <div className={styles.notifItemTitle}>{n.title}</div>
+                                    <div className={styles.notifItemBody}>{n.body}</div>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, gap: 6 }}>
+                                      {n.data?.actionUrl ? (
+                                        <Link
+                                          to={n.data.actionUrl}
+                                          onClick={() => { handleMarkOneRead(n); setShowNotifications(false); }}
+                                          className={styles.notifActionBtn}
+                                        >
+                                          {n.data.actionText || 'Open'} →
+                                        </Link>
+                                      ) : <span />}
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                        {!n.is_read && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleMarkOneRead(n)}
+                                            style={{ background: 'transparent', border: 'none', color: '#0284C7', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 2 }}
+                                          >
+                                            <Check size={11} /> Read
+                                          </button>
+                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteOne(n.id, !n.is_read)}
+                                          style={{ background: 'transparent', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 2 }}
+                                          title="Delete"
+                                        >
+                                          <Trash2 size={12} />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))
+                      )}
+
+                      {notifHasMore && (
+                        <div style={{ padding: 8, textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={() => loadNotifications(notifPage + 1, true)}
+                            style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: 8, padding: '5px 12px', fontSize: 11.5, fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Load more
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ padding: '8px 14px', borderTop: '1px solid #E2E8F0', textAlign: 'center', background: '#F8FAFC' }}>
+                      <Link
+                        to="/notifications"
+                        onClick={() => setShowNotifications(false)}
+                        style={{ fontSize: 12, fontWeight: 800, color: '#0284C7', textDecoration: 'none' }}
+                      >
+                        Open Full Notification Center →
+                      </Link>
                     </div>
                   </div>
                 )}

@@ -442,6 +442,13 @@ async function createNotification({ userId, title, body, type = 'system', data =
       console.warn('[paymentStore] notification insert warning:', error.message);
       return null;
     }
+    // Also attempt FCM push if configured (non-blocking)
+    try {
+      const notifSvc = require('./notificationService');
+      if (notifSvc?.sendPushToUsers) {
+        notifSvc.sendPushToUsers([userId], { title, body, type, actionUrl: '/subscribe' }).catch(() => {});
+      }
+    } catch {}
     return row;
   } catch (err) {
     console.warn('[paymentStore] notification exception:', err.message);

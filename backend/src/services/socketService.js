@@ -22,6 +22,25 @@ const socketService = (io) => {
           socket.join(roomCode);
           io.to(roomCode).emit('room_state_update', result.state.participants);
 
+          // Notify other participants in the battle room
+          try {
+            const otherUserIds = (result.state.participants || [])
+              .map((p) => p.userId || p.user_id)
+              .filter((id) => id && id !== userId);
+            if (otherUserIds.length > 0) {
+              const notificationService = require('./notificationService');
+              notificationService.notifySystemEvent({
+                userIds: otherUserIds,
+                title: 'Player Joined Quiz Battle',
+                message: `${name || 'A student'} joined your battle room (${roomCode}).`,
+                type: 'quiz_battle',
+                actionText: 'Open Battle',
+                actionUrl: '/battle',
+                eventKey: `battle_join_${roomCode}_${userId}`,
+              });
+            }
+          } catch {}
+
           // If game is live, send current active question details to the reconnected socket
           if (result.state.room.status === 'live' && result.state.currentQuestionIndex >= 0) {
             const qIndex = result.state.currentQuestionIndex;

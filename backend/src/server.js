@@ -16,6 +16,8 @@ const userRoutes = require('./routes/userRoutes');
 const supportRoutes = require('./routes/supportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const telegramRoutes = require('./routes/telegramRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const notificationService = require('./services/notificationService');
 
 // Initialize Express app
 const app = express();
@@ -49,6 +51,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/telegram', telegramRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api', academicRoutes);
 
 // Global Error Handler
@@ -63,4 +66,5 @@ socketService(io);
 // Start server
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 SAMU MCQs Backend running on port ${PORT}`);
+  notificationService.startScheduler();
 });
