@@ -292,6 +292,32 @@ router.post('/topic-attempts', jwtProtect, async (req, res) => {
             .eq('id', userId);
         }
       } catch {}
+
+      // Record verified Leaderboard score event
+      try {
+        const leaderboardService = require('../services/leaderboardService');
+        const elapsedSec = Number(body.elapsedSec || 0);
+        const avgResponseTimeSec = elapsedSec > 0 && totalQ > 0 ? Number((elapsedSec / totalQ).toFixed(2)) : null;
+        const activityType =
+          body.activityType ||
+          (body.mode === 'situational' ? 'timed_exam' : body.topicId?.startsWith('master-') ? 'subject_test' : 'topic_test');
+        await leaderboardService.recordScoreEvent({
+          userId,
+          sourceActivityId: entry?.id || body.id || `${Date.now()}`,
+          activityType,
+          courseId: body.courseId || '',
+          courseTitle: body.courseTitle || '',
+          subjectId: body.subjectId || '',
+          subjectTitle: body.subjectTitle || '',
+          topicId: body.topicDbId || body.topicId || '',
+          correctCount: correctQ,
+          incorrectCount: wrongQ,
+          unansweredCount: Number(body.skipped) || 0,
+          totalQuestions: totalQ,
+          avgResponseTimeSec,
+          completed: true,
+        });
+      } catch {}
     }
 
     res.status(201).json({ ok: true, entry, history });

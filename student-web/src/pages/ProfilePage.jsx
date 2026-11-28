@@ -90,6 +90,8 @@ export default function ProfilePage() {
 
   // Clinical Case Progress & Achievements
   const [clinicalProgress, setClinicalProgress] = useState(null);
+  // My Rankings (Global Rankings integration)
+  const [myRankings, setMyRankings] = useState(null);
 
   // 7. Security / Password Change State
   const [newPassword, setNewPassword] = useState('');
@@ -135,6 +137,12 @@ export default function ProfilePage() {
       });
       if (clinRes.ok) {
         setClinicalProgress(await clinRes.json());
+      }
+      const rankRes = await fetch(`${API_BASE_URL}/api/leaderboard/my-rankings`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (rankRes.ok) {
+        setMyRankings(await rankRes.json());
       }
     } catch (e) {
       console.warn('Profile full load warning:', e.message);
@@ -1215,6 +1223,57 @@ export default function ProfilePage() {
               />
               <span>Receive daily Case of the Day notifications</span>
             </label>
+          </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════
+            MY RANKINGS (GLOBAL RANKINGS PROGRESS)
+           ═══════════════════════════════════════════════════════ */}
+        {myRankings && (
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <Trophy size={18} color="#F59E0B" />
+              <span>My Rankings</span>
+              <Link to="/leaderboard" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#2563EB', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                Full Leaderboard <ArrowRight size={12} />
+              </Link>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginTop: 8 }}>
+              {[
+                { label: 'Daily Rank', val: myRankings.dailyRank ? `#${myRankings.dailyRank}` : '—' },
+                { label: 'Weekly Rank', val: myRankings.weeklyRank ? `#${myRankings.weeklyRank}` : '—' },
+                { label: 'Monthly Rank', val: myRankings.monthlyRank ? `#${myRankings.monthlyRank}` : '—' },
+                { label: 'Global Rank', val: myRankings.globalRank ? `#${myRankings.globalRank}` : '—' },
+                { label: 'Total Points', val: `${myRankings.totalPoints || 0} pts` },
+                { label: 'Best Rank', val: myRankings.bestRank ? `#${myRankings.bestRank}` : '—' },
+                { label: 'Quizzes', val: `${myRankings.totalQuizzes || 0}` },
+                { label: 'Accuracy', val: `${myRankings.accuracy || 0}%` },
+              ].map((stat) => (
+                <div key={stat.label} style={{ background: '#F8FAFC', borderRadius: 10, padding: '10px 12px', border: '1px solid #E2E8F0' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>{stat.label}</div>
+                  <div style={{ fontSize: 16, fontWeight: 900, color: '#0F172A', marginTop: 2 }}>{stat.val}</div>
+                </div>
+              ))}
+            </div>
+            {(myRankings.history || []).length > 0 && (
+              <div style={{ marginTop: 14 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: '#475569', marginBottom: 8 }}>
+                  Ranking Progress Over Time (Lower rank # is better)
+                </div>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 68, padding: '8px 10px', background: '#F8FAFC', borderRadius: 10, border: '1px solid #E2E8F0' }}>
+                  {myRankings.history.map((h) => {
+                    const maxR = Math.max(...myRankings.history.map((x) => x.rank), 10);
+                    const pct = Math.max(20, Math.round(((maxR - h.rank + 1) / maxR) * 100));
+                    return (
+                      <div key={h.date} title={`${h.date}: Rank #${h.rank}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                        <span style={{ fontSize: 9.5, fontWeight: 800, color: '#1D4ED8' }}>#{h.rank}</span>
+                        <div style={{ width: '100%', maxWidth: 22, height: `${Math.round(pct * 0.4)}px`, background: 'linear-gradient(180deg, #2563EB, #60A5FA)', borderRadius: 4 }} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

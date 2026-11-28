@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, Trophy, Filter } from 'lucide-react-native';
 import { supabase } from '../services/supabaseClient';
+import { API_URL } from '../config/Constants';
 import { useTheme } from '../context/ThemeContext';
 import useAuthStore from '../store/authStore';
 
@@ -50,50 +51,39 @@ const LeaderboardScreen = ({ navigation }) => {
 
   const loadData = useCallback(async () => {
     try {
-      const table = period === 'global' ? 'leaderboard_daily' : `leaderboard_${period}`;
-      
-      // 1. Fetch Top 50 with trend info
-      // In a real app, we'd join with snapshots. For now, we simulate trends.
-      const { data, error } = await supabase
-        .from(table)
-        .select(`
-          points,
-          last_updated,
-          user_id,
-          profiles (
-            username,
-            avatar_url
-          )
-        `)
-        .order('points', { ascending: false })
-        .limit(50);
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (!token) return;
 
-      if (error) throw error;
+      const res = await fetch(`${API_URL}/leaderboard?period=${period}&limit=50`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load rankings');
 
-      // Transform data for UI
-      const mappedData = (data || []).map((item, idx) => ({
-        user_id: item.user_id,
-        username: item.profiles?.username || 'Anonymous',
-        avatar_url: item.profiles?.avatar_url,
+      const mappedData = (data.items || []).map((item) => ({
+        user_id: item.userId,
+        username: item.name || 'SSMU Student',
+        avatar_url: item.avatarUrl || null,
         points: item.points,
-        trend: idx % 5 === 0 ? 'up' : idx % 7 === 0 ? 'down' : 'neutral', // Mock trends
-        current_streak: Math.floor(Math.random() * 10) // Mock streaks for UI demo
+        rank: item.rank,
+        accuracy: item.accuracy,
+        quizzesCount: item.quizzesCount,
+        trend: item.movementType === 'up' ? 'up' : item.movementType === 'down' ? 'down' : 'neutral',
+        current_streak: item.quizzesCount || 0,
       }));
 
       setLeaderboard(mappedData);
 
-      // 2. Get Top 10 target score
       if (mappedData.length >= 10) {
         setTopTenMinScore(mappedData[9].points);
       } else {
-        setTopTenMinScore(500); 
+        setTopTenMinScore(100);
       }
 
-      // 3. Current User Stats
-      const me = mappedData.find(item => item.user_id === user?.id);
-      if (me) {
-        setUserPoints(me.points);
-        setUserRank(mappedData.indexOf(me) + 1);
+      if (data.myRank) {
+        setUserPoints(data.myRank.points);
+        setUserRank(data.myRank.rank);
       } else {
         setUserPoints(0);
         setUserRank(0);

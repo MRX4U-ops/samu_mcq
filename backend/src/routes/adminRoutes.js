@@ -16,6 +16,7 @@ const battleEngine = require('../services/battleEngine');
 const clinicalCaseStore = require('../services/clinicalCaseStore');
 const telegramService = require('../services/telegramService');
 const communityStore = require('../services/communityStore');
+const leaderboardService = require('../services/leaderboardService');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
@@ -1921,6 +1922,49 @@ router.get('/community/moderation-logs', async (req, res) => {
     res.json(await communityStore.listModerationLogs());
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// LEADERBOARD MANAGEMENT
+// ==========================================
+router.get('/leaderboard/analytics', async (req, res) => {
+  try {
+    res.json(await leaderboardService.getAdminAnalytics());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/leaderboard/settings', async (req, res) => {
+  try {
+    res.json(await leaderboardService.updateSettings(req.body || {}, req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.put('/leaderboard/events/:id', async (req, res) => {
+  try {
+    res.json(await leaderboardService.setEventStatus(req.params.id, req.body?.status, req.user, req.body?.reason));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.post('/leaderboard/reset', async (req, res) => {
+  try {
+    res.json(await leaderboardService.resetPeriod(req.body?.period, req.user, req.body?.reason));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.post('/leaderboard/recalculate', async (req, res) => {
+  try {
+    res.json(await leaderboardService.recalculateAll(req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 

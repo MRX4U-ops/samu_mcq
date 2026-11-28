@@ -16,6 +16,7 @@ import Notifications from './pages/Notifications';
 import Battles from './pages/Battles';
 import ClinicalCases from './pages/ClinicalCases';
 import CommunityManagement from './pages/CommunityManagement';
+import LeaderboardManagement from './pages/LeaderboardManagement';
 import AppSettings from './pages/AppSettings';
 import LoginPage from './pages/LoginPage';
 import ResetPassword from './pages/ResetPassword';
@@ -52,6 +53,7 @@ const App = () => {
         <Route path="battles" element={<Battles />} />
         <Route path="clinical-cases" element={<ClinicalCases />} />
         <Route path="community" element={<CommunityManagement />} />
+        <Route path="leaderboard" element={<LeaderboardManagement />} />
         <Route path="sub-admins" element={<SubAdmins />} />
         <Route path="settings" element={<AppSettings />} />
       </Route>

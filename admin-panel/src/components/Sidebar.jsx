@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Users, CreditCard, 
   ShieldCheck, MessageSquare, BookOpen, 
   Edit3, UploadCloud, UsersRound, Settings, 
-  LogOut, Sparkles, X, Ticket, Bell, Sword, Stethoscope
+  LogOut, Sparkles, X, Ticket, Bell, Sword, Stethoscope, Trophy
 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 
@@ -28,6 +28,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     { name: 'Multiplayer Battles', path: '/battles', icon: Sword },
     { name: 'Case of the Day', path: '/clinical-cases', icon: Stethoscope },
     { name: 'Community Hub', path: '/community', icon: Users },
+    { name: 'Global Rankings', path: '/leaderboard', icon: Trophy },
     ...(isSuper ? [{ name: 'Sub-Admins', path: '/sub-admins', icon: UsersRound }] : []),
     { name: 'App Settings', path: '/settings', icon: Settings },
   ];

@@ -1,9 +1,11 @@
 const battleEngine = require('./battleEngine');
 const communityStore = require('./communityStore');
+const leaderboardService = require('./leaderboardService');
 
 const socketService = (io) => {
   battleEngine.init(io);
   communityStore.init(io);
+  leaderboardService.init(io);
 
   io.on('connection', (socket) => {
     console.log('User connected:', socket.id);

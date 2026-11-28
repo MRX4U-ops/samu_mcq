@@ -376,6 +376,28 @@ const MCQScreen = ({ route, navigation }) => {
       }).then(({ error }) => {
         if (error) console.warn('[Leaderboard] Submission failed:', error.message);
       });
+
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        const token = session?.access_token;
+        if (!token) return;
+        fetch(`${API_URL}/users/topic-attempts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            id: `mob-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            topicId: String(topicId || ''),
+            subjectId: String(route.params?.subjectId || 'general'),
+            topicTitle: String(route.params?.topicTitle || 'Quiz'),
+            mode: taskType === 'situational_task' ? 'situational' : 'test',
+            correct: finalScore,
+            wrong: Math.max(0, totalQ - finalScore),
+            skipped: 0,
+            total: totalQ,
+            elapsedSec: timeTaken,
+            date: Date.now(),
+          }),
+        }).catch(() => {});
+      });
     }
 
     const attempted = latestAnswers.filter(a => a !== undefined && a !== null).length;

@@ -466,6 +466,27 @@ class BattleEngine {
           winnerName: winner?.name || '',
           endedAt: state.room.endedAt,
         });
+
+        try {
+          const leaderboardService = require('./leaderboardService');
+          await leaderboardService.recordScoreEvent({
+            userId: row.userId,
+            sourceActivityId: `${state.room.code}:${row.userId}`,
+            activityType: 'battle',
+            courseId: state.room.courseId || '',
+            courseTitle: state.room.courseTitle || '',
+            subjectId: state.room.subjectId || '',
+            subjectTitle: state.room.subjectTitle || '',
+            topicId: state.room.topicsSummary || '',
+            correctCount: row.correctAnswers,
+            incorrectCount: row.wrongAnswers,
+            unansweredCount: row.unanswered,
+            totalQuestions,
+            rawBattleScore: row.score,
+            avgResponseTimeSec: totalQuestions > 0 && row.totalTimeMs > 0 ? Number(((row.totalTimeMs / 1000) / totalQuestions).toFixed(2)) : null,
+            completed: true,
+          });
+        } catch {}
       }
 
       if (winner) {

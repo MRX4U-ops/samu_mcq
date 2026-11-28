@@ -323,6 +323,7 @@ export default function QuizPage() {
       total: totalCount,
       accuracy,
       timeTaken: timeFormatted,
+      elapsedSec,
       date: Date.now(),
       questions: questions.map((qItem, i) => ({
         question: qItem.question || '',
