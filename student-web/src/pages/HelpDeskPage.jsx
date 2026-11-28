@@ -1,51 +1,189 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { HelpCircle, Send, ChevronLeft, Ticket, CheckCircle } from 'lucide-react';
+import {
+  HelpCircle, Send, ChevronLeft, Ticket, CheckCircle,
+  MessageSquare, RefreshCw, Clock, ShieldCheck, ExternalLink
+} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
-import { supabase } from '../lib/supabase';
 import styles from './HelpDeskPage.module.css';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
+
+const CATEGORIES = [
+  'General Support',
+  'Payment Issue',
+  'Login Problem',
+  'Technical Bug',
+  'Content Correction',
+  'Account & Device',
+];
+
+const STATUS_META = {
+  PENDING: { label: 'Pending', bg: '#FEF3C7', color: '#92400E' },
+  OPEN: { label: 'Open', bg: '#FEF3C7', color: '#92400E' },
+  IN_PROGRESS: { label: 'In Progress', bg: '#DBEAFE', color: '#1E40AF' },
+  RESOLVED: { label: 'Resolved', bg: '#D1FAE5', color: '#065F46' },
+  CLOSED: { label: 'Closed', bg: '#E2E8F0', color: '#475569' },
+};
+
 export default function HelpDeskPage() {
-  const { user, profile } = useAuth();
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const { user } = useAuth();
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('General Support');
+  const [description, setDescription] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!subject.trim() || !message.trim()) {
-      setError('Please fill in all fields.');
+  const [tickets, setTickets] = useState([]);
+  const [loadingTickets, setLoadingTickets] = useState(true);
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [loadingMessages, setLoadingMessages] = useState(false);
+  const [replyText, setReplyText] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+
+  const loadTickets = useCallback(async () => {
+    if (!user?.id) {
+      setLoadingTickets(false);
       return;
     }
-    
-    setIsLoading(true);
-    setError('');
-    
+    setLoadingTickets(true);
     try {
-      const { error: dbError } = await supabase
-        .from('support_tickets')
-        .insert({
-          user_id: user?.id,
-          subject: subject,
-          description: message,
-          status: 'open'
+      const res = await fetch(`${API_BASE_URL}/api/support/my-tickets`, {
+        headers: { 'user-id': user.id },
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) {
+        setTickets(data);
+        setSelectedTicket((prev) => {
+          if (prev) {
+            const refreshed = data.find((t) => t.id === prev.id);
+            if (refreshed) return refreshed;
+          }
+          return data[0] || null;
         });
+      }
+    } catch (err) {
+      console.error('Failed to load tickets:', err);
+    } finally {
+      setLoadingTickets(false);
+    }
+  }, [user?.id]);
 
-      if (dbError) throw dbError;
+  const loadMessages = useCallback(async (ticketId) => {
+    if (!ticketId) {
+      setMessages([]);
+      return;
+    }
+    setLoadingMessages(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/support/messages/${ticketId}`);
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) {
+        setMessages(data);
+      }
+    } catch (err) {
+      console.error('Failed to load ticket messages:', err);
+    } finally {
+      setLoadingMessages(false);
+    }
+  }, []);
 
-      setSuccess(true);
-      setSubject('');
-      setMessage('');
+  useEffect(() => {
+    loadTickets();
+  }, [loadTickets]);
+
+  useEffect(() => {
+    if (selectedTicket?.id) {
+      loadMessages(selectedTicket.id);
+    } else {
+      setMessages([]);
+    }
+  }, [selectedTicket?.id, loadMessages]);
+
+  const handleSubmitTicket = async (e) => {
+    e.preventDefault();
+    if (!title.trim() || !description.trim()) {
+      setError('Please enter both a subject and a detailed description.');
+      return;
+    }
+    if (!user?.id) {
+      setError('Please log in to submit a support ticket.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+    setSuccessMsg('');
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/support/ticket`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'user-id': user.id,
+        },
+        body: JSON.stringify({
+          title: title.trim(),
+          category,
+          description: description.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to submit ticket');
+
+      setSuccessMsg('Ticket submitted! You can track status and replies below.');
+      setTitle('');
+      setDescription('');
+      setSelectedTicket(data);
+      await loadTickets();
     } catch (err) {
       console.error('Ticket error:', err);
-      setError('Failed to submit ticket. Please try again.');
+      setError(err.message || 'Failed to submit ticket. Please try again.');
     } finally {
-      setIsLoading(false);
+      setSubmitting(false);
     }
   };
+
+  const handleSendReply = async (e) => {
+    e.preventDefault();
+    if (!replyText.trim() || !selectedTicket?.id || !user?.id || sendingReply) return;
+
+    setSendingReply(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/support/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'user-id': user.id,
+        },
+        body: JSON.stringify({
+          ticketId: selectedTicket.id,
+          message: replyText.trim(),
+          isAdminReply: false,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to send message');
+
+      setMessages((prev) => [...prev, data]);
+      setReplyText('');
+    } catch (err) {
+      setError(err.message || 'Could not send reply.');
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
+  const getPriorityBadge = (cat) => {
+    if (['Payment Issue', 'Login Problem'].includes(cat)) return { text: 'High Priority', bg: '#FEE2E2', color: '#991B1B' };
+    if (['Technical Bug', 'Content Correction'].includes(cat)) return { text: 'Medium Priority', bg: '#FEF3C7', color: '#92400E' };
+    return { text: 'Standard', bg: '#E0F2FE', color: '#0369A1' };
+  };
+
+  const priorityMeta = getPriorityBadge(category);
 
   return (
     <div className={styles.page}>
@@ -53,73 +191,211 @@ export default function HelpDeskPage() {
       <div className={styles.container}>
         <div className={styles.header}>
           <Link to="/home" className={styles.backBtn}>
-            <ChevronLeft size={24} />
-            <span>Back</span>
+            <ChevronLeft size={20} />
+            <span>Back to Dashboard</span>
           </Link>
-          <div className={styles.titleWrap}>
-            <HelpCircle size={32} color="#F43F5E" />
-            <h1 className={styles.title}>Help Desk</h1>
+          <div className={styles.titleRow}>
+            <div className={styles.titleWrap}>
+              <div className={styles.iconBox}>
+                <HelpCircle size={26} color="#E11D48" />
+              </div>
+              <div>
+                <h1 className={styles.title}>Help Desk & Support</h1>
+                <p className={styles.sub}>Submit a ticket, track resolution status, and chat directly with our support team.</p>
+              </div>
+            </div>
+            <a
+              href="https://t.me/mrx4u"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.telegramPill}
+            >
+              <span>Telegram @mrx4u</span>
+              <ExternalLink size={14} />
+            </a>
           </div>
-          <p className={styles.sub}>Need assistance? Send us a message and our support team will help you out.</p>
         </div>
 
-        <div className={styles.card}>
-          {success ? (
-            <div className={styles.successView}>
-              <CheckCircle size={60} color="#10B981" />
-              <h2 className={styles.successTitle}>Ticket Submitted!</h2>
-              <p className={styles.successSub}>
-                We've received your request and will get back to you soon.
-              </p>
-              <button className="btn btn-primary" onClick={() => setSuccess(false)}>
-                Submit Another Ticket
-              </button>
+        <div className={styles.grid}>
+          {/* Left: Create Ticket Form */}
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <Ticket size={18} color="#E11D48" />
+              <span>Create New Support Ticket</span>
+              <span
+                className={styles.priorityChip}
+                style={{ background: priorityMeta.bg, color: priorityMeta.color }}
+              >
+                {priorityMeta.text}
+              </span>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className={styles.form}>
-              <div className={styles.formHeader}>
-                <Ticket size={20} color="var(--text-secondary)" />
-                <span>Create New Ticket</span>
-              </div>
 
-              {error && <div className={styles.errorBox}>{error}</div>}
+            {successMsg && (
+              <div className={styles.successBox}>
+                <CheckCircle size={17} />
+                <span>{successMsg}</span>
+              </div>
+            )}
+            {error && <div className={styles.errorBox}>{error}</div>}
+
+            <form onSubmit={handleSubmitTicket} className={styles.form}>
+              <div className={styles.inputGroup}>
+                <label className={styles.label}>Category</label>
+                <select
+                  className={styles.select}
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  disabled={submitting}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
 
               <div className={styles.inputGroup}>
                 <label className={styles.label}>Subject</label>
                 <input
                   type="text"
                   className={styles.input}
-                  placeholder="E.g. Problem with subscription"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  disabled={isLoading}
+                  placeholder="E.g. Payment verification, Question correction, Login issue"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  disabled={submitting}
                 />
               </div>
 
               <div className={styles.inputGroup}>
-                <label className={styles.label}>Message</label>
+                <label className={styles.label}>Description</label>
                 <textarea
                   className={styles.textarea}
-                  placeholder="Describe your issue in detail..."
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  disabled={isLoading}
+                  placeholder="Describe your issue clearly (include UTR/Order ID or topic name if relevant)..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  disabled={submitting}
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: 14 }} disabled={isLoading}>
-                {isLoading ? 'Submitting...' : 'Submit Ticket'}
-                {!isLoading && <Send size={16} style={{ marginLeft: 8 }} />}
+              <button type="submit" className={styles.submitBtn} disabled={submitting}>
+                <Send size={16} />
+                <span>{submitting ? 'Submitting Ticket...' : 'Submit Ticket'}</span>
               </button>
-              
-              <div className={styles.contactFooter}>
-                <p>Or contact us directly on Telegram:</p>
-                <a href="https://t.me/mrx4u" target="_blank" rel="noopener noreferrer" className={styles.telegramLink}>
-                  @mrx4u
-                </a>
-              </div>
             </form>
-          )}
+          </div>
+
+          {/* Right: My Tickets & Conversation */}
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <MessageSquare size={18} color="#0284C7" />
+              <span>My Tickets ({tickets.length})</span>
+              <button
+                type="button"
+                className={styles.refreshBtn}
+                onClick={loadTickets}
+                disabled={loadingTickets}
+                title="Refresh tickets"
+              >
+                <RefreshCw size={14} className={loadingTickets ? styles.spin : ''} />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            {loadingTickets ? (
+              <div className={styles.emptyState}>Loading your tickets...</div>
+            ) : tickets.length === 0 ? (
+              <div className={styles.emptyState}>
+                <Ticket size={34} color="#94A3B8" />
+                <p>No support tickets yet. Create one on the left if you need help!</p>
+              </div>
+            ) : (
+              <>
+                <div className={styles.ticketList}>
+                  {tickets.map((t) => {
+                    const st = STATUS_META[(t.status || 'PENDING').toUpperCase()] || STATUS_META.PENDING;
+                    const isSelected = selectedTicket?.id === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className={`${styles.ticketItem} ${isSelected ? styles.ticketItemActive : ''}`}
+                        onClick={() => setSelectedTicket(t)}
+                      >
+                        <div className={styles.ticketTop}>
+                          <strong className={styles.ticketTitle}>{t.title || t.category}</strong>
+                          <span className={styles.statusBadge} style={{ background: st.bg, color: st.color }}>
+                            {st.label}
+                          </span>
+                        </div>
+                        <div className={styles.ticketMeta}>
+                          <span>{t.category || 'Support'}</span>
+                          <span>•</span>
+                          <span><Clock size={11} style={{ verticalAlign: -1, marginRight: 3 }} />{new Date(t.created_at).toLocaleDateString()}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {selectedTicket && (
+                  <div className={styles.threadBox}>
+                    <div className={styles.threadHeader}>
+                      <div>
+                        <div className={styles.threadTitle}>{selectedTicket.title}</div>
+                        <div className={styles.threadDesc}>{selectedTicket.description}</div>
+                      </div>
+                    </div>
+
+                    {selectedTicket.admin_notes && (
+                      <div className={styles.adminNoteBox}>
+                        <ShieldCheck size={15} />
+                        <div>
+                          <strong>Support Team Note:</strong> {selectedTicket.admin_notes}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className={styles.messagesList}>
+                      {loadingMessages ? (
+                        <div className={styles.threadEmpty}>Loading conversation...</div>
+                      ) : messages.length === 0 ? (
+                        <div className={styles.threadEmpty}>No replies yet. You can add a follow-up message below.</div>
+                      ) : (
+                        messages.map((m) => (
+                          <div
+                            key={m.id}
+                            className={m.is_admin_reply ? styles.msgAdmin : styles.msgStudent}
+                          >
+                            <div className={styles.msgSender}>
+                              {m.is_admin_reply ? 'Support Team' : 'You'} • {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </div>
+                            <div>{m.message}</div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <form onSubmit={handleSendReply} className={styles.replyForm}>
+                      <input
+                        type="text"
+                        className={styles.replyInput}
+                        placeholder="Write a follow-up reply..."
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        disabled={sendingReply}
+                      />
+                      <button
+                        type="submit"
+                        className={styles.replyBtn}
+                        disabled={sendingReply || !replyText.trim()}
+                      >
+                        <Send size={15} />
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>
