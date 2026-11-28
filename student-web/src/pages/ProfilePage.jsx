@@ -13,7 +13,7 @@ import {
   Lock, Zap, Target, Award, ChevronRight, Settings,
   KeyRound, Check, AlertCircle, Eye, EyeOff, Camera,
   Phone, Hash, GraduationCap, MonitorSmartphone, Trash2,
-  Send, MessageCircle, Megaphone, RefreshCw, Ticket
+  Send, MessageCircle, Megaphone, RefreshCw, Ticket, Stethoscope
 } from 'lucide-react';
 import styles from './ProfilePage.module.css';
 
@@ -88,6 +88,9 @@ export default function ProfilePage() {
   const [certificates, setCertificates] = useState([]);
   const [selectedCert, setSelectedCert] = useState(null);
 
+  // Clinical Case Progress & Achievements
+  const [clinicalProgress, setClinicalProgress] = useState(null);
+
   // 7. Security / Password Change State
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -126,6 +129,12 @@ export default function ProfilePage() {
       if (certRes.ok) {
         const certJson = await certRes.json();
         setCertificates(certJson.certificates || []);
+      }
+      const clinRes = await fetch(`${API_BASE_URL}/api/clinical-cases/my/progress`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (clinRes.ok) {
+        setClinicalProgress(await clinRes.json());
       }
     } catch (e) {
       console.warn('Profile full load warning:', e.message);
@@ -1138,6 +1147,76 @@ export default function ProfilePage() {
             </div>
           )}
         </div>
+
+        {/* ═══════════════════════════════════════════════════════
+            CLINICAL CASE PROGRESS & ACHIEVEMENTS
+           ═══════════════════════════════════════════════════════ */}
+        {clinicalProgress && (
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <Stethoscope size={18} color="#0F766E" />
+              <span>Clinical Case Progress & Achievements</span>
+              <Link to="/clinical-case" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#0F766E', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                Case of the Day <ArrowRight size={12} />
+              </Link>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginBottom: 14 }}>
+              {[
+                { label: 'Completed', val: `${clinicalProgress.totalCompleted}/${clinicalProgress.totalAttempted}` },
+                { label: 'Avg Accuracy', val: `${clinicalProgress.averageAccuracy}%` },
+                { label: 'Highest Score', val: `${clinicalProgress.highestScore}` },
+                { label: 'Daily Streak', val: `${clinicalProgress.currentStreak}d (Best ${clinicalProgress.longestStreak}d)` },
+                { label: 'Best Specialty', val: clinicalProgress.bestSpecialty },
+                { label: 'Needs Focus', val: clinicalProgress.needsImprovement },
+              ].map((st) => (
+                <div key={st.label} style={{ background: '#F0FDFA', border: '1px solid #CCFBF1', borderRadius: 12, padding: '9px 11px' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0F766E' }}>{st.label}</div>
+                  <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginTop: 2 }}>{st.val}</div>
+                </div>
+              ))}
+            </div>
+
+            {(clinicalProgress.achievements || []).length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                {clinicalProgress.achievements.map((b) => (
+                  <span
+                    key={b.badgeKey}
+                    title={b.badgeDescription}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 5,
+                      padding: '5px 11px', borderRadius: 999,
+                      background: '#FEF3C7', color: '#92400E',
+                      fontSize: 11.5, fontWeight: 800, border: '1px solid #FDE68A',
+                    }}
+                  >
+                    <Award size={13} /> {b.badgeTitle}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700, color: '#334155', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={clinicalProgress.reminderEnabled !== false}
+                onChange={async (e) => {
+                  const nextVal = e.target.checked;
+                  setClinicalProgress((prev) => ({ ...prev, reminderEnabled: nextVal }));
+                  try {
+                    const token = await getToken();
+                    await fetch(`${API_BASE_URL}/api/clinical-cases/my/preferences`, {
+                      method: 'PUT',
+                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                      body: JSON.stringify({ reminderEnabled: nextVal }),
+                    });
+                  } catch {}
+                }}
+              />
+              <span>Receive daily Case of the Day notifications</span>
+            </label>
+          </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════════
             CERTIFICATES (QUIZ BATTLE RANK #1 WINNERS)

@@ -14,6 +14,7 @@ import SupportTickets from './pages/SupportTickets';
 import SubAdmins from './pages/SubAdmins';
 import Notifications from './pages/Notifications';
 import Battles from './pages/Battles';
+import ClinicalCases from './pages/ClinicalCases';
 import AppSettings from './pages/AppSettings';
 import LoginPage from './pages/LoginPage';
 import ResetPassword from './pages/ResetPassword';
@@ -48,6 +49,7 @@ const App = () => {
         <Route path="support" element={<SupportTickets />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="battles" element={<Battles />} />
+        <Route path="clinical-cases" element={<ClinicalCases />} />
         <Route path="sub-admins" element={<SubAdmins />} />
         <Route path="settings" element={<AppSettings />} />
       </Route>

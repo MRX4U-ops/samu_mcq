@@ -178,8 +178,8 @@ const NEW_HUB_ITEMS = [
   },
   {
     id: 'diagnostics',
-    label: 'Diagnostics',
-    sub: 'Clinical Cases',
+    label: 'Case of the Day',
+    sub: 'Test Your Clinical Reasoning',
     tag: 'CLINICAL',
     to: '/clinical-case',
     icon: Stethoscope,

@@ -13,6 +13,7 @@ const paymentStore = require('../services/paymentStore');
 const notificationService = require('../services/notificationService');
 const battleStore = require('../services/battleStore');
 const battleEngine = require('../services/battleEngine');
+const clinicalCaseStore = require('../services/clinicalCaseStore');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
@@ -1621,6 +1622,190 @@ router.post('/battles/:code/terminate', async (req, res) => {
   try {
     const result = await battleEngine.closeRoom(req.params.code, req.user.id, true);
     if (result.error) return res.status(400).json({ error: result.error });
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ==========================================
+// 13. CASE OF THE DAY – CLINICAL MANAGEMENT
+// ==========================================
+router.get('/clinical-cases', async (req, res) => {
+  try {
+    const [cases, analyticsMap] = await Promise.all([
+      clinicalCaseStore.listCases(),
+      clinicalCaseStore.getAnalyticsMap(),
+    ]);
+
+    const enriched = cases.map((c) => {
+      const a = analyticsMap[c.id] || { opens: 0, completions: 0, totalScore: 0, totalAccuracy: 0, wrongOptionCounts: {} };
+      const completionRate = a.opens > 0 ? Math.round((a.completions / a.opens) * 100) : 0;
+      const avgScore = a.completions > 0 ? Math.round(a.totalScore / a.completions) : 0;
+      const avgAccuracy = a.completions > 0 ? Math.round(a.totalAccuracy / a.completions) : 0;
+      return {
+        ...c,
+        analytics: {
+          opens: a.opens,
+          completions: a.completions,
+          completionRate,
+          avgScore,
+          avgAccuracy,
+          wrongOptionCounts: a.wrongOptionCounts || {},
+        },
+      };
+    });
+
+    res.json({
+      cases: enriched,
+      specialties: clinicalCaseStore.SPECIALTIES,
+      skills: clinicalCaseStore.CLINICAL_SKILLS,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/clinical-cases', async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!body.title || !body.specialty) {
+      return res.status(400).json({ error: 'Case title and specialty are required' });
+    }
+    const nowIso = new Date().toISOString();
+    const newCase = {
+      id: `case-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: String(body.title).trim(),
+      specialty: body.specialty,
+      courseId: body.courseId || '',
+      difficulty: body.difficulty || 'Moderate',
+      estimatedMinutes: Number(body.estimatedMinutes) || 10,
+      clinicalScenario: String(body.clinicalScenario || '').trim(),
+      patientInfo: body.patientInfo || {},
+      references: String(body.references || '').trim(),
+      stages: Array.isArray(body.stages) ? body.stages : [],
+      status: body.status === 'published' ? 'published' : body.status === 'scheduled' ? 'scheduled' : 'draft',
+      publishDate: body.publishDate || clinicalCaseStore.todayDateStr(),
+      scheduledAt: body.scheduledAt || null,
+      publishedAt: body.status === 'published' ? nowIso : null,
+      createdBy: req.user.email || req.user.id,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const cases = await clinicalCaseStore.listCases();
+    cases.unshift(newCase);
+    await clinicalCaseStore.saveCases(cases);
+
+    if (newCase.status === 'published') {
+      notificationService.notifySystemEvent({
+        targetAll: true,
+        title: `Case of the Day: ${newCase.specialty}`,
+        message: `New clinical case published — "${newCase.title}".`,
+        type: 'content_updates',
+        actionText: 'Solve Case',
+        actionUrl: '/clinical-case',
+        eventKey: `case_published_${newCase.id}`,
+      });
+    }
+
+    res.status(201).json(newCase);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/clinical-cases/:id', async (req, res) => {
+  try {
+    const cases = await clinicalCaseStore.listCases();
+    const idx = cases.findIndex((c) => c.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Case not found' });
+
+    const body = req.body || {};
+    cases[idx] = {
+      ...cases[idx],
+      ...(body.title !== undefined ? { title: String(body.title).trim() } : {}),
+      ...(body.specialty !== undefined ? { specialty: body.specialty } : {}),
+      ...(body.courseId !== undefined ? { courseId: body.courseId } : {}),
+      ...(body.difficulty !== undefined ? { difficulty: body.difficulty } : {}),
+      ...(body.estimatedMinutes !== undefined ? { estimatedMinutes: Number(body.estimatedMinutes) || 10 } : {}),
+      ...(body.clinicalScenario !== undefined ? { clinicalScenario: body.clinicalScenario } : {}),
+      ...(body.patientInfo !== undefined ? { patientInfo: body.patientInfo } : {}),
+      ...(body.references !== undefined ? { references: body.references } : {}),
+      ...(Array.isArray(body.stages) ? { stages: body.stages } : {}),
+      ...(body.publishDate !== undefined ? { publishDate: body.publishDate } : {}),
+      ...(body.scheduledAt !== undefined ? { scheduledAt: body.scheduledAt } : {}),
+      ...(body.status !== undefined ? { status: body.status } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+
+    await clinicalCaseStore.saveCases(cases);
+    res.json(cases[idx]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/clinical-cases/:id/action', async (req, res) => {
+  try {
+    const { action, scheduledAt, publishDate } = req.body || {};
+    const cases = await clinicalCaseStore.listCases();
+    const idx = cases.findIndex((c) => c.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: 'Case not found' });
+
+    const nowIso = new Date().toISOString();
+    if (action === 'publish') {
+      cases[idx].status = 'published';
+      cases[idx].publishedAt = nowIso;
+      cases[idx].publishDate = publishDate || cases[idx].publishDate || clinicalCaseStore.todayDateStr();
+      notificationService.notifySystemEvent({
+        targetAll: true,
+        title: `Case of the Day: ${cases[idx].specialty}`,
+        message: `New clinical case published — "${cases[idx].title}".`,
+        type: 'content_updates',
+        actionText: 'Solve Case',
+        actionUrl: '/clinical-case',
+        eventKey: `case_published_${cases[idx].id}`,
+      });
+    } else if (action === 'schedule') {
+      cases[idx].status = 'scheduled';
+      cases[idx].scheduledAt = scheduledAt || nowIso;
+      if (publishDate) cases[idx].publishDate = publishDate;
+    } else if (action === 'unpublish') {
+      cases[idx].status = 'draft';
+    } else if (action === 'archive') {
+      cases[idx].status = 'archived';
+    } else if (action === 'duplicate') {
+      const copy = {
+        ...JSON.parse(JSON.stringify(cases[idx])),
+        id: `case-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        title: `${cases[idx].title} (Copy)`,
+        status: 'draft',
+        publishedAt: null,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      cases.unshift(copy);
+      await clinicalCaseStore.saveCases(cases);
+      return res.status(201).json(copy);
+    } else {
+      return res.status(400).json({ error: 'Invalid action' });
+    }
+
+    cases[idx].updatedAt = nowIso;
+    await clinicalCaseStore.saveCases(cases);
+    res.json(cases[idx]);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/clinical-cases/:id', async (req, res) => {
+  try {
+    const cases = await clinicalCaseStore.listCases();
+    const next = cases.filter((c) => c.id !== req.params.id);
+    if (next.length === cases.length) return res.status(404).json({ error: 'Case not found' });
+    await clinicalCaseStore.saveCases(next);
     res.json({ ok: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
