@@ -271,7 +271,8 @@ export function AuthProvider({ children }) {
       metaPatch.name_changed = true;
     }
     if (avatarUrl !== undefined) {
-      metaPatch.avatar_url = avatarUrl;
+      // Never store large base64 images inside JWT user_metadata (breaks Cloudflare 16KB header limit)
+      metaPatch.avatar_url = avatarUrl && avatarUrl.length > 1000 ? null : avatarUrl;
     }
 
     const { data, error } = await supabase.auth.updateUser({ data: metaPatch });
@@ -285,15 +286,16 @@ export function AuthProvider({ children }) {
         ...(avatarUrl !== undefined ? { avatar_url: avatarUrl } : {}),
         ...(markNameChanged ? { name_changed: true } : {}),
       }));
-      // Best-effort sync to profiles table if columns exist
+      // Sync to profiles table (stores full avatar_url safely outside JWT)
       try {
         const dbPatch = {};
         if (fullName !== undefined) dbPatch.name = fullName;
+        if (avatarUrl !== undefined) dbPatch.avatar_url = avatarUrl;
         if (Object.keys(dbPatch).length > 0) {
           await supabase.from('profiles').update(dbPatch).eq('id', data.user.id);
         }
       } catch {
-        // user_metadata is already updated as primary source of truth
+        // Ignore if column doesn't exist
       }
     }
     return data;

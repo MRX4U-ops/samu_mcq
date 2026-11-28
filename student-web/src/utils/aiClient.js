@@ -5,7 +5,22 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onr
 async function getAccessToken() {
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) return session.access_token;
+    let token = session?.access_token || null;
+
+    // Self-heal legacy bloated JWTs (>8KB) caused by base64 avatar_url in user_metadata
+    if (token && token.length > 8000) {
+      const av = session?.user?.user_metadata?.avatar_url;
+      if (typeof av === 'string' && av.length > 1000) {
+        await supabase.from('profiles').update({ avatar_url: av }).eq('id', session.user.id).catch(() => {});
+        await supabase.auth.updateUser({ data: { avatar_url: null } }).catch(() => {});
+      }
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      if (refreshed?.session?.access_token) {
+        token = refreshed.session.access_token;
+      }
+    }
+
+    if (token) return token;
     const { data: refreshed } = await supabase.auth.refreshSession();
     return refreshed?.session?.access_token || null;
   } catch {
