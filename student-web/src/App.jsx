@@ -3,26 +3,40 @@ import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
+// Retry wrapper for lazy chunks so stale cached index.html after a deploy reloads cleanly
+const lazyWithRetry = (importer) =>
+  lazy(() =>
+    importer().catch((err) => {
+      const reloaded = sessionStorage.getItem('samu_chunk_reloaded');
+      if (!reloaded) {
+        sessionStorage.setItem('samu_chunk_reloaded', '1');
+        window.location.reload();
+        return new Promise(() => {});
+      }
+      throw err;
+    })
+  );
+
 // ── Lazy-loaded pages (each becomes its own chunk → only loads when needed) ──
-const LandingPage       = lazy(() => import('./pages/LandingPage'));
-const LoginPage         = lazy(() => import('./pages/LoginPage'));
-const HomePage          = lazy(() => import('./pages/HomePage'));
-const CoursePage        = lazy(() => import('./pages/CoursePage'));
-const BattlePage        = lazy(() => import('./pages/BattlePage'));
-const LeaderboardPage   = lazy(() => import('./pages/LeaderboardPage'));
-const ExamResultPage    = lazy(() => import('./pages/ExamResultPage'));
-const AskAIPage         = lazy(() => import('./pages/AskAIPage'));
-const HelpDeskPage      = lazy(() => import('./pages/HelpDeskPage'));
-const GuidancePage      = lazy(() => import('./pages/GuidancePage'));
-const SubjectPage       = lazy(() => import('./pages/SubjectPage'));
-const QuizPage          = lazy(() => import('./pages/QuizPage'));
-const ProfilePage       = lazy(() => import('./pages/ProfilePage'));
-const SubscribePage     = lazy(() => import('./pages/SubscribePage'));
-const DrugReferencePage = lazy(() => import('./pages/DrugReferencePage'));
-const ClinicalCasePage  = lazy(() => import('./pages/ClinicalCasePage'));
-const RevisionEnginePage= lazy(() => import('./pages/RevisionEnginePage'));
-const TelegramMediaPage = lazy(() => import('./pages/TelegramMediaPage'));
-const AdminPage         = lazy(() => import('./pages/AdminPage'));
+const LandingPage       = lazyWithRetry(() => import('./pages/LandingPage'));
+const LoginPage         = lazyWithRetry(() => import('./pages/LoginPage'));
+const HomePage          = lazyWithRetry(() => import('./pages/HomePage'));
+const CoursePage        = lazyWithRetry(() => import('./pages/CoursePage'));
+const BattlePage        = lazyWithRetry(() => import('./pages/BattlePage'));
+const LeaderboardPage   = lazyWithRetry(() => import('./pages/LeaderboardPage'));
+const ExamResultPage    = lazyWithRetry(() => import('./pages/ExamResultPage'));
+const AskAIPage         = lazyWithRetry(() => import('./pages/AskAIPage'));
+const HelpDeskPage      = lazyWithRetry(() => import('./pages/HelpDeskPage'));
+const GuidancePage      = lazyWithRetry(() => import('./pages/GuidancePage'));
+const SubjectPage       = lazyWithRetry(() => import('./pages/SubjectPage'));
+const QuizPage          = lazyWithRetry(() => import('./pages/QuizPage'));
+const ProfilePage       = lazyWithRetry(() => import('./pages/ProfilePage'));
+const SubscribePage     = lazyWithRetry(() => import('./pages/SubscribePage'));
+const DrugReferencePage = lazyWithRetry(() => import('./pages/DrugReferencePage'));
+const ClinicalCasePage  = lazyWithRetry(() => import('./pages/ClinicalCasePage'));
+const RevisionEnginePage= lazyWithRetry(() => import('./pages/RevisionEnginePage'));
+const TelegramMediaPage = lazyWithRetry(() => import('./pages/TelegramMediaPage'));
+const AdminPage         = lazyWithRetry(() => import('./pages/AdminPage'));
 
 // ── Prefetch all page chunks in the background after first render ─────────────
 // This silently downloads all chunks while the user reads the landing page,
