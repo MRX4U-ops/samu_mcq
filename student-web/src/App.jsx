@@ -36,6 +36,7 @@ const DrugReferencePage = lazyWithRetry(() => import('./pages/DrugReferencePage'
 const ClinicalCasePage  = lazyWithRetry(() => import('./pages/ClinicalCasePage'));
 const RevisionEnginePage= lazyWithRetry(() => import('./pages/RevisionEnginePage'));
 const TelegramMediaPage = lazyWithRetry(() => import('./pages/TelegramMediaPage'));
+const CommunityHubPage  = lazyWithRetry(() => import('./pages/CommunityHubPage'));
 const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage'));
 const AdminPage         = lazyWithRetry(() => import('./pages/AdminPage'));
 
@@ -61,6 +62,7 @@ function usePrefetchAllPages() {
       import('./pages/HelpDeskPage');
       import('./pages/ExamResultPage');
       import('./pages/RevisionEnginePage');
+      import('./pages/CommunityHubPage');
     };
     // Use requestIdleCallback so prefetch never blocks main thread
     if ('requestIdleCallback' in window) {
@@ -116,6 +118,7 @@ export default function App() {
             <Route path="/clinical-case"    element={<ProtectedRoute><ClinicalCasePage /></ProtectedRoute>} />
             <Route path="/revision"         element={<ProtectedRoute><RevisionEnginePage /></ProtectedRoute>} />
             <Route path="/telegram-media"   element={<ProtectedRoute><TelegramMediaPage /></ProtectedRoute>} />
+            <Route path="/community"        element={<ProtectedRoute><CommunityHubPage /></ProtectedRoute>} />
             <Route path="/notifications"    element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/admin"            element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
 

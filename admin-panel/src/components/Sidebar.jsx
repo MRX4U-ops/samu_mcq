@@ -27,6 +27,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     { name: 'Notifications', path: '/notifications', icon: Bell },
     { name: 'Multiplayer Battles', path: '/battles', icon: Sword },
     { name: 'Case of the Day', path: '/clinical-cases', icon: Stethoscope },
+    { name: 'Community Hub', path: '/community', icon: Users },
     ...(isSuper ? [{ name: 'Sub-Admins', path: '/sub-admins', icon: UsersRound }] : []),
     { name: 'App Settings', path: '/settings', icon: Settings },
   ];

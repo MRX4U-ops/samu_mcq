@@ -15,6 +15,7 @@ const battleStore = require('../services/battleStore');
 const battleEngine = require('../services/battleEngine');
 const clinicalCaseStore = require('../services/clinicalCaseStore');
 const telegramService = require('../services/telegramService');
+const communityStore = require('../services/communityStore');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
@@ -1813,6 +1814,113 @@ router.delete('/clinical-cases/:id', async (req, res) => {
     res.json({ ok: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// ==========================================
+// COMMUNITY HUB MANAGEMENT
+// ==========================================
+router.get('/community/overview', async (req, res) => {
+  try {
+    res.json(await communityStore.getAdminOverview());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/community/posts', async (req, res) => {
+  try {
+    res.json(await communityStore.adminListPosts(req.query));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/community/posts/:id', async (req, res) => {
+  try {
+    res.json(await communityStore.adminUpdatePost(req.params.id, req.user, req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/community/posts/:id', async (req, res) => {
+  try {
+    res.json(await communityStore.adminRemovePost(req.params.id, req.user, req.body?.reason));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/community/comments/:id', async (req, res) => {
+  try {
+    res.json(await communityStore.adminRemoveComment(req.params.id, req.user, req.body?.reason));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/community/announcements', async (req, res) => {
+  try {
+    res.json(await communityStore.listAnnouncements());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/community/announcements', async (req, res) => {
+  try {
+    res.status(201).json(await communityStore.createAnnouncement(req.user, req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/community/announcements/:id', async (req, res) => {
+  try {
+    res.json(await communityStore.deleteAnnouncement(req.params.id, req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/community/reports', async (req, res) => {
+  try {
+    res.json(await communityStore.listReports());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/community/reports/:id', async (req, res) => {
+  try {
+    res.json(await communityStore.resolveReport(req.params.id, req.user, req.body?.status));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/community/restrictions', async (req, res) => {
+  try {
+    res.json(await communityStore.listRestrictions());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/community/restrictions', async (req, res) => {
+  try {
+    res.json(await communityStore.setUserRestriction(req.user, req.body));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/community/moderation-logs', async (req, res) => {
+  try {
+    res.json(await communityStore.listModerationLogs());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 

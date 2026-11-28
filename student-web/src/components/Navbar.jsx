@@ -11,6 +11,7 @@ import styles from './Navbar.module.css';
 
 const NAV_LINKS = [
   { label: 'Practice MCQs', to: '/home' },
+  { label: 'Community Hub', to: '/community' },
   { label: 'Videos & Notes', to: '/telegram-media' },
   { label: '1v1 Battle', badge: 'LIVE', to: '/battle' },
   { label: 'AI Tutor', badge: 'NEW', to: '/ask-ai' },

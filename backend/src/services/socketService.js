@@ -1,10 +1,16 @@
 const battleEngine = require('./battleEngine');
+const communityStore = require('./communityStore');
 
 const socketService = (io) => {
   battleEngine.init(io);
+  communityStore.init(io);
 
   io.on('connection', (socket) => {
     console.log('User connected:', socket.id);
+
+    socket.on('community_join', () => {
+      socket.join('community_hub');
+    });
 
     socket.on('player_join', async ({ roomCode, userId, name, avatarUrl, groupNo }) => {
       try {

@@ -20,6 +20,7 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const notificationService = require('./services/notificationService');
 const clinicalCaseRoutes = require('./routes/clinicalCaseRoutes');
 const clinicalCaseStore = require('./services/clinicalCaseStore');
+const communityRoutes = require('./routes/communityRoutes');
 
 // Initialize Express app
 const app = express();
@@ -55,6 +56,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/telegram', telegramRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/clinical-cases', clinicalCaseRoutes);
+app.use('/api/community', communityRoutes);
 app.use('/api', academicRoutes);
 
 // Global Error Handler
