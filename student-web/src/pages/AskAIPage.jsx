@@ -40,9 +40,10 @@ export default function AskAIPage() {
   const [copiedIdx, setCopiedIdx] = useState(null);
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
+  const hasMountedRef = useRef(false);
 
   const scrollToBottom = () => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   useEffect(() => {
@@ -52,6 +53,10 @@ export default function AskAIPage() {
       }));
       sessionStorage.setItem('samu_ai_page_chat', JSON.stringify(toSave));
     } catch {}
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return;
+    }
     scrollToBottom();
   }, [messages, isLoading]);
 

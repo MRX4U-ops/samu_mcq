@@ -1,7 +1,16 @@
 import React, { lazy, Suspense, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+  }, [pathname, search]);
+  return null;
+}
 
 // Retry wrapper for lazy chunks so stale cached index.html after a deploy reloads cleanly
 const lazyWithRetry = (importer) =>
@@ -94,6 +103,7 @@ export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
+        <ScrollToTop />
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Public */}
