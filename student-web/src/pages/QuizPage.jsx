@@ -295,6 +295,14 @@ export default function QuizPage() {
     }
   }
 
+  function jumpToQuestion(idx) {
+    if (idx < 0 || idx >= questions.length) return;
+    setCurrentIdx(idx);
+    const existingAns = userAnswers[idx];
+    setSelected(existingAns?.selected ?? null);
+    setSubmitted(existingAns !== undefined && !existingAns.skipped);
+  }
+
   function finishQuiz(answersOverride = null) {
     clearInterval(timerRef.current);
     setQuizDone(true);
@@ -621,6 +629,9 @@ export default function QuizPage() {
   const q = questions[currentIdx];
   const progress = ((currentIdx + 1) / questions.length) * 100;
   const timerColor = timeLeft < 60 ? '#EF4444' : timeLeft < 300 ? '#F59E0B' : 'var(--text-secondary)';
+  const answeredCount = questions.filter((_, i) => userAnswers[i] && !userAnswers[i].skipped && userAnswers[i].selected !== null && userAnswers[i].selected !== undefined).length;
+  const unansweredCount = questions.length - answeredCount;
+  const nextUnansweredIdx = questions.findIndex((_, i) => i !== currentIdx && (!userAnswers[i] || userAnswers[i].skipped || userAnswers[i].selected === null || userAnswers[i].selected === undefined));
 
   return (
     <div className={styles.page}>
@@ -647,6 +658,46 @@ export default function QuizPage() {
             <div className="progress-fill" style={{ width: `${progress}%` }} />
           </div>
           <span className={styles.qCounter}>{currentIdx + 1}/{questions.length}</span>
+        </div>
+
+        {/* All Question Numbers Strip */}
+        <div className={styles.qNavCard}>
+          <div className={styles.qNavLegendRow}>
+            <div className={styles.qNavLegend}>
+              <span><i style={{ background: '#10B981' }} /> Answered ({answeredCount})</span>
+              <span><i style={{ background: '#CBD5E1' }} /> Not Answered ({unansweredCount})</span>
+            </div>
+            {nextUnansweredIdx !== -1 && (
+              <button
+                type="button"
+                className={styles.nextUnansweredBtn}
+                onClick={() => jumpToQuestion(nextUnansweredIdx)}
+              >
+                Jump to Unanswered #{nextUnansweredIdx + 1} →
+              </button>
+            )}
+          </div>
+          <div className={styles.qNavStrip}>
+            {questions.map((item, idx) => {
+              const ans = userAnswers[idx];
+              const isAnswered = Boolean(ans && !ans.skipped && ans.selected !== null && ans.selected !== undefined);
+              const isSkipped = Boolean(ans && ans.skipped);
+              const isCurrent = idx === currentIdx;
+              return (
+                <button
+                  key={item._id || idx}
+                  type="button"
+                  onClick={() => jumpToQuestion(idx)}
+                  title={isAnswered ? `Q${idx + 1}: Answered` : isSkipped ? `Q${idx + 1}: Skipped` : `Q${idx + 1}: Not Answered`}
+                  className={`${styles.qNavBtn} ${
+                    isAnswered ? styles.qNavBtnAnswered : isSkipped ? styles.qNavBtnSkipped : styles.qNavBtnUnanswered
+                  } ${isCurrent ? styles.qNavBtnCurrent : ''}`}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Question */}
