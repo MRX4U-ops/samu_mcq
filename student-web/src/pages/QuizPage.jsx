@@ -660,46 +660,6 @@ export default function QuizPage() {
           <span className={styles.qCounter}>{currentIdx + 1}/{questions.length}</span>
         </div>
 
-        {/* All Question Numbers Strip */}
-        <div className={styles.qNavCard}>
-          <div className={styles.qNavLegendRow}>
-            <div className={styles.qNavLegend}>
-              <span><i style={{ background: '#10B981' }} /> Answered ({answeredCount})</span>
-              <span><i style={{ background: '#CBD5E1' }} /> Not Answered ({unansweredCount})</span>
-            </div>
-            {nextUnansweredIdx !== -1 && (
-              <button
-                type="button"
-                className={styles.nextUnansweredBtn}
-                onClick={() => jumpToQuestion(nextUnansweredIdx)}
-              >
-                Jump to Unanswered #{nextUnansweredIdx + 1} →
-              </button>
-            )}
-          </div>
-          <div className={styles.qNavStrip}>
-            {questions.map((item, idx) => {
-              const ans = userAnswers[idx];
-              const isAnswered = Boolean(ans && !ans.skipped && ans.selected !== null && ans.selected !== undefined);
-              const isSkipped = Boolean(ans && ans.skipped);
-              const isCurrent = idx === currentIdx;
-              return (
-                <button
-                  key={item._id || idx}
-                  type="button"
-                  onClick={() => jumpToQuestion(idx)}
-                  title={isAnswered ? `Q${idx + 1}: Answered` : isSkipped ? `Q${idx + 1}: Skipped` : `Q${idx + 1}: Not Answered`}
-                  className={`${styles.qNavBtn} ${
-                    isAnswered ? styles.qNavBtnAnswered : isSkipped ? styles.qNavBtnSkipped : styles.qNavBtnUnanswered
-                  } ${isCurrent ? styles.qNavBtnCurrent : ''}`}
-                >
-                  {idx + 1}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Question */}
         <div className={styles.questionCard}>
           <p className={styles.questionText}>{q?.question}</p>
@@ -751,6 +711,46 @@ export default function QuizPage() {
             </button>
           </div>
         )}
+
+        {/* All Question Numbers Strip (Bottom) */}
+        <div className={styles.qNavCard} style={{ marginTop: 18 }}>
+          <div className={styles.qNavLegendRow}>
+            <div className={styles.qNavLegend}>
+              <span><i style={{ background: '#10B981' }} /> Answered ({answeredCount})</span>
+              <span><i style={{ background: '#CBD5E1' }} /> Not Answered ({unansweredCount})</span>
+            </div>
+            {nextUnansweredIdx !== -1 && (
+              <button
+                type="button"
+                className={styles.nextUnansweredBtn}
+                onClick={() => jumpToQuestion(nextUnansweredIdx)}
+              >
+                Jump to Unanswered #{nextUnansweredIdx + 1} →
+              </button>
+            )}
+          </div>
+          <div className={styles.qNavStrip}>
+            {questions.map((item, idx) => {
+              const ans = userAnswers[idx];
+              const isAnswered = Boolean(ans && !ans.skipped && ans.selected !== null && ans.selected !== undefined);
+              const isSkipped = Boolean(ans && ans.skipped);
+              const isCurrent = idx === currentIdx;
+              return (
+                <button
+                  key={item._id || idx}
+                  type="button"
+                  onClick={() => jumpToQuestion(idx)}
+                  title={isAnswered ? `Q${idx + 1}: Answered` : isSkipped ? `Q${idx + 1}: Skipped` : `Q${idx + 1}: Not Answered`}
+                  className={`${styles.qNavBtn} ${
+                    isAnswered ? styles.qNavBtnAnswered : isSkipped ? styles.qNavBtnSkipped : styles.qNavBtnUnanswered
+                  } ${isCurrent ? styles.qNavBtnCurrent : ''}`}
+                >
+                  {idx + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );
