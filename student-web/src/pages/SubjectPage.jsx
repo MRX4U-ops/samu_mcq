@@ -200,19 +200,26 @@ export default function SubjectPage() {
 
         const { data: tRows, error: tErr } = await supabase
           .from('topics')
-          .select('id, title, subject_id, mcqs(count)')
+          .select('id, title, subject_id, mcqs(task_type)')
           .eq('subject_id', subUUID)
           .not('title', 'ilike', '[BIN]%')
           .order('created_at', { ascending: true });
 
         if (!tErr && Array.isArray(tRows) && tRows.length > 0) {
-          const formatted = tRows.map(t => ({
-            _id: t.id,
-            id: t.id,
-            title: t.title,
-            subjectId: t.subject_id,
-            questionCount: t.mcqs?.[0]?.count || 0
-          }));
+          const formatted = tRows.map(t => {
+            const list = Array.isArray(t.mcqs) ? t.mcqs : [];
+            const testCount = list.filter(m => !m.task_type || m.task_type === 'test_question').length;
+            const sitCount = list.filter(m => m.task_type === 'situational_task').length;
+            return {
+              _id: t.id,
+              id: t.id,
+              title: t.title,
+              subjectId: t.subject_id,
+              testCount,
+              sitCount,
+              questionCount: testCount + sitCount
+            };
+          });
           formatted.push({
             _id: `master-${subUUID}`,
             id: `master-${subUUID}`,
@@ -299,8 +306,13 @@ export default function SubjectPage() {
       }
     }
 
-    if (testCount === 0 && topic.questionCount) {
+    if (typeof topic.testCount === 'number' && topic.testCount > 0) {
+      testCount = topic.testCount;
+    } else if (testCount === 0 && topic.questionCount) {
       testCount = topic.questionCount;
+    }
+    if (typeof topic.sitCount === 'number' && topic.sitCount > 0) {
+      sitCount = topic.sitCount;
     }
 
     return {

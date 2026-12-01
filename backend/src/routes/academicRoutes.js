@@ -86,20 +86,27 @@ router.get('/subjects/:id/topics', async (req, res) => {
 
     const { data, error } = await supabaseAdmin
       .from('topics')
-      .select('*, mcqs(count)')
+      .select('*, mcqs(task_type)')
       .eq('subject_id', resolvedSubjectId)
       .not('title', 'ilike', '[BIN]%')
       .order('created_at', { ascending: true });
     
     if (error) throw error;
 
-    const formattedData = data.map(t => ({
-      _id: t.id,
-      id: t.id,
-      title: t.title,
-      subjectId: t.subject_id,
-      questionCount: t.mcqs?.[0]?.count || 0
-    }));
+    const formattedData = data.map(t => {
+      const list = Array.isArray(t.mcqs) ? t.mcqs : [];
+      const testCount = list.filter(m => !m.task_type || m.task_type === 'test_question').length;
+      const sitCount = list.filter(m => m.task_type === 'situational_task').length;
+      return {
+        _id: t.id,
+        id: t.id,
+        title: t.title,
+        subjectId: t.subject_id,
+        testCount,
+        sitCount,
+        questionCount: testCount + sitCount
+      };
+    });
 
     // Add Master Topic
     formattedData.push({
