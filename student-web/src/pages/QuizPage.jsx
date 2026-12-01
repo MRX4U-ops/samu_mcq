@@ -40,6 +40,7 @@ export default function QuizPage() {
   const [submitted, setSubmitted] = useState(false);
   const [userAnswers, setUserAnswers] = useState([]);
   const [quizDone, setQuizDone] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'correct' | 'skipped'
   const [timeLeft, setTimeLeft] = useState(30 * 60);
   const timerRef = useRef(null);
   const quizFinishedRef = useRef(false);
@@ -296,6 +297,8 @@ export default function QuizPage() {
   function finishQuiz(answersOverride = null) {
     clearInterval(timerRef.current);
     setQuizDone(true);
+    setReviewFilter('all');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (quizFinishedRef.current || questions.length === 0) return;
     quizFinishedRef.current = true;
@@ -404,8 +407,26 @@ export default function QuizPage() {
 
   // ─── RESULTS ──────────────────────────────────
   if (quizDone) {
-    const grade = pct >= 75 ? 'Excellent' : pct >= 50 ? 'Good' : 'Needs Work';
-    const gradeColor = pct >= 75 ? 'var(--color-accent)' : pct >= 50 ? 'var(--color-warning)' : 'var(--color-danger)';
+    const skippedCount = questions.filter((_, i) => !userAnswers[i] || userAnswers[i]?.skipped || userAnswers[i]?.selected === null || userAnswers[i]?.selected === undefined).length;
+    const wrongCount = Math.max(0, questions.length - score - skippedCount);
+    const elapsedSec = Math.max(0, 30 * 60 - timeLeft);
+    const timeFormatted = `${Math.floor(elapsedSec / 60)}:${String(elapsedSec % 60).padStart(2, '0')}`;
+    const grade = pct >= 85 ? 'Outstanding!' : pct >= 70 ? 'Great Job!' : pct >= 50 ? 'Good Effort' : 'Needs Review';
+    const gradeColor = pct >= 70 ? '#10B981' : pct >= 50 ? '#F59E0B' : '#EF4444';
+
+    const reviewEntries = questions.map((q, qi) => {
+      const ans = userAnswers[qi];
+      const isSkipped = !ans || ans.skipped || ans.selected === null || ans.selected === undefined;
+      const isCorrect = Boolean(ans?.isCorrect);
+      return { q, qi, ans, isSkipped, isCorrect };
+    });
+
+    const filteredReview = reviewEntries.filter((entry) => {
+      if (reviewFilter === 'correct') return entry.isCorrect;
+      if (reviewFilter === 'wrong') return !entry.isCorrect && !entry.isSkipped;
+      if (reviewFilter === 'skipped') return entry.isSkipped;
+      return true;
+    });
 
     return (
       <div className={styles.page}>
@@ -414,29 +435,39 @@ export default function QuizPage() {
           <div className={styles.resultsCard}>
             <div className={styles.trophyWrap}><Trophy size={40} color="var(--color-warning)" /></div>
             <h1 className={styles.resultsTitle}>Quiz Complete!</h1>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: 24, fontSize: 14 }}>{title} · {modeLabel}</p>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: 16, fontSize: 14, fontWeight: 600 }}>
+              {title} · {modeLabel}
+            </p>
 
-            <div className={styles.scoreCircle} style={{ borderColor: gradeColor }}>
+            <div className={styles.scoreCircle} style={{ borderColor: gradeColor, background: `${gradeColor}10` }}>
               <span className={styles.scoreNum} style={{ color: gradeColor }}>{pct}%</span>
-              <span className={styles.scoreLabel}>{grade}</span>
+              <span className={styles.scoreLabel} style={{ color: gradeColor }}>{grade}</span>
+            </div>
+
+            <div className={styles.pointsPill}>
+              +{score * 10} Leaderboard Points Earned
             </div>
 
             <div className={styles.statsRow}>
               <div className={styles.statBox}>
-                <span style={{ color: 'var(--color-accent)', fontSize: 22, fontWeight: 900 }}>{score}</span>
-                <span style={{ color: 'var(--text-muted)', fontSize: 12, fontWeight: 700 }}>CORRECT</span>
+                <span style={{ color: '#10B981', fontSize: 22, fontWeight: 900 }}>{score}</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 800 }}>CORRECT</span>
               </div>
               <div className={styles.statBox}>
-                <span style={{ color: 'var(--color-danger)', fontSize: 22, fontWeight: 900 }}>{questions.length - score}</span>
-                <span style={{ color: 'var(--text-muted)', fontSize: 12, fontWeight: 700 }}>WRONG</span>
+                <span style={{ color: '#EF4444', fontSize: 22, fontWeight: 900 }}>{wrongCount}</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 800 }}>WRONG</span>
               </div>
               <div className={styles.statBox}>
-                <span style={{ fontSize: 22, fontWeight: 900, color: 'var(--text-primary)' }}>{questions.length}</span>
-                <span style={{ color: 'var(--text-muted)', fontSize: 12, fontWeight: 700 }}>TOTAL</span>
+                <span style={{ color: '#F59E0B', fontSize: 22, fontWeight: 900 }}>{skippedCount}</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 800 }}>SKIPPED</span>
+              </div>
+              <div className={styles.statBox}>
+                <span style={{ fontSize: 22, fontWeight: 900, color: 'var(--text-primary)' }}>{timeFormatted}</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 800 }}>TIME</span>
               </div>
             </div>
 
-            <div className={styles.resultActions} style={{ marginBottom: 20 }}>
+            <div className={styles.resultActions} style={{ marginBottom: 22 }}>
               <button className="btn btn-ghost" onClick={() => navigate(-1)}>
                 <ArrowLeft size={16} /> Back to Topics
               </button>
@@ -450,37 +481,67 @@ export default function QuizPage() {
 
             {/* Answer Review */}
             <div className={styles.reviewSection}>
-              <h3 className={styles.reviewTitle}>Review Answers</h3>
-              {questions.map((q, qi) => {
-                const ans = userAnswers[qi];
-                const correct = q.correctIndex;
-                const userSel = ans?.selected;
-                return (
-                  <div key={q._id} className={styles.reviewItem}>
-                    <div className={styles.reviewQ}>
-                      <span className={styles.reviewNum}>Q{qi + 1}</span>
-                      <p className={styles.reviewQText}>{q.question}</p>
-                      {ans?.isCorrect
-                        ? <CheckCircle2 size={18} color="var(--color-accent)" style={{ flexShrink: 0 }} />
-                        : <XCircle size={18} color="var(--color-danger)" style={{ flexShrink: 0 }} />}
+              <div className={styles.reviewHeaderRow}>
+                <h3 className={styles.reviewTitle}>Review Answers</h3>
+                <div className={styles.reviewFilterTabs}>
+                  {[
+                    { id: 'all', label: `All (${questions.length})` },
+                    { id: 'wrong', label: `Wrong (${wrongCount})` },
+                    { id: 'correct', label: `Correct (${score})` },
+                    { id: 'skipped', label: `Skipped (${skippedCount})` },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`${styles.reviewFilterTab} ${reviewFilter === tab.id ? styles.reviewFilterTabActive : ''}`}
+                      onClick={() => setReviewFilter(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredReview.length === 0 ? (
+                <div className={styles.reviewEmpty}>No questions in this filter.</div>
+              ) : (
+                filteredReview.map(({ q, qi, ans, isSkipped, isCorrect }) => {
+                  const correct = q.correctIndex;
+                  const userSel = ans?.selected;
+                  return (
+                    <div key={q._id} className={styles.reviewItem}>
+                      <div className={styles.reviewQ}>
+                        <span className={styles.reviewNum}>Q{qi + 1}</span>
+                        <p className={styles.reviewQText}>{q.question}</p>
+                        {isCorrect ? (
+                          <span className={styles.badgeCorrect}>Correct</span>
+                        ) : isSkipped ? (
+                          <span className={styles.badgeSkipped}>Skipped</span>
+                        ) : (
+                          <span className={styles.badgeWrong}>Wrong</span>
+                        )}
+                      </div>
+                      <div className={styles.reviewOptions}>
+                        {q.options.map((opt, oi) => {
+                          const isCorrectOpt = oi === correct;
+                          const isUserOpt = oi === userSel && !isSkipped;
+                          let optClass = styles.reviewOpt;
+                          if (isCorrectOpt) optClass += ' ' + styles.correctOpt;
+                          else if (isUserOpt && !isCorrect) optClass += ' ' + styles.wrongOpt;
+                          return (
+                            <div key={oi} className={optClass}>
+                              <span className={styles.optLetter}>{String.fromCharCode(65 + oi)}</span>
+                              <span style={{ flex: 1 }}>{opt}</span>
+                              {isCorrectOpt && <span className={styles.optTagCorrect}>✓ Correct</span>}
+                              {isUserOpt && !isCorrectOpt && <span className={styles.optTagWrong}>✗ Your Choice</span>}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div className={styles.reviewOptions}>
-                      {q.options.map((opt, oi) => {
-                        const isCorrectOpt = oi === correct;
-                        const isUserOpt = oi === userSel;
-                        let optClass = styles.reviewOpt;
-                        if (isCorrectOpt) optClass += ' ' + styles.correctOpt;
-                        else if (isUserOpt && !ans?.isCorrect) optClass += ' ' + styles.wrongOpt;
-                        return (
-                          <div key={oi} className={optClass}>
-                            {opt}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
           </div>
         </div>

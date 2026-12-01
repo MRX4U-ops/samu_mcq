@@ -287,7 +287,99 @@
 .correctOpt { background: rgba(16,185,129,0.12) !important; color: #059669 !important; font-weight: 700; }
 .wrongOpt { background: rgba(239,68,68,0.1) !important; color: #DC2626 !important; }
 
-.resultActions { display: flex; gap: 12px; justify-content: center; margin-top: 4px; }
+.resultActions { display: flex; gap: 12px; justify-content: center; margin-top: 4px; flex-wrap: wrap; }
+
+.pointsPill {
+  display: inline-block;
+  margin-bottom: 18px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.reviewHeaderRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.reviewFilterTabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.reviewFilterTab {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reviewFilterTabActive {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.reviewEmpty {
+  text-align: center;
+  padding: 24px;
+  color: #64748b;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.badgeCorrect, .badgeWrong, .badgeSkipped {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.badgeCorrect { background: #dcfce7; color: #15803d; }
+.badgeWrong { background: #fee2e2; color: #b91c1c; }
+.badgeSkipped { background: #fef3c7; color: #b45309; }
+
+.optLetter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.07);
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+
+.optTagCorrect {
+  font-size: 11px;
+  font-weight: 800;
+  color: #15803d;
+  margin-left: 8px;
+}
+
+.optTagWrong {
+  font-size: 11px;
+  font-weight: 800;
+  color: #b91c1c;
+  margin-left: 8px;
+}
 
 @media (max-width: 500px) {
   .resultsCard { padding: 28px 20px; }
