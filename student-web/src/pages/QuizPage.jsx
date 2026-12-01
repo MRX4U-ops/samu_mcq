@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { MCQ_REPOSITORY } from '../data/index.js';
 import { recordAttempt } from '../lib/revisionEngine';
 import Navbar from '../components/Navbar';
-import { ArrowLeft, ArrowRight, Clock, CheckCircle2, XCircle, Trophy, RotateCcw, Home } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, CheckCircle2, XCircle, Trophy, RotateCcw, Home, Sparkles, Copy, Check, Zap } from 'lucide-react';
 import styles from './QuizPage.module.css';
 
 function shuffle(arr) {
@@ -41,6 +41,7 @@ export default function QuizPage() {
   const [userAnswers, setUserAnswers] = useState([]);
   const [quizDone, setQuizDone] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'correct' | 'skipped'
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [timeLeft, setTimeLeft] = useState(30 * 60);
   const timerRef = useRef(null);
   const quizFinishedRef = useRef(false);
@@ -409,9 +410,11 @@ export default function QuizPage() {
   if (quizDone) {
     const skippedCount = questions.filter((_, i) => !userAnswers[i] || userAnswers[i]?.skipped || userAnswers[i]?.selected === null || userAnswers[i]?.selected === undefined).length;
     const wrongCount = Math.max(0, questions.length - score - skippedCount);
+    const attemptedCount = questions.length - skippedCount;
     const elapsedSec = Math.max(0, 30 * 60 - timeLeft);
     const timeFormatted = `${Math.floor(elapsedSec / 60)}:${String(elapsedSec % 60).padStart(2, '0')}`;
-    const grade = pct >= 85 ? 'Outstanding!' : pct >= 70 ? 'Great Job!' : pct >= 50 ? 'Good Effort' : 'Needs Review';
+    const avgSecPerQ = attemptedCount > 0 ? Math.max(1, Math.round(elapsedSec / attemptedCount)) : 0;
+    const grade = pct >= 85 ? 'Mastery Achieved!' : pct >= 70 ? 'Strong Pass!' : pct >= 50 ? 'Keep Practicing' : 'Needs Review';
     const gradeColor = pct >= 70 ? '#10B981' : pct >= 50 ? '#F59E0B' : '#EF4444';
 
     const reviewEntries = questions.map((q, qi) => {
@@ -421,12 +424,34 @@ export default function QuizPage() {
       return { q, qi, ans, isSkipped, isCorrect };
     });
 
+    const missedQuestions = reviewEntries.filter((e) => !e.isCorrect).map((e) => e.q);
+
     const filteredReview = reviewEntries.filter((entry) => {
       if (reviewFilter === 'correct') return entry.isCorrect;
       if (reviewFilter === 'wrong') return !entry.isCorrect && !entry.isSkipped;
       if (reviewFilter === 'skipped') return entry.isSkipped;
       return true;
     });
+
+    const handlePracticeMissed = () => {
+      if (missedQuestions.length === 0) return;
+      quizFinishedRef.current = false;
+      setQuestions(missedQuestions);
+      setQuizDone(false);
+      setCurrentIdx(0);
+      setSelected(null);
+      setSubmitted(false);
+      setUserAnswers([]);
+      setTimeLeft(30 * 60);
+    };
+
+    const handleCopySummary = () => {
+      const text = `SSMU MCQs · ${title} (${modeLabel})\nScore: ${score}/${questions.length} (${pct}%) — ${grade}\nCorrect: ${score} | Wrong: ${wrongCount} | Skipped: ${skippedCount} | Time: ${timeFormatted}`;
+      navigator.clipboard?.writeText(text).then(() => {
+        setCopiedSummary(true);
+        setTimeout(() => setCopiedSummary(false), 2500);
+      }).catch(() => {});
+    };
 
     return (
       <div className={styles.page}>
@@ -435,7 +460,7 @@ export default function QuizPage() {
           <div className={styles.resultsCard}>
             <div className={styles.trophyWrap}><Trophy size={40} color="var(--color-warning)" /></div>
             <h1 className={styles.resultsTitle}>Quiz Complete!</h1>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: 16, fontSize: 14, fontWeight: 600 }}>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: 14, fontSize: 14, fontWeight: 600 }}>
               {title} · {modeLabel}
             </p>
 
@@ -444,8 +469,27 @@ export default function QuizPage() {
               <span className={styles.scoreLabel} style={{ color: gradeColor }}>{grade}</span>
             </div>
 
-            <div className={styles.pointsPill}>
-              +{score * 10} Leaderboard Points Earned
+            <div className={styles.pointsRow}>
+              <span className={styles.pointsPill}>
+                <Zap size={13} /> +{score * 10} Leaderboard Points
+              </span>
+              <span className={styles.speedPill}>
+                <Clock size={13} /> {avgSecPerQ}s / question
+              </span>
+            </div>
+
+            {/* Visual Accuracy Breakdown Bar */}
+            <div className={styles.breakdownBarWrap}>
+              <div className={styles.breakdownBar}>
+                {score > 0 && <div style={{ width: `${(score / questions.length) * 100}%`, background: '#10B981' }} title={`Correct: ${score}`} />}
+                {wrongCount > 0 && <div style={{ width: `${(wrongCount / questions.length) * 100}%`, background: '#EF4444' }} title={`Wrong: ${wrongCount}`} />}
+                {skippedCount > 0 && <div style={{ width: `${(skippedCount / questions.length) * 100}%`, background: '#F59E0B' }} title={`Skipped: ${skippedCount}`} />}
+              </div>
+              <div className={styles.breakdownLegend}>
+                <span><i style={{ background: '#10B981' }} /> Correct ({score})</span>
+                <span><i style={{ background: '#EF4444' }} /> Wrong ({wrongCount})</span>
+                <span><i style={{ background: '#F59E0B' }} /> Skipped ({skippedCount})</span>
+              </div>
             </div>
 
             <div className={styles.statsRow}>
@@ -471,8 +515,17 @@ export default function QuizPage() {
               <button className="btn btn-ghost" onClick={() => navigate(-1)}>
                 <ArrowLeft size={16} /> Back to Topics
               </button>
+              {missedQuestions.length > 0 && (
+                <button className={styles.missedBtn} onClick={handlePracticeMissed}>
+                  <Zap size={16} /> Practice Missed ({missedQuestions.length})
+                </button>
+              )}
               <button className="btn btn-ghost" onClick={() => { quizFinishedRef.current = false; setQuizDone(false); setCurrentIdx(0); setSelected(null); setSubmitted(false); setUserAnswers([]); setTimeLeft(30*60); }}>
-                <RotateCcw size={16} /> Retry
+                <RotateCcw size={16} /> Retry All
+              </button>
+              <button className="btn btn-ghost" onClick={handleCopySummary}>
+                {copiedSummary ? <Check size={16} color="#10B981" /> : <Copy size={16} />}
+                {copiedSummary ? 'Copied!' : 'Share'}
               </button>
               <button className="btn btn-primary" onClick={() => navigate('/home')}>
                 <Home size={16} /> Home
@@ -537,6 +590,21 @@ export default function QuizPage() {
                             </div>
                           );
                         })}
+                      </div>
+                      <div className={styles.reviewItemFooter}>
+                        <button
+                          type="button"
+                          className={styles.askAiMiniBtn}
+                          onClick={() =>
+                            navigate('/ask-ai', {
+                              state: {
+                                prefill: `Explain this medical MCQ clearly:\nQuestion: ${q.question}\nCorrect Answer: ${q.options[correct]}`,
+                              },
+                            })
+                          }
+                        >
+                          <Sparkles size={13} /> Ask AI Explanation
+                        </button>
                       </div>
                     </div>
                   );

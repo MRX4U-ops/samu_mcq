@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { Send, Image as ImageIcon, X, ChevronLeft, BrainCircuit, RotateCcw, Copy, Check } from 'lucide-react';
 import Navbar from '../components/Navbar';
@@ -33,7 +34,8 @@ export default function AskAIPage() {
     } catch {}
     return [INITIAL_PAGE_MSG];
   });
-  const [input, setInput] = useState('');
+  const location = useLocation();
+  const [input, setInput] = useState(() => location.state?.prefill || '');
   const [language, setLanguage] = useState('English');
   const [selectedImage, setSelectedImage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
