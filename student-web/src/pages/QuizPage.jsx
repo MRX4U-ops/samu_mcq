@@ -472,6 +472,9 @@ export default function QuizPage() {
             </div>
 
             <div className={styles.resultActions}>
+              <button className="btn btn-ghost" onClick={() => navigate(-1)}>
+                <ArrowLeft size={16} /> Back to Topics
+              </button>
               <button className="btn btn-ghost" onClick={() => { quizFinishedRef.current = false; setQuizDone(false); setCurrentIdx(0); setSelected(null); setSubmitted(false); setUserAnswers([]); setTimeLeft(30*60); }}>
                 <RotateCcw size={16} /> Retry
               </button>
