@@ -436,6 +436,18 @@ export default function QuizPage() {
               </div>
             </div>
 
+            <div className={styles.resultActions} style={{ marginBottom: 20 }}>
+              <button className="btn btn-ghost" onClick={() => navigate(-1)}>
+                <ArrowLeft size={16} /> Back to Topics
+              </button>
+              <button className="btn btn-ghost" onClick={() => { quizFinishedRef.current = false; setQuizDone(false); setCurrentIdx(0); setSelected(null); setSubmitted(false); setUserAnswers([]); setTimeLeft(30*60); }}>
+                <RotateCcw size={16} /> Retry
+              </button>
+              <button className="btn btn-primary" onClick={() => navigate('/home')}>
+                <Home size={16} /> Home
+              </button>
+            </div>
+
             {/* Answer Review */}
             <div className={styles.reviewSection}>
               <h3 className={styles.reviewTitle}>Review Answers</h3>
@@ -469,18 +481,6 @@ export default function QuizPage() {
                   </div>
                 );
               })}
-            </div>
-
-            <div className={styles.resultActions}>
-              <button className="btn btn-ghost" onClick={() => navigate(-1)}>
-                <ArrowLeft size={16} /> Back to Topics
-              </button>
-              <button className="btn btn-ghost" onClick={() => { quizFinishedRef.current = false; setQuizDone(false); setCurrentIdx(0); setSelected(null); setSubmitted(false); setUserAnswers([]); setTimeLeft(30*60); }}>
-                <RotateCcw size={16} /> Retry
-              </button>
-              <button className="btn btn-primary" onClick={() => navigate('/home')}>
-                <Home size={16} /> Home
-              </button>
             </div>
           </div>
         </div>
