@@ -212,7 +212,9 @@ export default function QuizPage() {
         if (res && res.ok) {
           const apiData = await res.json();
           if (Array.isArray(apiData) && apiData.length > 0) {
-            const mapped = apiData.map((q, idx) => {
+            const isMasterTopic = typeof targetTopicId === 'string' && targetTopicId.startsWith('master-');
+            const finalData = isMasterTopic ? shuffle(apiData).slice(0, 50) : apiData;
+            const mapped = finalData.map((q, idx) => {
               const rawOpts = q.options || [];
               const cleanedOpts = rawOpts.map(cleanOption);
               // Backend already shuffled; use correctIndex directly

@@ -241,7 +241,13 @@ router.get('/mcqs', protect, requireActiveSubscription, async (req, res) => {
             .in('topic_id', topicIds);
             
           if (mcqsError) throw mcqsError;
-          rawMcqs = mcqs || [];
+          // Shuffle and limit Master Topic to 50 random questions every time
+          const pool = [...(mcqs || [])];
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+          }
+          rawMcqs = pool.slice(0, 50);
         }
       }
     } else {
