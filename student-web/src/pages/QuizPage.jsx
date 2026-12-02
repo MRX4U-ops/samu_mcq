@@ -163,10 +163,36 @@ export default function QuizPage() {
     loadFromSupabase();
   }
 
+  async function fetchMcqsWithRetry(url, headers, retries = 2, timeoutMs = 15000) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { headers, signal: controller.signal });
+        clearTimeout(timer);
+        if (res.status >= 500 && attempt < retries) {
+          await new Promise(r => setTimeout(r, 1200));
+          continue;
+        }
+        return { res, error: null };
+      } catch (err) {
+        clearTimeout(timer);
+        lastErr = err;
+        if (attempt < retries) {
+          await new Promise(r => setTimeout(r, 1200));
+        }
+      }
+    }
+    return { res: null, error: lastErr };
+  }
+
   async function loadFromSupabase() {
+    setError('');
     try {
       const taskType = mode === 'situational' ? 'situational_task' : 'test_question';
       const targetTopicId = state?.topicDbId || topicId;
+      let backendFailed = false;
 
       // 1. Try Backend API first (uses service role key, bypasses RLS, returns all live questions!)
       // NOTE: Backend already shuffles options and returns the correct correctIndex.
@@ -174,15 +200,16 @@ export default function QuizPage() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const token = session?.access_token;
-        const res = await fetch(`https://samu-mcqs.onrender.com/api/mcqs?topicId=${targetTopicId}&taskType=${taskType}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        });
-        if (res.status === 401 || res.status === 403) {
+        const { res, error: fetchErr } = await fetchMcqsWithRetry(
+          `https://samu-mcqs.onrender.com/api/mcqs?topicId=${encodeURIComponent(targetTopicId)}&taskType=${encodeURIComponent(taskType)}`,
+          token ? { Authorization: `Bearer ${token}` } : {}
+        );
+        if (res && (res.status === 401 || res.status === 403)) {
           setError('Active subscription required to access MCQs.');
           setLoading(false);
           return;
         }
-        if (res.ok) {
+        if (res && res.ok) {
           const apiData = await res.json();
           if (Array.isArray(apiData) && apiData.length > 0) {
             const mapped = apiData.map((q, idx) => {
@@ -202,17 +229,54 @@ export default function QuizPage() {
             setLoading(false);
             return;
           }
+        } else {
+          backendFailed = true;
+          if (fetchErr) console.warn("Backend /api/mcqs fetch failed, falling back to direct Supabase...");
         }
       } catch (apiErr) {
+        backendFailed = true;
         console.warn("Backend /api/mcqs fetch failed, falling back to direct Supabase...");
       }
 
-      // 2. Direct Supabase Query
-      const { data, error: err } = await supabase
-        .from('mcqs')
-        .select('id, question, options, correct_index')
-        .eq('topic_id', targetTopicId)
-        .eq('task_type', taskType);
+      // 2. Direct Supabase Query (supports both UUID topics and master-* topics)
+      let data = null;
+      let err = null;
+
+      if (typeof targetTopicId === 'string' && targetTopicId.startsWith('master-')) {
+        let subUUID = targetTopicId.replace('master-', '');
+        const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(subUUID);
+        if (!isUuid && typeof subjectId === 'string' && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(subjectId)) {
+          subUUID = subjectId;
+        }
+        if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(subUUID)) {
+          const { data: tRows, error: tErr } = await supabase
+            .from('topics')
+            .select('id')
+            .eq('subject_id', subUUID);
+          if (tErr) {
+            err = tErr;
+          } else if (tRows && tRows.length > 0) {
+            const topicIds = tRows.map(t => t.id);
+            const res = await supabase
+              .from('mcqs')
+              .select('id, question, options, correct_index')
+              .in('topic_id', topicIds)
+              .eq('task_type', taskType);
+            err = res.error;
+            if (Array.isArray(res.data)) {
+              data = shuffle(res.data).slice(0, 50);
+            }
+          }
+        }
+      } else {
+        const res = await supabase
+          .from('mcqs')
+          .select('id, question, options, correct_index')
+          .eq('topic_id', targetTopicId)
+          .eq('task_type', taskType);
+        data = res.data;
+        err = res.error;
+      }
 
       if (data && data.length > 0) {
         const mapped = data.map(q => {
@@ -232,7 +296,11 @@ export default function QuizPage() {
         return;
       }
 
-      setError('No questions found for this topic.');
+      if (backendFailed || err) {
+        setError('Server is waking up or connection was interrupted. Please tap Retry.');
+      } else {
+        setError('No questions found for this topic.');
+      }
     } catch (e) {
       setError('Failed to load questions. Please try again.');
     }
@@ -407,9 +475,14 @@ export default function QuizPage() {
       <div className={styles.loadingCenter}>
         <XCircle size={40} color="var(--accent-red)" />
         <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
-        <button className="btn btn-ghost" onClick={() => navigate(-1)}>
-          <ArrowLeft size={16} /> Go Back
-        </button>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button className="btn btn-primary" onClick={() => { setError(''); loadQuestions(); }}>
+            <RotateCcw size={16} /> Retry
+          </button>
+          <button className="btn btn-ghost" onClick={() => navigate(-1)}>
+            <ArrowLeft size={16} /> Go Back
+          </button>
+        </div>
       </div>
     </div>
   );
