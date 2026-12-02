@@ -50,6 +50,7 @@ const LibraryPlayerPage  = lazyWithRetry(() => import('./pages/LibraryPlayerPage
 const CommunityHubPage  = lazyWithRetry(() => import('./pages/CommunityHubPage'));
 const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage'));
 const BookmarksPage     = lazyWithRetry(() => import('./pages/BookmarksPage'));
+const LearningHubPage   = lazyWithRetry(() => import('./pages/LearningHubPage'));
 const AdminPage         = lazyWithRetry(() => import('./pages/AdminPage'));
 
 // ── Prefetch all page chunks in the background after first render ─────────────
@@ -138,6 +139,7 @@ export default function App() {
             <Route path="/community"        element={<ProtectedRoute><CommunityHubPage /></ProtectedRoute>} />
             <Route path="/notifications"    element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/bookmarks"        element={<ProtectedRoute><BookmarksPage /></ProtectedRoute>} />
+            <Route path="/learning-hub"     element={<ProtectedRoute><LearningHubPage /></ProtectedRoute>} />
             <Route path="/admin"            element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
 
             {/* Fallback */}

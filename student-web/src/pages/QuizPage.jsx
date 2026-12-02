@@ -7,6 +7,7 @@ import { findDrugMentionInText } from '../data/drugDatabase.js';
 import { recordAttempt } from '../lib/revisionEngine';
 import Navbar from '../components/Navbar';
 import BookmarkButton from '../components/BookmarkButton';
+import McqAIExplanationPanel from '../components/McqAIExplanationPanel';
 import { ArrowLeft, ArrowRight, Clock, CheckCircle2, XCircle, Trophy, RotateCcw, Home, Sparkles, Copy, Check, Zap } from 'lucide-react';
 import styles from './QuizPage.module.css';
 
@@ -432,6 +433,29 @@ export default function QuizPage() {
       localStorage.setItem(storageKey, JSON.stringify(existingMap));
     } catch {}
 
+    // Sync topic performance with AI Personal Learning Path
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const tok = session?.access_token;
+        if (!tok || !(topicDbId || topicId)) return;
+        const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
+        await fetch(`${apiBase}/api/learning/attempt`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({
+            topicId: topicDbId || topicId,
+            topicTitle: topicTitle || title || 'Topic',
+            subjectName: subjectTitle || '',
+            total: totalCount,
+            correct: correctCount,
+            wrong: wrongCount,
+            timeSec: elapsedSec,
+          }),
+        });
+      } catch {}
+    })();
+
     // Persist to backend in background (cross-device sync + profile progress)
     (async () => {
       try {
@@ -805,6 +829,16 @@ export default function QuizPage() {
             );
           })}
         </div>
+
+        {submitted && q && (
+          <McqAIExplanationPanel
+            question={q.question}
+            options={q.options || []}
+            correctIndex={q.correctIndex ?? 0}
+            topicId={topicDbId || topicId || ''}
+            subjectName={subjectTitle || title || ''}
+          />
+        )}
 
         {/* Actions */}
         <div className={styles.quizActions}>

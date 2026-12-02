@@ -240,7 +240,7 @@ router.get('/admin/picker', protect, adminOnly, async (req, res) => {
     }
 
     if (type === 'cases') {
-      const allCases = await clinicalCaseStore.getAllCases();
+      const allCases = await clinicalCaseStore.listCases();
       const items = (allCases || [])
         .filter((c) => !q || c.title?.toLowerCase().includes(q) || c.specialty?.toLowerCase().includes(q))
         .slice(0, 40)

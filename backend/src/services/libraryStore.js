@@ -398,7 +398,7 @@ async function resolveRelatedContent(resource, { isSubscribed = false } = {}) {
   let relatedClinicalCases = [];
   if (Array.isArray(resource.relatedClinicalCaseIds) && resource.relatedClinicalCaseIds.length > 0) {
     try {
-      const allCases = await clinicalCaseStore.getAllCases();
+      const allCases = await clinicalCaseStore.listCases();
       const cSet = new Set(resource.relatedClinicalCaseIds);
       relatedClinicalCases = (allCases || [])
         .filter((c) => cSet.has(c.id) && c.status !== 'scheduled')

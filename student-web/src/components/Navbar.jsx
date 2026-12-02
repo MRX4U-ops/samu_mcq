@@ -15,6 +15,7 @@ const NAV_LINKS = [
   { label: 'Medical Learning Library', to: '/telegram-media' },
   { label: '1v1 Battle', badge: 'LIVE', to: '/battle' },
   { label: 'AI Tutor', badge: 'NEW', to: '/ask-ai' },
+  { label: 'Study Planner', badge: 'AI', to: '/learning-hub' },
   { label: 'Clinical Cases', to: '/clinical-case' },
   { label: 'Drug Database', to: '/drugs' },
   { label: 'Bookmarks', to: '/bookmarks' },
