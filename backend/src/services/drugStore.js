@@ -73,6 +73,18 @@ async function getAllDrugs(force = false) {
       updatedAt: d.updatedAt || '2025-11-01T00:00:00.000Z',
     }));
     await writeJson(DRUGS_FILE, stored);
+  } else {
+    // Merge any newly added seed drugs without overwriting existing admin edits
+    const existingIds = new Set(stored.map((d) => d.id));
+    const additions = DRUG_SEED.filter((d) => d && d.id && !existingIds.has(d.id)).map((d) => ({
+      ...d,
+      createdAt: d.createdAt || '2026-12-03T00:00:00.000Z',
+      updatedAt: d.updatedAt || '2026-12-03T00:00:00.000Z',
+    }));
+    if (additions.length > 0) {
+      stored = [...stored, ...additions];
+      await writeJson(DRUGS_FILE, stored);
+    }
   }
   cachedDrugs = stored;
   cacheAt = Date.now();
@@ -87,6 +99,13 @@ async function getAllClassifications(force = false) {
   if (!Array.isArray(stored) || stored.length === 0) {
     stored = DRUG_CLASSIFICATIONS;
     await writeJson(CLASSES_FILE, stored);
+  } else {
+    const existingIds = new Set(stored.map((c) => c.id));
+    const additions = DRUG_CLASSIFICATIONS.filter((c) => c && c.id && !existingIds.has(c.id));
+    if (additions.length > 0) {
+      stored = [...stored, ...additions];
+      await writeJson(CLASSES_FILE, stored);
+    }
   }
   cachedClasses = stored;
   return stored;
