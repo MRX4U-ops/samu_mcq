@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { label: 'AI Tutor', badge: 'NEW', to: '/ask-ai' },
   { label: 'Clinical Cases', to: '/clinical-case' },
   { label: 'Drug Database', to: '/drugs' },
+  { label: 'Bookmarks', to: '/bookmarks' },
   { label: 'Leaderboard', to: '/leaderboard' },
   { label: 'Plans', to: '/subscribe' },
   { label: 'Guidance', to: '/guidance' },

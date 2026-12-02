@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import BottomNav from '../components/BottomNav';
+import BookmarkButton from '../components/BookmarkButton';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import styles from './ClinicalCasePage.module.css';
@@ -193,8 +194,23 @@ export default function ClinicalCasePage() {
               <span className={styles.diffBadge}>{activeCase.difficulty}</span>
               <h1 className={styles.playerTitle}>{activeCase.title}</h1>
             </div>
-            <div className={styles.stageIndicator}>
-              Stage {currentStageIdx + 1} of {stages.length}
+            <div className={styles.stageIndicator} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span>Stage {currentStageIdx + 1} of {stages.length}</span>
+              <BookmarkButton
+                variant="pill"
+                size={14}
+                item={{
+                  content_type: 'clinical_case',
+                  content_id: String(activeCase.id),
+                  title: activeCase.title,
+                  description: activeCase.clinicalScenario || '',
+                  subject: activeCase.specialty || 'Clinical Medicine',
+                  topic: `${activeCase.difficulty || 'Clinical'} Case`,
+                  folder_name: 'Clinical Cases',
+                  target_route: '/clinical-case',
+                  metadata: { caseId: activeCase.id, specialty: activeCase.specialty },
+                }}
+              />
             </div>
           </div>
 
@@ -474,6 +490,23 @@ export default function ClinicalCasePage() {
                 {todayAttempt?.status === 'completed' && (
                   <span className={styles.doneBadge}><CheckCircle2 size={13} /> Completed ({todayAttempt.accuracy}%)</span>
                 )}
+                <div style={{ marginLeft: 'auto' }}>
+                  <BookmarkButton
+                    variant="pill"
+                    size={14}
+                    item={{
+                      content_type: 'clinical_case',
+                      content_id: String(todayCase.id),
+                      title: todayCase.title,
+                      description: todayCase.clinicalScenario || '',
+                      subject: todayCase.specialty || 'Clinical Medicine',
+                      topic: 'Case of the Day',
+                      folder_name: 'Clinical Cases',
+                      target_route: '/clinical-case',
+                      metadata: { caseId: todayCase.id, specialty: todayCase.specialty },
+                    }}
+                  />
+                </div>
               </div>
 
               <h2 className={styles.featuredTitle}>{todayCase.title}</h2>

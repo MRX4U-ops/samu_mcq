@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { BookmarkProvider } from './context/BookmarkContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function ScrollToTop() {
@@ -47,6 +48,7 @@ const RevisionEnginePage= lazyWithRetry(() => import('./pages/RevisionEnginePage
 const TelegramMediaPage = lazyWithRetry(() => import('./pages/TelegramMediaPage'));
 const CommunityHubPage  = lazyWithRetry(() => import('./pages/CommunityHubPage'));
 const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage'));
+const BookmarksPage     = lazyWithRetry(() => import('./pages/BookmarksPage'));
 const AdminPage         = lazyWithRetry(() => import('./pages/AdminPage'));
 
 // ── Prefetch all page chunks in the background after first render ─────────────
@@ -72,6 +74,7 @@ function usePrefetchAllPages() {
       import('./pages/ExamResultPage');
       import('./pages/RevisionEnginePage');
       import('./pages/CommunityHubPage');
+      import('./pages/BookmarksPage');
     };
     // Use requestIdleCallback so prefetch never blocks main thread
     if ('requestIdleCallback' in window) {
@@ -102,7 +105,8 @@ export default function App() {
   usePrefetchAllPages();
   return (
     <AuthProvider>
-      <HashRouter>
+      <BookmarkProvider>
+        <HashRouter>
         <ScrollToTop />
         <Suspense fallback={<PageLoader />}>
           <Routes>
@@ -130,13 +134,15 @@ export default function App() {
             <Route path="/telegram-media"   element={<ProtectedRoute><TelegramMediaPage /></ProtectedRoute>} />
             <Route path="/community"        element={<ProtectedRoute><CommunityHubPage /></ProtectedRoute>} />
             <Route path="/notifications"    element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+            <Route path="/bookmarks"        element={<ProtectedRoute><BookmarksPage /></ProtectedRoute>} />
             <Route path="/admin"            element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
-      </HashRouter>
+        </HashRouter>
+      </BookmarkProvider>
     </AuthProvider>
   );
 }

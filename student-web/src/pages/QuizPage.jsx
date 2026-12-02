@@ -6,6 +6,7 @@ import { MCQ_REPOSITORY } from '../data/index.js';
 import { findDrugMentionInText } from '../data/drugDatabase.js';
 import { recordAttempt } from '../lib/revisionEngine';
 import Navbar from '../components/Navbar';
+import BookmarkButton from '../components/BookmarkButton';
 import { ArrowLeft, ArrowRight, Clock, CheckCircle2, XCircle, Trophy, RotateCcw, Home, Sparkles, Copy, Check, Zap } from 'lucide-react';
 import styles from './QuizPage.module.css';
 
@@ -676,6 +677,21 @@ export default function QuizPage() {
                         })}
                       </div>
                       <div className={styles.reviewItemFooter}>
+                        <BookmarkButton
+                          variant="pill"
+                          size={14}
+                          item={{
+                            content_type: taskType === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
+                            content_id: String(q._id || q.id || `${topicId}_${qi}`),
+                            title: q.question,
+                            description: q.options?.[correct] ? `Correct Answer: ${q.options[correct]}` : '',
+                            subject: subjectTitle || '',
+                            topic: topicTitle || '',
+                            folder_name: 'Important MCQs',
+                            target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(taskType || 'test')}`,
+                            metadata: { topicId, taskType, questionId: q._id || q.id, subjectTitle, topicTitle },
+                          }}
+                        />
                         <button
                           type="button"
                           className={styles.askAiMiniBtn}
@@ -750,8 +766,23 @@ export default function QuizPage() {
         </div>
 
         {/* Question */}
-        <div className={styles.questionCard}>
-          <p className={styles.questionText}>{q?.question}</p>
+        <div className={styles.questionCard} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <p className={styles.questionText} style={{ flex: 1 }}>{q?.question}</p>
+          {q && (
+            <BookmarkButton
+              item={{
+                content_type: taskType === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
+                content_id: String(q._id || q.id || `${topicId}_${currentIdx}`),
+                title: q.question,
+                description: q.options?.[q.correctIndex] ? `Answer: ${q.options[q.correctIndex]}` : '',
+                subject: subjectTitle || '',
+                topic: topicTitle || '',
+                folder_name: 'Important MCQs',
+                target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(taskType || 'test')}`,
+                metadata: { topicId, taskType, questionId: q._id || q.id, subjectTitle, topicTitle },
+              }}
+            />
+          )}
         </div>
 
         <div className={styles.optionsList}>

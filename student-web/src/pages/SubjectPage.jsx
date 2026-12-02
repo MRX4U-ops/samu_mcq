@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import Navbar from '../components/Navbar';
+import BookmarkButton from '../components/BookmarkButton';
 import { ArrowLeft, BookOpen, FileText, Lock, Star, Eye, History, X, CheckCircle2, XCircle, Clock, Trophy, RotateCcw } from 'lucide-react';
 import styles from './CoursePage.module.css';
 import { MCQ_REPOSITORY, ALL_SUBJECTS } from '../data';
@@ -457,9 +458,21 @@ export default function SubjectPage() {
                   }}>
                     {!isSubscribed ? <Lock size={18} color="#EF4444" /> : isMaster ? <Star size={18} fill="#F97316" /> : (idx + 1)}
                   </div>
-                  <div className={styles.subjectInfo}>
+                  <div className={styles.subjectInfo} style={{ flex: 1 }}>
                     <h3 className={styles.subjectTitle} style={isMaster ? { color: '#C2410C', fontWeight: '900' } : {}}>{t.title}</h3>
                   </div>
+                  <BookmarkButton
+                    item={{
+                      content_type: isMaster ? 'master_topic' : 'topic',
+                      content_id: String(t.id || localTopicId),
+                      title: t.title,
+                      description: `${subjectTitle} — ${isMaster ? '50 MCQs Master Practice' : `${testCount} Questions, ${sitCount} Case Tasks`}`,
+                      subject: subjectTitle,
+                      topic: t.title,
+                      target_route: `/subject/${encodeURIComponent(subjectId)}`,
+                      metadata: { subjectId, subjectTitle, topicId: t.id || localTopicId },
+                    }}
+                  />
                 </div>
                 
                 <div className={styles.topicActions}>

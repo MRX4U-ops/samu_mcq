@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import BottomNav from '../components/BottomNav';
+import BookmarkButton from '../components/BookmarkButton';
+import { useBookmarks } from '../context/BookmarkContext';
 import {
   Search, Pill, ShieldAlert, HeartPulse, Activity, Brain, Bookmark,
   ChevronLeft, Bot, Layers, GitCompare, Sparkles, BookOpen, Clock,
@@ -54,10 +56,11 @@ export default function DrugReferencePage() {
   const [compareIds, setCompareIds] = useState(['metformin', 'glimepiride']);
   const [compareDrugs, setCompareDrugs] = useState([]);
 
-  const [savedDrugs, setSavedDrugs] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('samu_saved_drugs')) || []; }
-    catch { return []; }
-  });
+  const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks();
+  const savedDrugs = useMemo(
+    () => bookmarks.filter((b) => b.content_type === 'drug').map((b) => b.content_id),
+    [bookmarks]
+  );
   const [recentDrugs, setRecentDrugs] = useState(() => {
     try { return JSON.parse(localStorage.getItem('samu_recent_drugs')) || []; }
     catch { return []; }
@@ -185,11 +188,22 @@ export default function DrugReferencePage() {
     } catch {}
   };
 
-  const toggleSave = (id) => {
-    setSavedDrugs((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      try { localStorage.setItem('samu_saved_drugs', JSON.stringify(next)); } catch {}
-      return next;
+  const toggleSave = (drugOrId) => {
+    const id = typeof drugOrId === 'string' ? drugOrId : drugOrId?.id;
+    if (!id) return;
+    const drugObj = typeof drugOrId === 'object'
+      ? drugOrId
+      : (drugsList.find((d) => d.id === id) || DRUG_DATABASE.find((d) => d.id === id) || selectedDrug);
+    toggleBookmark({
+      content_type: 'drug',
+      content_id: String(id),
+      title: drugObj?.genericName || drugObj?.name || id,
+      description: drugObj?.mechanismOfAction || drugObj?.moa || '',
+      subject: 'Pharmacology',
+      topic: drugObj?.pharmacologicalClass || drugObj?.category || 'Drug Reference',
+      folder_name: 'Pharmacology',
+      target_route: `/drugs?q=${encodeURIComponent(drugObj?.genericName || drugObj?.name || id)}`,
+      metadata: { drugId: id },
     });
   };
 
@@ -201,7 +215,7 @@ export default function DrugReferencePage() {
     });
   };
 
-  const isSaved = (id) => savedDrugs.includes(id);
+  const isSaved = (id) => isBookmarked('drug', String(id));
   const isCompared = (id) => compareIds.includes(id);
 
   const savedDrugObjects = useMemo(
@@ -504,9 +518,26 @@ export default function DrugReferencePage() {
           <div className={styles.classSection}>
             {selectedClassification ? (
               <div className={styles.classDetailCard}>
-                <button className={styles.backBtnInline} onClick={() => setSelectedClassification(null)}>
-                  <ChevronLeft size={16} /> All Classifications
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <button className={styles.backBtnInline} onClick={() => setSelectedClassification(null)}>
+                    <ChevronLeft size={16} /> All Classifications
+                  </button>
+                  <BookmarkButton
+                    variant="pill"
+                    size={14}
+                    item={{
+                      content_type: 'drug_classification',
+                      content_id: String(selectedClassification.id || selectedClassification.name),
+                      title: selectedClassification.name,
+                      description: selectedClassification.definition || selectedClassification.mechanism || '',
+                      subject: 'Pharmacology',
+                      topic: `${selectedClassification.category || 'Classification'} • ${selectedClassification.system || ''}`,
+                      folder_name: 'Pharmacology',
+                      target_route: '/drugs',
+                      metadata: { classificationId: selectedClassification.id, classificationName: selectedClassification.name },
+                    }}
+                  />
+                </div>
                 <h2 className={styles.classDetailTitle}>{selectedClassification.name}</h2>
                 <p className={styles.classDetailCat}>{selectedClassification.category} • {selectedClassification.system}</p>
 

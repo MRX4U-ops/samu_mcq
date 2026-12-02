@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { Send, Image as ImageIcon, X, ChevronLeft, BrainCircuit, RotateCcw, Copy, Check } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import BookmarkButton from '../components/BookmarkButton';
 import { useAuth } from '../context/AuthContext';
 import { formatAIResponse } from '../utils/formatAIResponse';
 import { requestAI } from '../utils/aiClient';
@@ -239,9 +240,25 @@ export default function AskAIPage() {
               {msg.role === 'assistant' && idx > 0 && !msg.requiresUpgrade && (
                 <div className={styles.msgFooter}>
                   <span className={styles.sourceTag}>{msg.sourcePath || language}</span>
-                  <button type="button" className={styles.copyBtn} onClick={() => handleCopy(idx, msg.content)}>
-                    {copiedIdx === idx ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
-                  </button>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <BookmarkButton
+                      variant="pill"
+                      size={13}
+                      item={{
+                        content_type: 'ai_response',
+                        content_id: `ai_${idx}_${String(msg.content || '').slice(0, 60)}`,
+                        title: (messages[idx - 1]?.content || 'AI Tutor Explanation').slice(0, 140),
+                        description: (msg.content || '').replace(/[#*`]/g, '').slice(0, 320),
+                        subject: 'SAMU AI Tutor',
+                        topic: msg.sourcePath || language,
+                        target_route: '/ask-ai',
+                        metadata: { language, sourcePath: msg.sourcePath },
+                      }}
+                    />
+                    <button type="button" className={styles.copyBtn} onClick={() => handleCopy(idx, msg.content)}>
+                      {copiedIdx === idx ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

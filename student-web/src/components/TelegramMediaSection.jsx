@@ -5,6 +5,7 @@ import {
   Film, BookOpen, Clock, HardDrive, ExternalLink, AlertCircle
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import BookmarkButton from './BookmarkButton';
 import styles from './TelegramMediaSection.module.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
@@ -520,6 +521,18 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   </div>
 
                   <div className={styles.cardActions}>
+                    <BookmarkButton
+                      item={{
+                        content_type: item.type === 'video' ? 'video' : 'study_note',
+                        content_id: String(item.id || item.messageId || item.title),
+                        title: item.title || 'Study Resource',
+                        description: item.caption || item.fullText || '',
+                        subject: item.topicTitle || groupTitle || 'Videos & Notes',
+                        topic: item.ext || (item.type === 'video' ? 'Lecture Video' : 'Study Note'),
+                        target_route: '/telegram-media',
+                        metadata: { mediaId: item.id, type: item.type },
+                      }}
+                    />
                     <button
                       type="button"
                       className={styles.watchBtn}

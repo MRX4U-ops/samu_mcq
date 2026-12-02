@@ -23,6 +23,7 @@ const clinicalCaseStore = require('./services/clinicalCaseStore');
 const communityRoutes = require('./routes/communityRoutes');
 const leaderboardRoutes = require('./routes/leaderboardRoutes');
 const drugRoutes = require('./routes/drugRoutes');
+const bookmarkRoutes = require('./routes/bookmarkRoutes');
 
 const {
   corsOptions,
@@ -74,6 +75,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/battle', battleRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/bookmarks', bookmarkRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/admin', adminLimiter, adminRoutes);
 app.use('/api/telegram', telegramRoutes);

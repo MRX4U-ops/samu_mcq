@@ -197,7 +197,7 @@ const NEW_HUB_ITEMS = [
     label: 'Bookmarks',
     sub: 'Saved Vault',
     tag: 'SAVED',
-    to: '/profile',
+    to: '/bookmarks',
     icon: Star,
     iconBg: 'linear-gradient(135deg, #B45309 0%, #D97706 50%, #FBBF24 100%)',
     glowColor: 'rgba(217, 119, 6, 0.45)',
