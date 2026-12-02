@@ -43,7 +43,6 @@ export default function MedicalLibraryPage() {
   const navigate = useNavigate();
   const initialChannel = searchParams.get('channel') === 'notes' ? 'notes' : 'default';
 
-  const [mode, setMode] = useState(searchParams.get('channel') ? 'telegram' : 'library');
   const [categories, setCategories] = useState([]);
   const [resources, setResources] = useState([]);
   const [continueLearning, setContinueLearning] = useState([]);
@@ -138,23 +137,6 @@ export default function MedicalLibraryPage() {
             <Link to="/home" className={styles.backBtn}>
               <ChevronLeft size={15} /> Back to Dashboard
             </Link>
-
-            <div className={styles.modeSwitch}>
-              <button
-                type="button"
-                className={`${styles.modeBtn} ${mode === 'library' ? styles.modeBtnActive : ''}`}
-                onClick={() => setMode('library')}
-              >
-                Curated Library
-              </button>
-              <button
-                type="button"
-                className={`${styles.modeBtn} ${mode === 'telegram' ? styles.modeBtnActive : ''}`}
-                onClick={() => setMode('telegram')}
-              >
-                Telegram Live Channels
-              </button>
-            </div>
           </div>
 
           <div className={styles.heroTitleRow}>
@@ -167,7 +149,7 @@ export default function MedicalLibraryPage() {
             </div>
           </div>
 
-          {mode === 'library' && (
+          {resources.length > 0 && (
             <div className={styles.searchBarWrap}>
               <Search size={18} className={styles.searchIcon} />
               <input
@@ -181,77 +163,75 @@ export default function MedicalLibraryPage() {
           )}
         </section>
 
-        {mode === 'telegram' ? (
-          <TelegramMediaSection key={initialChannel} channel={initialChannel} initialLimit={300} />
-        ) : (
-          <>
-            {/* Continue Learning */}
-            {continueLearning.length > 0 && (
-              <section className={styles.sectionBlock}>
-                <div className={styles.sectionHeader}>
-                  <h2 className={styles.sectionTitle}>
-                    <PlayCircle size={18} color="#2563EB" /> Continue Learning
-                  </h2>
-                </div>
-                <div className={styles.hScroll}>
-                  {continueLearning.map((p) => {
-                    const pct = p.totalDuration > 0
-                      ? Math.min(100, Math.round((p.lastPosition / p.totalDuration) * 100))
-                      : 15;
-                    return (
-                      <div
-                        key={p.resourceId}
-                        className={styles.continueCard}
-                        onClick={() => openResource(p, p.lastPosition)}
-                      >
-                        <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1D4ED8' }}>
-                          {p.provider || 'Lecture'} {p.subjectName ? `· ${p.subjectName}` : ''}
-                        </div>
-                        <div style={{ fontSize: 14, fontWeight: 800, color: '#0F172A', marginTop: 3 }}>
-                          {p.title || 'Resume Lecture'}
-                        </div>
-                        <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
-                          Resume at {Math.floor((p.lastPosition || 0) / 60)}m {Math.floor((p.lastPosition || 0) % 60)}s
-                        </div>
-                        <div className={styles.progressTrack}>
-                          <div className={styles.progressFill} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-            {/* Recently Watched */}
-            {recentlyWatched.length > 0 && (
-              <section className={styles.sectionBlock}>
-                <div className={styles.sectionHeader}>
-                  <h2 className={styles.sectionTitle}>
-                    <Clock size={17} color="#0D9488" /> Recently Watched &amp; Opened
-                  </h2>
-                </div>
-                <div className={styles.hScroll}>
-                  {recentlyWatched.slice(0, 6).map((p) => (
-                    <div
-                      key={`rw-${p.resourceId}`}
-                      className={styles.continueCard}
-                      style={{ borderColor: '#E2E8F0' }}
-                      onClick={() => openResource(p, p.lastPosition)}
-                    >
-                      <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>
-                        {String(p.resourceType || 'video').toUpperCase()} · {new Date(p.lastAccessedAt).toLocaleDateString()}
-                      </div>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', marginTop: 3 }}>
-                        {p.title}
-                      </div>
+        {/* Continue Learning */}
+        {continueLearning.length > 0 && (
+          <section className={styles.sectionBlock}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>
+                <PlayCircle size={18} color="#2563EB" /> Continue Learning
+              </h2>
+            </div>
+            <div className={styles.hScroll}>
+              {continueLearning.map((p) => {
+                const pct = p.totalDuration > 0
+                  ? Math.min(100, Math.round((p.lastPosition / p.totalDuration) * 100))
+                  : 15;
+                return (
+                  <div
+                    key={p.resourceId}
+                    className={styles.continueCard}
+                    onClick={() => openResource(p, p.lastPosition)}
+                  >
+                    <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1D4ED8' }}>
+                      {p.provider || 'Lecture'} {p.subjectName ? `· ${p.subjectName}` : ''}
                     </div>
-                  ))}
-                </div>
-              </section>
-            )}
+                    <div style={{ fontSize: 14, fontWeight: 800, color: '#0F172A', marginTop: 3 }}>
+                      {p.title || 'Resume Lecture'}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+                      Resume at {Math.floor((p.lastPosition || 0) / 60)}m {Math.floor((p.lastPosition || 0) % 60)}s
+                    </div>
+                    <div className={styles.progressTrack}>
+                      <div className={styles.progressFill} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-            {/* Dynamic Admin-Managed Categories */}
+        {/* Recently Watched */}
+        {recentlyWatched.length > 0 && (
+          <section className={styles.sectionBlock}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>
+                <Clock size={17} color="#0D9488" /> Recently Watched &amp; Opened
+              </h2>
+            </div>
+            <div className={styles.hScroll}>
+              {recentlyWatched.slice(0, 6).map((p) => (
+                <div
+                  key={`rw-${p.resourceId}`}
+                  className={styles.continueCard}
+                  style={{ borderColor: '#E2E8F0' }}
+                  onClick={() => openResource(p, p.lastPosition)}
+                >
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>
+                    {String(p.resourceType || 'video').toUpperCase()} · {new Date(p.lastAccessedAt).toLocaleDateString()}
+                  </div>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', marginTop: 3 }}>
+                    {p.title}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Curated Library Section (shown when curated resources exist) */}
+        {!loading && resources.length > 0 && (
+          <section className={styles.sectionBlock}>
             <div className={styles.filterRow}>
               <button
                 type="button"
@@ -272,7 +252,6 @@ export default function MedicalLibraryPage() {
               ))}
             </div>
 
-            {/* Resource Type Filters */}
             <div className={styles.filterRow}>
               {TYPE_FILTERS.map((tf) => (
                 <button
@@ -286,7 +265,6 @@ export default function MedicalLibraryPage() {
               ))}
             </div>
 
-            {/* Year Filters + Searchable Subject */}
             <div className={styles.controlsRow}>
               <div className={styles.filterRow} style={{ marginBottom: 0, flex: 1 }}>
                 {YEAR_FILTERS.map((y) => (
@@ -309,107 +287,83 @@ export default function MedicalLibraryPage() {
               />
             </div>
 
-            {/* Recently Added Strip when unfiltered */}
             {recentlyAdded.length > 0 && !search && selectedCat === 'all' && selectedType === 'all' && (
-              <section className={styles.sectionBlock}>
-                <div className={styles.sectionHeader}>
-                  <h2 className={styles.sectionTitle}>
-                    <Sparkles size={17} color="#D97706" /> Recently Added Resources
-                  </h2>
-                </div>
-              </section>
+              <div className={styles.sectionHeader}>
+                <h2 className={styles.sectionTitle}>
+                  <Sparkles size={17} color="#D97706" /> Curated Lectures &amp; Books
+                </h2>
+              </div>
             )}
 
-            {/* Resource Cards Grid */}
-            {loading ? (
-              <div className={styles.emptyBox}>Loading Medical Learning Library...</div>
-            ) : filteredResources.length === 0 ? (
-              <div className={styles.emptyBox}>
-                <Layers size={34} color="#94A3B8" style={{ marginBottom: 8 }} />
-                <div style={{ fontWeight: 700, fontSize: 16, color: '#0F172A', marginBottom: 4 }}>
-                  {resources.length === 0 ? 'No Curated Library Resources Yet' : 'No Matching Resources Found'}
-                </div>
-                <p style={{ margin: '0 auto 14px', maxWidth: 440, fontSize: 13.5 }}>
-                  {resources.length === 0
-                    ? 'Admins can add Marrow, PrepLadder, Dr. Najeeb, Osmosis lectures, PDFs, and books in Admin Panel → Medical Library, or switch to Telegram Live Channels above.'
-                    : 'Try clearing your search or switching category/year filters.'}
-                </p>
-                <button
-                  type="button"
-                  className={styles.pill}
-                  onClick={() => setMode('telegram')}
-                >
-                  Open Telegram Live Channels
-                </button>
-              </div>
-            ) : (
-              <div className={styles.grid}>
-                {filteredResources.map((r) => {
-                  const isVideo = r.resourceType === 'video';
-                  return (
-                    <article key={r.id} className={styles.card}>
-                      <div className={styles.thumbWrap}>
-                        {r.thumbnail ? (
-                          <img src={r.thumbnail} alt={r.title} className={styles.thumbImg} loading="lazy" />
-                        ) : isVideo ? (
-                          <PlayCircle size={42} color="#1D4ED8" />
-                        ) : (
-                          <BookOpen size={42} color="#0D9488" />
-                        )}
-                        <span className={styles.typeTag}>
-                          {r.provider || String(r.resourceType).toUpperCase()}
+            <div className={styles.grid}>
+              {filteredResources.map((r) => {
+                const isVideo = r.resourceType === 'video';
+                return (
+                  <article key={r.id} className={styles.card}>
+                    <div className={styles.thumbWrap}>
+                      {r.thumbnail ? (
+                        <img src={r.thumbnail} alt={r.title} className={styles.thumbImg} loading="lazy" />
+                      ) : isVideo ? (
+                        <PlayCircle size={42} color="#1D4ED8" />
+                      ) : (
+                        <BookOpen size={42} color="#0D9488" />
+                      )}
+                      <span className={styles.typeTag}>
+                        {r.provider || String(r.resourceType).toUpperCase()}
+                      </span>
+                      {(r.duration || r.fileSize) && (
+                        <span className={styles.metaTag}>{r.duration || r.fileSize}</span>
+                      )}
+                    </div>
+
+                    <div className={styles.cardBody}>
+                      <h3 className={styles.cardTitle}>
+                        {r.isPremium && <Lock size={13} color="#D97706" style={{ marginRight: 5 }} />}
+                        {r.title}
+                      </h3>
+                      <div className={styles.cardSub}>
+                        {[r.faculty, r.subjectName, r.topicNames?.[0]].filter(Boolean).join(' · ') || 'Medical Resource'}
+                      </div>
+
+                      <div className={styles.tagRow}>
+                        <span className={styles.softTag}>{String(r.resourceType).toUpperCase()}</span>
+                        {r.year && r.year !== 'All Years' && <span className={styles.softTag}>{r.year}</span>}
+                        <span className={styles.softTag}>
+                          {new Date(r.createdAt).toLocaleDateString()}
                         </span>
-                        {(r.duration || r.fileSize) && (
-                          <span className={styles.metaTag}>{r.duration || r.fileSize}</span>
-                        )}
                       </div>
 
-                      <div className={styles.cardBody}>
-                        <h3 className={styles.cardTitle}>
-                          {r.isPremium && <Lock size={13} color="#D97706" style={{ marginRight: 5 }} />}
-                          {r.title}
-                        </h3>
-                        <div className={styles.cardSub}>
-                          {[r.faculty, r.subjectName, r.topicNames?.[0]].filter(Boolean).join(' · ') || 'Medical Resource'}
-                        </div>
-
-                        <div className={styles.tagRow}>
-                          <span className={styles.softTag}>{String(r.resourceType).toUpperCase()}</span>
-                          {r.year && r.year !== 'All Years' && <span className={styles.softTag}>{r.year}</span>}
-                          <span className={styles.softTag}>
-                            {new Date(r.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-
-                        <div className={styles.cardFooter}>
-                          <button
-                            type="button"
-                            className={styles.openBtn}
-                            onClick={() => openResource(r)}
-                          >
-                            {isVideo ? <><PlayCircle size={15} /> Watch Now</> : <><FileText size={15} /> Read Now</>}
-                          </button>
-                          <BookmarkButton
-                            item={{
-                              content_type: isVideo ? 'video' : 'study_note',
-                              content_id: String(r.id),
-                              title: r.title,
-                              description: r.description || '',
-                              subject: r.subjectName || r.provider || 'Medical Learning Library',
-                              topic: r.topicNames?.[0] || r.provider || '',
-                              target_route: `/library/watch/${encodeURIComponent(r.id)}`,
-                              metadata: { resourceId: r.id },
-                            }}
-                          />
-                        </div>
+                      <div className={styles.cardFooter}>
+                        <button
+                          type="button"
+                          className={styles.openBtn}
+                          onClick={() => openResource(r)}
+                        >
+                          {isVideo ? <><PlayCircle size={15} /> Watch Now</> : <><FileText size={15} /> Read Now</>}
+                        </button>
+                        <BookmarkButton
+                          item={{
+                            content_type: isVideo ? 'video' : 'study_note',
+                            content_id: String(r.id),
+                            title: r.title,
+                            description: r.description || '',
+                            subject: r.subjectName || r.provider || 'Medical Learning Library',
+                            topic: r.topicNames?.[0] || r.provider || '',
+                            target_route: `/library/watch/${encodeURIComponent(r.id)}`,
+                            metadata: { resourceId: r.id },
+                          }}
+                        />
                       </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-          </>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
         )}
+
+        {/* All Lecture Videos, PDFs & Notes — shown immediately without needing any click */}
+        <TelegramMediaSection key={initialChannel} channel={initialChannel} initialLimit={300} />
       </main>
       <Footer />
       <BottomNav />

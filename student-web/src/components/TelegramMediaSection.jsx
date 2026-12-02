@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Play, FileText, Download, Search, RefreshCw, X,
   Film, BookOpen, Clock, HardDrive, ExternalLink, AlertCircle
@@ -98,6 +98,7 @@ function formatDate(iso) {
 }
 
 export default function TelegramMediaSection({ compact = false, initialLimit = 300, channel = 'default' }) {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [topics, setTopics] = useState([]);
   const [selectedYear, setSelectedYear] = useState('all');
@@ -440,13 +441,33 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       {!loading && filteredItems.length > 0 && (
         <>
           <div className={styles.grid}>
-            {filteredItems.map((item) => (
+            {filteredItems.map((item) => {
+              const openProPlayer = () => {
+                navigate(`/library/watch/tg-${encodeURIComponent(item.id)}`, {
+                  state: {
+                    resource: {
+                      id: `tg-${item.id}`,
+                      title: item.title || 'Lecture Video',
+                      description: item.caption || '',
+                      resourceType: 'video',
+                      provider: groupTitle || 'Medical Learning Library',
+                      subjectName: item.topicTitle || '',
+                      sourceUrl: `telegram://${channel}/${item.id}`,
+                    },
+                  },
+                });
+              };
+              return (
               <div
                 key={item.id}
                 className={styles.card}
                 onClick={() => {
-                  setPlaybackRate(1);
-                  setActiveMedia(item);
+                  if (item.type === 'video') {
+                    openProPlayer();
+                  } else {
+                    setPlaybackRate(1);
+                    setActiveMedia(item);
+                  }
                 }}
               >
                 <div className={styles.thumbWrap}>
@@ -533,58 +554,45 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                         metadata: { mediaId: item.id, type: item.type },
                       }}
                     />
-                    <button
-                      type="button"
-                      className={styles.watchBtn}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setPlaybackRate(1);
-                        setActiveMedia(item);
-                      }}
-                    >
-                      {item.type === 'video' ? (
-                        <>
-                          <Play size={14} /> <span>Play Here</span>
-                        </>
-                      ) : item.type === 'note' ? (
-                        <>
-                          <BookOpen size={14} /> <span>Read Note</span>
-                        </>
-                      ) : item.type === 'image' ? (
-                        <>
-                          <BookOpen size={14} /> <span>View Image</span>
-                        </>
-                      ) : item.type === 'pdf' ? (
-                        <>
-                          <BookOpen size={14} /> <span>Open PDF</span>
-                        </>
-                      ) : (
-                        <>
-                          <BookOpen size={14} /> <span>Open {item.ext || 'File'}</span>
-                        </>
-                      )}
-                    </button>
-                    {item.type === 'video' && (
-                      <Link
-                        to={`/library/watch/tg-${encodeURIComponent(item.id)}`}
-                        state={{
-                          resource: {
-                            id: `tg-${item.id}`,
-                            title: item.title || 'Telegram Lecture',
-                            description: item.caption || '',
-                            resourceType: 'video',
-                            provider: groupTitle || 'Telegram Library',
-                            subjectName: item.topicTitle || '',
-                            sourceUrl: `telegram://${channel}/${item.id}`,
-                          },
-                        }}
-                        onClick={(e) => e.stopPropagation()}
+                    {item.type === 'video' ? (
+                      <button
+                        type="button"
                         className={styles.watchBtn}
-                        style={{ background: '#0F172A', textDecoration: 'none' }}
-                        title="Open in Advanced Medical Video Player"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openProPlayer();
+                        }}
                       >
-                        <ExternalLink size={13} /> <span>Pro Player</span>
-                      </Link>
+                        <Play size={14} /> <span>Watch Now</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.watchBtn}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPlaybackRate(1);
+                          setActiveMedia(item);
+                        }}
+                      >
+                        {item.type === 'note' ? (
+                          <>
+                            <BookOpen size={14} /> <span>Read Note</span>
+                          </>
+                        ) : item.type === 'image' ? (
+                          <>
+                            <BookOpen size={14} /> <span>View Image</span>
+                          </>
+                        ) : item.type === 'pdf' ? (
+                          <>
+                            <BookOpen size={14} /> <span>Open PDF</span>
+                          </>
+                        ) : (
+                          <>
+                            <BookOpen size={14} /> <span>Open {item.ext || 'File'}</span>
+                          </>
+                        )}
+                      </button>
                     )}
                     {item.type !== 'video' && item.type !== 'note' && (
                       <a
@@ -600,7 +608,8 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {hasMore && nextOffsetId && (
