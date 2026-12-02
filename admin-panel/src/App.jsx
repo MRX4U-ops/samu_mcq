@@ -18,6 +18,7 @@ import ClinicalCases from './pages/ClinicalCases';
 import CommunityManagement from './pages/CommunityManagement';
 import LeaderboardManagement from './pages/LeaderboardManagement';
 import DrugsManagement from './pages/DrugsManagement';
+import LibraryManagement from './pages/LibraryManagement';
 import AppSettings from './pages/AppSettings';
 import LoginPage from './pages/LoginPage';
 import ResetPassword from './pages/ResetPassword';
@@ -56,6 +57,7 @@ const App = () => {
         <Route path="community" element={<CommunityManagement />} />
         <Route path="leaderboard" element={<LeaderboardManagement />} />
         <Route path="drugs" element={<DrugsManagement />} />
+        <Route path="library" element={<LibraryManagement />} />
         <Route path="sub-admins" element={<SubAdmins />} />
         <Route path="settings" element={<AppSettings />} />
       </Route>

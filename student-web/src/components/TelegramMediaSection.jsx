@@ -564,6 +564,28 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                         </>
                       )}
                     </button>
+                    {item.type === 'video' && (
+                      <Link
+                        to={`/library/watch/tg-${encodeURIComponent(item.id)}`}
+                        state={{
+                          resource: {
+                            id: `tg-${item.id}`,
+                            title: item.title || 'Telegram Lecture',
+                            description: item.caption || '',
+                            resourceType: 'video',
+                            provider: groupTitle || 'Telegram Library',
+                            subjectName: item.topicTitle || '',
+                            sourceUrl: `telegram://${channel}/${item.id}`,
+                          },
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                        className={styles.watchBtn}
+                        style={{ background: '#0F172A', textDecoration: 'none' }}
+                        title="Open in Advanced Medical Video Player"
+                      >
+                        <ExternalLink size={13} /> <span>Pro Player</span>
+                      </Link>
+                    )}
                     {item.type !== 'video' && item.type !== 'note' && (
                       <a
                         href={streamUrl(item.id, true)}

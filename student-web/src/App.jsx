@@ -45,7 +45,8 @@ const SubscribePage     = lazyWithRetry(() => import('./pages/SubscribePage'));
 const DrugReferencePage = lazyWithRetry(() => import('./pages/DrugReferencePage'));
 const ClinicalCasePage  = lazyWithRetry(() => import('./pages/ClinicalCasePage'));
 const RevisionEnginePage= lazyWithRetry(() => import('./pages/RevisionEnginePage'));
-const TelegramMediaPage = lazyWithRetry(() => import('./pages/TelegramMediaPage'));
+const MedicalLibraryPage = lazyWithRetry(() => import('./pages/MedicalLibraryPage'));
+const LibraryPlayerPage  = lazyWithRetry(() => import('./pages/LibraryPlayerPage'));
 const CommunityHubPage  = lazyWithRetry(() => import('./pages/CommunityHubPage'));
 const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage'));
 const BookmarksPage     = lazyWithRetry(() => import('./pages/BookmarksPage'));
@@ -131,7 +132,9 @@ export default function App() {
             <Route path="/drugs"            element={<ProtectedRoute><DrugReferencePage /></ProtectedRoute>} />
             <Route path="/clinical-case"    element={<ProtectedRoute><ClinicalCasePage /></ProtectedRoute>} />
             <Route path="/revision"         element={<ProtectedRoute><RevisionEnginePage /></ProtectedRoute>} />
-            <Route path="/telegram-media"   element={<ProtectedRoute><TelegramMediaPage /></ProtectedRoute>} />
+            <Route path="/telegram-media"   element={<ProtectedRoute><MedicalLibraryPage /></ProtectedRoute>} />
+            <Route path="/library"          element={<ProtectedRoute><MedicalLibraryPage /></ProtectedRoute>} />
+            <Route path="/library/watch/:resourceId" element={<ProtectedRoute><LibraryPlayerPage /></ProtectedRoute>} />
             <Route path="/community"        element={<ProtectedRoute><CommunityHubPage /></ProtectedRoute>} />
             <Route path="/notifications"    element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/bookmarks"        element={<ProtectedRoute><BookmarksPage /></ProtectedRoute>} />

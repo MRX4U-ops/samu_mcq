@@ -285,9 +285,9 @@ const NEW_HUB_ITEMS = [
   },
   {
     id: 'telegram-media',
-    label: 'Videos & Notes',
-    sub: 'Lectures & PDFs',
-    tag: 'STREAM',
+    label: 'Medical Learning Library',
+    sub: 'Your Complete Medical Learning Hub',
+    tag: 'LIBRARY',
     to: '/telegram-media',
     icon: PlayCircle,
     iconBg: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #0EA5E9 100%)',

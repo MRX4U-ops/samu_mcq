@@ -1,0 +1,155 @@
+.playerShell {
+  position: relative;
+  width: 100%;
+  background: #020617;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.35);
+  user-select: none;
+}
+
+.videoEl {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 75vh;
+  display: block;
+  background: #000000;
+  object-fit: contain;
+}
+
+.centerOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(2, 6, 23, 0.72);
+  color: #F8FAFC;
+  padding: 20px;
+  text-align: center;
+  z-index: 4;
+}
+
+.spinner {
+  width: 42px;
+  height: 42px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #38BDF8;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.retryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: none;
+  background: #0284C7;
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.controlsBar {
+  position: relative;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, #0F172A 100%);
+  padding: 10px 14px 12px;
+  color: #F8FAFC;
+  z-index: 5;
+}
+
+.seekRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.seekInput {
+  flex: 1;
+  accent-color: #38BDF8;
+  height: 5px;
+  cursor: pointer;
+}
+
+.timeText {
+  font-size: 12px;
+  font-weight: 600;
+  color: #CBD5E1;
+  font-variant-numeric: tabular-nums;
+  min-width: 88px;
+  text-align: right;
+}
+
+.btnRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.leftControls,
+.rightControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ctrlBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #F8FAFC;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.ctrlBtn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.ctrlSelect {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #1E293B;
+  color: #F8FAFC;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+}
+
+.volSlider {
+  width: 68px;
+  accent-color: #38BDF8;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .volSlider {
+    display: none;
+  }
+  .timeText {
+    min-width: 74px;
+    font-size: 11px;
+  }
+}

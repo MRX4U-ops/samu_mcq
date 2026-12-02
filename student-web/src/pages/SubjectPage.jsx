@@ -247,6 +247,27 @@ export default function SubjectPage() {
 
   const displayedTopics = liveTopics.length > 0 ? liveTopics : fallbackTopics;
 
+  const [subjectLibraryResources, setSubjectLibraryResources] = useState([]);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadSubjectLib() {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const tok = session?.access_token;
+        if (!tok) return;
+        const res = await fetch(`${API_BASE_URL}/api/library/resources?limit=100`, {
+          headers: { Authorization: `Bearer ${tok}` },
+        });
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          setSubjectLibraryResources(Array.isArray(data.items) ? data.items : []);
+        }
+      } catch {}
+    }
+    loadSubjectLib();
+    return () => { cancelled = true; };
+  }, [subjectId]);
+
   // Compatibility count helpers
   const getQuestionCount = (topicId) => {
     for (const sKey in MCQ_REPOSITORY) {
@@ -517,6 +538,37 @@ export default function SubjectPage() {
                     {renderAttemptPills(attemptsSit, 'situational', 'Case Tasks')}
                   </div>
                 )}
+
+                {(() => {
+                  const linked = subjectLibraryResources.filter(
+                    (r) => Array.isArray(r.topicIds) && (r.topicIds.includes(t.id) || r.topicIds.includes(localTopicId))
+                  );
+                  if (linked.length === 0) return null;
+                  return (
+                    <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 10, marginTop: 8 }}>
+                      <div style={{ fontSize: 11, fontWeight: 800, color: '#1D4ED8', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 6 }}>
+                        Linked Lectures &amp; Books ({linked.length})
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {linked.map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => navigate(`/library/watch/${encodeURIComponent(r.id)}`)}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 5,
+                              padding: '5px 10px', borderRadius: 999,
+                              border: '1px solid #BFDBFE', background: '#EFF6FF',
+                              color: '#1D4ED8', fontSize: 11.5, fontWeight: 700, cursor: 'pointer',
+                            }}
+                          >
+                            {r.resourceType === 'video' ? '▶' : '📖'} {r.title}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}

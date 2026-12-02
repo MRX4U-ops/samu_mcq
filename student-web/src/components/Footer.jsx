@@ -28,7 +28,7 @@ export default function Footer() {
           <div className={styles.linkCol}>
             <h4 className={styles.colTitle}>Study Hub</h4>
             <Link to="/home" className={styles.link}>Practice MCQs</Link>
-            <Link to="/telegram-media" className={styles.link}>Videos &amp; Notes</Link>
+            <Link to="/telegram-media" className={styles.link}>Medical Learning Library</Link>
             <Link to="/battle" className={styles.link}>1v1 Quiz Battle</Link>
             <Link to="/ask-ai" className={styles.link}>AI Medical Tutor</Link>
           </div>
