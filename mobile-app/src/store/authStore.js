@@ -96,8 +96,11 @@ const useAuthStore = create((set, get) => ({
         await AsyncStorage.setItem('samu_device_session_id', sid);
         await fetch('https://samu-mcqs.onrender.com/api/users/session/claim', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: data.user.id, sessionId: sid }),
+          headers: {
+            'Content-Type': 'application/json',
+            ...(data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {}),
+          },
+          body: JSON.stringify({ sessionId: sid }),
         });
         await supabase.auth.signOut({ scope: 'others' });
       } catch (e) {

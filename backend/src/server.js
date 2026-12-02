@@ -23,21 +23,42 @@ const clinicalCaseStore = require('./services/clinicalCaseStore');
 const communityRoutes = require('./routes/communityRoutes');
 const leaderboardRoutes = require('./routes/leaderboardRoutes');
 
+const {
+  corsOptions,
+  isOriginAllowed,
+  globalLimiter,
+  aiLimiter,
+  adminLimiter,
+} = require('./middleware/securityMiddleware');
+
 // Initialize Express app
 const app = express();
+app.set('trust proxy', 1);
 const server = http.createServer(app);
+server.requestTimeout = 30000;
+server.headersTimeout = 35000;
+
 const io = socketIo(server, {
-  cors: { origin: "*" }
+  cors: {
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin)) return callback(null, true);
+      return callback(new Error('CORS policy: Origin not allowed'));
+    },
+    credentials: true,
+  },
 });
 
 // Middleware
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  hsts: { maxAge: 31536000, includeSubDomains: true },
 }));
-app.use(cors());
-app.use(morgan('dev'));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(cors(corsOptions));
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
+app.use('/api', globalLimiter);
+app.use('/api/ai', express.json({ limit: '10mb' }), aiLimiter);
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ limit: '2mb', extended: true }));
 
 // Routes
 app.get('/', (req, res) => {
@@ -53,7 +74,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/battle', battleRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/support', supportRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/admin', adminLimiter, adminRoutes);
 app.use('/api/telegram', telegramRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/clinical-cases', clinicalCaseRoutes);
@@ -61,10 +82,16 @@ app.use('/api/community', communityRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api', academicRoutes);
 
-// Global Error Handler
+// Global Error Handler (no stack/internal detail leakage)
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Internal Server Error', message: err.message });
+  console.error('[Server Error]', err.message);
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request payload too large' });
+  }
+  if (err.message && err.message.startsWith('CORS policy:')) {
+    return res.status(403).json({ error: err.message });
+  }
+  res.status(err.status || 500).json({ error: 'Internal Server Error' });
 });
 
 // Socket.io initialization

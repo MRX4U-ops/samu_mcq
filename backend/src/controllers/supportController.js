@@ -4,13 +4,10 @@ const { supabaseAdmin } = require('../config/supabase');
 
 exports.createTicket = async (req, res) => {
   const { title, category, description, mcqId } = req.body;
-  const userId = req.user?.id || req.headers['user-id'];
-
-  console.log(`[Support] POST /ticket - User: ${userId}, Title: ${title}`);
+  const userId = req.user?.id;
 
   if (!userId) {
-    console.error('[Support] Missing User ID in headers');
-    return res.status(401).json({ message: "User ID required" });
+    return res.status(401).json({ message: "Authentication required" });
   }
   if (!title || !String(title).trim() || !description || !String(description).trim()) {
     return res.status(400).json({ message: "Title and description are required" });
@@ -50,11 +47,10 @@ exports.createTicket = async (req, res) => {
 };
 
 exports.getMyTickets = async (req, res) => {
-  const userId = req.user?.id || req.headers['user-id'];
+  const userId = req.user?.id;
   if (!userId) {
-    return res.status(401).json({ message: "User ID required" });
+    return res.status(401).json({ message: "Authentication required" });
   }
-  console.log(`[Support] GET /my-tickets - User: ${userId}`);
   try {
     const { data, error } = await supabaseAdmin
       .from('support_tickets')
@@ -62,18 +58,14 @@ exports.getMyTickets = async (req, res) => {
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
-    if (error) {
-      console.error('[Support] Get My Tickets Error:', error);
-      throw error;
-    }
+    if (error) throw error;
     res.json(data || []);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Failed to load tickets' });
   }
 };
 
 exports.getTicketById = async (req, res) => {
-  console.log(`[Support] GET /ticket/${req.params.id}`);
   try {
     const { data: ticket, error: ticketError } = await supabaseAdmin
       .from('support_tickets')
@@ -81,10 +73,15 @@ exports.getTicketById = async (req, res) => {
       .eq('id', req.params.id)
       .single();
 
-    if (ticketError) throw ticketError;
+    if (ticketError || !ticket) {
+      return res.status(404).json({ message: 'Ticket not found' });
+    }
+    if (ticket.user_id !== req.user.id && !req.user.isAdmin) {
+      return res.status(403).json({ message: 'Access denied to this ticket' });
+    }
     res.json(ticket);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Failed to load ticket' });
   }
 };
 
@@ -141,6 +138,19 @@ exports.adminUpdateStatus = async (req, res) => {
 exports.getMessages = async (req, res) => {
   const { ticketId } = req.params;
   try {
+    const { data: ticket } = await supabaseAdmin
+      .from('support_tickets')
+      .select('id, user_id')
+      .eq('id', ticketId)
+      .maybeSingle();
+
+    if (!ticket) {
+      return res.status(404).json({ message: 'Ticket not found' });
+    }
+    if (ticket.user_id !== req.user.id && !req.user.isAdmin) {
+      return res.status(403).json({ message: 'Access denied to ticket messages' });
+    }
+
     const { data, error } = await supabaseAdmin
       .from('ticket_messages')
       .select('*')
@@ -150,29 +160,44 @@ exports.getMessages = async (req, res) => {
     if (error) throw error;
     res.json(data);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Failed to load messages' });
   }
 };
 
 exports.postMessage = async (req, res) => {
   const { ticketId, message, isAdminReply } = req.body;
-  const senderId = req.user?.id || req.headers['user-id'];
+  const senderId = req.user?.id;
 
   if (!senderId) {
-    return res.status(401).json({ message: "User ID required" });
+    return res.status(401).json({ message: "Authentication required" });
   }
   if (!ticketId || !message || !String(message).trim()) {
     return res.status(400).json({ message: "Ticket ID and message are required" });
   }
 
   try {
+    const { data: ticket } = await supabaseAdmin
+      .from('support_tickets')
+      .select('id, user_id')
+      .eq('id', ticketId)
+      .maybeSingle();
+
+    if (!ticket) {
+      return res.status(404).json({ message: 'Ticket not found' });
+    }
+    if (ticket.user_id !== senderId && !req.user.isAdmin) {
+      return res.status(403).json({ message: 'Access denied to this ticket' });
+    }
+
+    const adminFlag = Boolean(isAdminReply) && Boolean(req.user.isAdmin);
+
     const { data, error } = await supabaseAdmin
       .from('ticket_messages')
       .insert({
         ticket_id: ticketId,
         sender_id: senderId,
-        message: String(message).trim(),
-        is_admin_reply: Boolean(isAdminReply)
+        message: String(message).trim().slice(0, 4000),
+        is_admin_reply: adminFlag
       })
       .select()
       .single();
@@ -182,13 +207,13 @@ exports.postMessage = async (req, res) => {
     await supabaseAdmin
       .from('support_tickets')
       .update({
-        ...(isAdminReply ? { status: 'IN_PROGRESS' } : {}),
+        ...(adminFlag ? { status: 'IN_PROGRESS' } : {}),
         updated_at: new Date()
       })
       .eq('id', ticketId);
 
     res.status(201).json(data);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Failed to post message' });
   }
 };

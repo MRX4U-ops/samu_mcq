@@ -632,7 +632,9 @@ router.post('/webhook', async (req, res) => {
     const rawBody = JSON.stringify(req.body || {});
     const expectedSig = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
 
-    if (!sig || !crypto.timingSafeEqual(Buffer.from(String(sig)), Buffer.from(expectedSig))) {
+    const sigBuf = Buffer.from(String(sig || ''));
+    const expBuf = Buffer.from(expectedSig);
+    if (!sig || sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
       await paymentStore.appendAuditLog({
         category: 'PAYMENT',
         targetId: 'WEBHOOK',
@@ -648,11 +650,23 @@ router.post('/webhook', async (req, res) => {
       return res.json({ received: true, processed: false, reason: 'Non-success event ignored' });
     }
 
-    const { data: pr } = await supabaseAdmin
-      .from('payment_requests')
-      .select('*')
-      .or(`payment_reference.eq.${paymentReference},transaction_id.eq.${transactionId}`)
-      .maybeSingle();
+    let pr = null;
+    if (paymentReference) {
+      const { data } = await supabaseAdmin
+        .from('payment_requests')
+        .select('*')
+        .eq('payment_reference', String(paymentReference).trim())
+        .maybeSingle();
+      pr = data;
+    }
+    if (!pr && transactionId) {
+      const { data } = await supabaseAdmin
+        .from('payment_requests')
+        .select('*')
+        .eq('transaction_id', String(transactionId).trim())
+        .maybeSingle();
+      pr = data;
+    }
 
     if (!pr) return res.status(404).json({ error: 'Matching order not found' });
 

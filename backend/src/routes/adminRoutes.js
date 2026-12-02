@@ -285,7 +285,7 @@ router.post('/users', async (req, res) => {
       return res.status(400).json({ error: 'User with this email already exists' });
     }
 
-    const tempPassword = Math.random().toString(36).slice(-8) + 'A1!';
+    const tempPassword = crypto.randomBytes(12).toString('base64url') + 'A1!';
     const { data: authData, error: authErr } = await supabaseAdmin.auth.admin.createUser({
       email,
       password: tempPassword,
@@ -1176,12 +1176,14 @@ router.get('/academic/courses', async (req, res) => {
 
 router.get('/academic/mcqs', async (req, res) => {
   try {
-    const { topicId, taskType = 'test_question', search, page = 1, limit = 100 } = req.query;
+    const { topicId, taskType = 'test_question', search } = req.query;
+    const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
     let query = supabaseAdmin
       .from('mcqs')
       .select('*', { count: 'exact' })
       .order('created_at', { ascending: true })
-      .range((page - 1) * limit, page * limit - 1);
+      .range((pageNum - 1) * limitNum, pageNum * limitNum - 1);
 
     if (topicId) query = query.eq('topic_id', topicId);
     if (taskType) query = query.eq('task_type', taskType);
@@ -1268,6 +1270,9 @@ router.post('/academic/mcqs/bulk', async (req, res) => {
     const { topicId, mcqs, taskType = 'test_question' } = req.body;
     if (!topicId || !Array.isArray(mcqs) || mcqs.length === 0) {
       return res.status(400).json({ error: 'Valid topicId and array of MCQs required' });
+    }
+    if (mcqs.length > 200) {
+      return res.status(400).json({ error: 'Maximum 200 MCQs allowed per bulk import request' });
     }
     const payload = mcqs.map((q) => ({
       topic_id: topicId,

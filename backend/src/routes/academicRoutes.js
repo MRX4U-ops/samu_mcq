@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { supabaseAdmin } = require('../config/supabase');
 const { protect, requireActiveSubscription } = require('../middleware/authMiddleware');
+const { mcqLimiter } = require('../middleware/securityMiddleware');
 
 // Get All Courses
 router.get('/courses', async (req, res) => {
@@ -179,7 +180,7 @@ const CURRICULUM_MAPPING = {
 };
 
 // Get MCQs by Topic (Protected + Active Subscription Required)
-router.get('/mcqs', protect, requireActiveSubscription, async (req, res) => {
+router.get('/mcqs', protect, mcqLimiter, requireActiveSubscription, async (req, res) => {
   const { topicId, taskType } = req.query;
   try {
     if (!topicId) {

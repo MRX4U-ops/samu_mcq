@@ -6,7 +6,13 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabase';
 import styles from './HelpDeskPage.module.css';
+
+async function getAuthHeaders() {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
 
@@ -59,8 +65,9 @@ export default function HelpDeskPage() {
     }
     setLoadingTickets(true);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/api/support/my-tickets`, {
-        headers: { 'user-id': user.id },
+        headers: authHeaders,
       });
       const data = await res.json();
       if (res.ok && Array.isArray(data)) {
@@ -87,7 +94,10 @@ export default function HelpDeskPage() {
     }
     setLoadingMessages(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/support/messages/${ticketId}`);
+      const authHeaders = await getAuthHeaders();
+      const res = await fetch(`${API_BASE_URL}/api/support/messages/${ticketId}`, {
+        headers: authHeaders,
+      });
       const data = await res.json();
       if (res.ok && Array.isArray(data)) {
         setMessages(data);
@@ -127,11 +137,12 @@ export default function HelpDeskPage() {
     setSuccessMsg('');
 
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/api/support/ticket`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'user-id': user.id,
+          ...authHeaders,
         },
         body: JSON.stringify({
           title: title.trim(),
@@ -161,11 +172,12 @@ export default function HelpDeskPage() {
 
     setSendingReply(true);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/api/support/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'user-id': user.id,
+          ...authHeaders,
         },
         body: JSON.stringify({
           ticketId: selectedTicket.id,

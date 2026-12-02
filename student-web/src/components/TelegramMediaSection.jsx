@@ -4,6 +4,7 @@ import {
   Play, FileText, Download, Search, RefreshCw, X,
   Film, BookOpen, Clock, HardDrive, ExternalLink, AlertCircle
 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import styles from './TelegramMediaSection.module.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
@@ -113,15 +114,26 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
 
   const [activeMedia, setActiveMedia] = useState(null);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [accessToken, setAccessToken] = useState('');
   const videoRef = useRef(null);
+
+  const getToken = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const tok = session?.access_token || '';
+    if (tok && tok !== accessToken) setAccessToken(tok);
+    return tok;
+  };
 
   const fetchTopics = async (forceRefresh = false) => {
     try {
+      const tok = await getToken();
       const params = new URLSearchParams();
       if (channel !== 'default') params.set('channel', channel);
       if (forceRefresh) params.set('refresh', '1');
       const qs = params.toString() ? `?${params.toString()}` : '';
-      const res = await fetch(`${API_BASE_URL}/api/telegram/topics${qs}`);
+      const res = await fetch(`${API_BASE_URL}/api/telegram/topics${qs}`, {
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+      });
       if (!res.ok) return;
       const data = await res.json();
       if (data.groupTitle) setGroupTitle(data.groupTitle);
@@ -150,7 +162,10 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       if (topicId) params.set('topicId', String(topicId));
       if (forceRefresh) params.set('refresh', '1');
 
-      const res = await fetch(`${API_BASE_URL}/api/telegram/feed?${params.toString()}`);
+      const tok = await getToken();
+      const res = await fetch(`${API_BASE_URL}/api/telegram/feed?${params.toString()}`, {
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+      });
       const data = await res.json();
 
       if (res.status === 503 || data.configured === false) {
@@ -212,8 +227,17 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     const p = new URLSearchParams();
     if (download) p.set('download', '1');
     if (channel !== 'default') p.set('channel', channel);
+    if (accessToken) p.set('token', accessToken);
     const qs = p.toString() ? `?${p.toString()}` : '';
     return `${API_BASE_URL}/api/telegram/stream/${id}${qs}`;
+  };
+
+  const thumbUrl = (id) => {
+    const p = new URLSearchParams();
+    if (channel !== 'default') p.set('channel', channel);
+    if (accessToken) p.set('token', accessToken);
+    const qs = p.toString() ? `?${p.toString()}` : '';
+    return `${API_BASE_URL}/api/telegram/thumb/${id}${qs}`;
   };
 
   return (
@@ -429,7 +453,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                     <>
                       {item.hasThumb ? (
                         <img
-                          src={`${API_BASE_URL}/api/telegram/thumb/${item.id}${channel !== 'default' ? `?channel=${channel}` : ''}`}
+                          src={thumbUrl(item.id)}
                           alt={item.title}
                           className={styles.thumbImg}
                           loading="lazy"
@@ -453,7 +477,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   ) : item.type === 'image' ? (
                     <>
                       <img
-                        src={`${API_BASE_URL}/api/telegram/thumb/${item.id}${channel !== 'default' ? `?channel=${channel}` : ''}`}
+                        src={thumbUrl(item.id)}
                         alt={item.title}
                         className={styles.thumbImg}
                         loading="lazy"

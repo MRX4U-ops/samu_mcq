@@ -304,11 +304,12 @@ export default function ProfilePage() {
     setTicketErr('');
     setTicketMsg('');
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(`${API_BASE_URL}/api/support/ticket`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'user-id': user?.id,
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
         body: JSON.stringify({
           title: ticketTitle.trim(),

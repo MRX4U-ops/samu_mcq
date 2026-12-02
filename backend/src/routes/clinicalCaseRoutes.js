@@ -2,9 +2,10 @@ const express = require('express');
 const router = express.Router();
 const clinicalCaseStore = require('../services/clinicalCaseStore');
 const notificationService = require('../services/notificationService');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, requireActiveSubscription } = require('../middleware/authMiddleware');
 
 router.use(protect);
+router.use(requireActiveSubscription);
 
 // GET /api/clinical-cases/specialties
 router.get('/specialties', async (req, res) => {

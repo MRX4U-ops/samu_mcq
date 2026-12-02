@@ -58,12 +58,16 @@ export function AuthProvider({ children }) {
       if (isChecking) return;
       isChecking = true;
       try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+        if (!token) return;
         const localSid = localStorage.getItem(DEVICE_SESSION_KEY) || '';
         const params = new URLSearchParams({
-          userId: user.id,
           sessionId: localSid,
         });
-        const res = await fetch(`${API_BASE_URL}/api/users/session/check?${params.toString()}`);
+        const res = await fetch(`${API_BASE_URL}/api/users/session/check?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         if (!res.ok) return;
         const data = await res.json();
 

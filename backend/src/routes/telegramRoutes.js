@@ -1,9 +1,18 @@
 const express = require('express');
 const router = express.Router();
 const telegramService = require('../services/telegramService');
+const { protect, requireActiveSubscription } = require('../middleware/authMiddleware');
+
+// Allow ?token= for HTML <video>/<img src="..."> media tags where Authorization header cannot be attached
+function attachQueryToken(req, res, next) {
+  if (!req.headers.authorization && req.query?.token) {
+    req.headers.authorization = `Bearer ${String(req.query.token)}`;
+  }
+  next();
+}
 
 // GET /api/telegram/status
-router.get('/status', async (req, res) => {
+router.get('/status', protect, async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   res.json({
     configured: await telegramService.isConfigured(channel),
@@ -12,7 +21,7 @@ router.get('/status', async (req, res) => {
 });
 
 // GET /api/telegram/topics
-router.get('/topics', async (req, res) => {
+router.get('/topics', protect, requireActiveSubscription, async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
     if (!(await telegramService.isConfigured(channel))) {
@@ -31,7 +40,7 @@ router.get('/topics', async (req, res) => {
 });
 
 // GET /api/telegram/feed?limit=30&offsetId=0&type=all&topicId=0
-router.get('/feed', async (req, res) => {
+router.get('/feed', protect, requireActiveSubscription, async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
     if (!(await telegramService.isConfigured(channel))) {
@@ -61,7 +70,7 @@ router.get('/feed', async (req, res) => {
 });
 
 // GET /api/telegram/stream/:messageId
-router.get('/stream/:messageId', async (req, res) => {
+router.get('/stream/:messageId', attachQueryToken, protect, requireActiveSubscription, async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
     await telegramService.streamMedia(req.params.messageId, req, res, channel);
@@ -76,7 +85,7 @@ router.get('/stream/:messageId', async (req, res) => {
 });
 
 // GET /api/telegram/thumb/:messageId
-router.get('/thumb/:messageId', async (req, res) => {
+router.get('/thumb/:messageId', attachQueryToken, protect, requireActiveSubscription, async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
   try {
     await telegramService.getThumbnail(req.params.messageId, res, channel);

@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   base: '/samu_mcq/',
   build: {
+    sourcemap: false,
     // Split chunks so initial load is tiny
     rollupOptions: {
       output: {

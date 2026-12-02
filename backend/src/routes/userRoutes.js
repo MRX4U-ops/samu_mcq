@@ -2,14 +2,15 @@ const express = require('express');
 const router = express.Router();
 const { supabaseAdmin } = require('../config/supabase');
 const { protect: jwtProtect } = require('../middleware/authMiddleware');
+const { sessionLimiter } = require('../middleware/securityMiddleware');
 const paymentStore = require('../services/paymentStore');
 
-// Legacy simple header middleware kept for older internal endpoints
-const legacyHeaderProtect = async (req, res, next) => {
-  const userId = req.headers['user-id'];
-  if (!userId) return res.status(401).json({ message: 'Unauthorized' });
-  req.userId = userId;
-  next();
+// Legacy route callers must still present a valid JWT; userId is always derived from req.user.id
+const legacyHeaderProtect = (req, res, next) => {
+  return jwtProtect(req, res, () => {
+    req.userId = req.user.id;
+    next();
+  });
 };
 
 // Get profile & stats (legacy)
@@ -399,10 +400,11 @@ router.get('/bookmarks', legacyHeaderProtect, async (req, res) => {
 });
 
 // Claim single active device session (invalidates all older devices)
-router.post('/session/claim', async (req, res) => {
-  const { userId, sessionId } = req.body || {};
-  if (!userId || !sessionId) {
-    return res.status(400).json({ message: 'userId and sessionId are required' });
+router.post('/session/claim', sessionLimiter, jwtProtect, async (req, res) => {
+  const userId = req.user.id;
+  const { sessionId } = req.body || {};
+  if (!sessionId || String(sessionId).length > 128) {
+    return res.status(400).json({ message: 'Valid sessionId is required' });
   }
   try {
     await supabaseAdmin.from('devices').delete().eq('user_id', userId);
@@ -414,16 +416,14 @@ router.post('/session/claim', async (req, res) => {
     if (error) throw error;
     res.json({ ok: true, activeSessionId: sessionId });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Failed to claim session' });
   }
 });
 
 // Check if current device session is still the active one
-router.get('/session/check', async (req, res) => {
-  const { userId, sessionId } = req.query || {};
-  if (!userId) {
-    return res.status(400).json({ message: 'userId is required' });
-  }
+router.get('/session/check', sessionLimiter, jwtProtect, async (req, res) => {
+  const userId = req.user.id;
+  const { sessionId } = req.query || {};
   try {
     const { data, error } = await supabaseAdmin
       .from('devices')
@@ -440,7 +440,7 @@ router.get('/session/check', async (req, res) => {
     const valid = Boolean(sessionId && latest.device_id === String(sessionId));
     res.json({ valid, activeSessionId: latest.device_id });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Failed to verify session' });
   }
 });
 
