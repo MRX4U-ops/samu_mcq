@@ -22,6 +22,7 @@ const clinicalCaseRoutes = require('./routes/clinicalCaseRoutes');
 const clinicalCaseStore = require('./services/clinicalCaseStore');
 const communityRoutes = require('./routes/communityRoutes');
 const leaderboardRoutes = require('./routes/leaderboardRoutes');
+const drugRoutes = require('./routes/drugRoutes');
 
 const {
   corsOptions,
@@ -80,6 +81,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/clinical-cases', clinicalCaseRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/drugs', drugRoutes);
 app.use('/api', academicRoutes);
 
 // Global Error Handler (no stack/internal detail leakage)

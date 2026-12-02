@@ -17,6 +17,7 @@ const clinicalCaseStore = require('../services/clinicalCaseStore');
 const telegramService = require('../services/telegramService');
 const communityStore = require('../services/communityStore');
 const leaderboardService = require('../services/leaderboardService');
+const drugStore = require('../services/drugStore');
 
 function getClientIp(req) {
   return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
@@ -1968,6 +1969,92 @@ router.post('/leaderboard/reset', async (req, res) => {
 router.post('/leaderboard/recalculate', async (req, res) => {
   try {
     res.json(await leaderboardService.recalculateAll(req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// ==========================================
+// DRUG DATABASE MANAGEMENT
+// ==========================================
+router.get('/drugs', async (req, res) => {
+  try {
+    res.json(await drugStore.listAllDrugsAdmin(req.query));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/drugs/export', async (req, res) => {
+  try {
+    const items = await drugStore.exportDrugsAdmin();
+    res.json({ exportedAt: new Date().toISOString(), count: items.length, drugs: items });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/drugs/classifications', async (req, res) => {
+  try {
+    res.json({ classifications: await drugStore.listClassifications() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/drugs/classifications', async (req, res) => {
+  try {
+    res.status(201).json(await drugStore.upsertClassificationAdmin(req.body, req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.get('/drugs/revisions', async (req, res) => {
+  try {
+    res.json({ revisions: await drugStore.listRevisionsAdmin(req.query.limit) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/drugs/import', async (req, res) => {
+  try {
+    const items = Array.isArray(req.body?.drugs) ? req.body.drugs : req.body;
+    res.status(201).json(await drugStore.bulkImportDrugsAdmin(items, req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.post('/drugs', async (req, res) => {
+  try {
+    res.status(201).json(await drugStore.createDrugAdmin(req.body, req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.put('/drugs/:id', async (req, res) => {
+  try {
+    res.json(await drugStore.updateDrugAdmin(req.params.id, req.body, req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch('/drugs/:id/status', async (req, res) => {
+  try {
+    res.json(await drugStore.updateDrugStatusAdmin(req.params.id, req.body?.status, req.user));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete('/drugs/:id', async (req, res) => {
+  try {
+    const hardDelete = req.query.hard === 'true' && req.user.isSuperAdmin;
+    res.json(await drugStore.deleteOrArchiveDrugAdmin(req.params.id, hardDelete, req.user));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

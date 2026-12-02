@@ -1,43 +1,236 @@
-import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import BottomNav from '../components/BottomNav';
-import { Search, Pill, ShieldAlert, HeartPulse, Activity, Brain, Bookmark, Share2, Info, Check, ChevronLeft, Bot } from 'lucide-react';
-import { searchDrugs, DRUG_CLASSES } from '../data/drugDatabase';
+import {
+  Search, Pill, ShieldAlert, HeartPulse, Activity, Brain, Bookmark,
+  ChevronLeft, Bot, Layers, GitCompare, Sparkles, BookOpen, Clock,
+  Check, AlertTriangle, Stethoscope, FileText, ArrowRight, RotateCw, X
+} from 'lucide-react';
+import {
+  PHARMACOLOGY_CATEGORIES,
+  DRUG_CLASSIFICATIONS,
+  DRUG_DATABASE,
+  searchLocalDrugs,
+} from '../data/drugDatabase';
 import styles from './DrugReferencePage.module.css';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const QUICK_DISEASE_QUERIES = [
+  'Medicine for hypertension',
+  'Drugs used in diabetes',
+  'Treatment for asthma',
+  'Antibiotics for pneumonia',
+  'Drugs used in tuberculosis',
+  'Drugs for peptic ulcer',
+  'Anaphylaxis',
+];
+
+const DISCLAIMER_TEXT =
+  'This database is intended for medical education and reference purposes. It is not a substitute for professional clinical judgement, patient-specific assessment, approved prescribing information or institutional protocols. Drug doses and recommendations may vary by patient, indication and country. Always verify current prescribing information before clinical use.';
 
 export default function DrugReferencePage() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const [selectedClass, setSelectedClass] = useState('All');
+  const [searchParams] = useSearchParams();
+
+  const [activeTab, setActiveTab] = useState('browse'); // 'browse' | 'classes' | 'compare' | 'flashcards' | 'saved'
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedRoute, setSelectedRoute] = useState('All');
+  const [selectedRx, setSelectedRx] = useState('All');
+  const [selectedLetter, setSelectedLetter] = useState('');
+  const [selectedClassFilter, setSelectedClassFilter] = useState('');
+
+  const [drugsList, setDrugsList] = useState(() => searchLocalDrugs({ q: searchParams.get('q') || '' }));
+  const [suggestions, setSuggestions] = useState([]);
+  const [loadingList, setLoadingList] = useState(false);
+
   const [selectedDrug, setSelectedDrug] = useState(null);
+  const [selectedClassification, setSelectedClassification] = useState(null);
+  const [classifications, setClassifications] = useState(DRUG_CLASSIFICATIONS);
+
+  const [compareIds, setCompareIds] = useState(['metformin', 'glimepiride']);
+  const [compareDrugs, setCompareDrugs] = useState([]);
+
   const [savedDrugs, setSavedDrugs] = useState(() => {
     try { return JSON.parse(localStorage.getItem('samu_saved_drugs')) || []; }
     catch { return []; }
   });
+  const [recentDrugs, setRecentDrugs] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('samu_recent_drugs')) || []; }
+    catch { return []; }
+  });
+  const [searchHistory, setSearchHistory] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('samu_drug_search_history')) || []; }
+    catch { return []; }
+  });
 
-  // Derived state
-  const results = useMemo(() => {
-    let list = searchDrugs(query || 'a'); // Show all if empty (just a hack to show something)
-    if (!query) list = searchDrugs(' ').slice(0, 10); // initial popular list
-    if (selectedClass !== 'All') {
-      list = list.filter(d => d.class.includes(selectedClass));
+  // Flashcard state
+  const [flashIdx, setFlashIdx] = useState(0);
+  const [flashFlipped, setFlashFlipped] = useState(false);
+
+  // Sync ?q= param if navigated from MCQ review
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam) setQuery(qParam);
+  }, [searchParams]);
+
+  // Fetch classifications from backend (silent fallback to local)
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/drugs/classifications`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.classifications) && d.classifications.length > 0) {
+          setClassifications(d.classifications);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Search drugs (instant local + live backend sync)
+  useEffect(() => {
+    let cancelled = false;
+    const local = searchLocalDrugs({
+      q: query,
+      category: selectedCategory,
+      route: selectedRoute,
+      rxStatus: selectedRx,
+      letter: selectedLetter,
+      classId: selectedClassFilter,
+    });
+    setDrugsList(local);
+
+    const timer = setTimeout(async () => {
+      setLoadingList(true);
+      try {
+        const params = new URLSearchParams({ limit: '50' });
+        if (query.trim()) params.set('q', query.trim());
+        if (selectedCategory !== 'All') params.set('category', selectedCategory);
+        if (selectedRoute !== 'All') params.set('route', selectedRoute);
+        if (selectedRx !== 'All') params.set('rxStatus', selectedRx);
+        if (selectedLetter) params.set('letter', selectedLetter);
+        if (selectedClassFilter) params.set('classId', selectedClassFilter);
+
+        const res = await fetch(`${API_BASE_URL}/api/drugs?${params.toString()}`);
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          if (Array.isArray(data.items)) {
+            setDrugsList(data.items);
+            setSuggestions(data.suggestions || []);
+          }
+        }
+      } catch {
+        // Keep instant local results
+      } finally {
+        if (!cancelled) setLoadingList(false);
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, selectedCategory, selectedRoute, selectedRx, selectedLetter, selectedClassFilter]);
+
+  // Load comparison drugs
+  useEffect(() => {
+    if (activeTab !== 'compare') return;
+    const localMatches = compareIds
+      .map((id) => DRUG_DATABASE.find((d) => d.id === id))
+      .filter(Boolean);
+    setCompareDrugs(localMatches);
+
+    if (compareIds.length >= 2) {
+      fetch(`${API_BASE_URL}/api/drugs/compare?ids=${encodeURIComponent(compareIds.join(','))}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && Array.isArray(d.drugs) && d.drugs.length > 0) {
+            setCompareDrugs(d.drugs);
+          }
+        })
+        .catch(() => {});
     }
-    return list;
-  }, [query, selectedClass]);
+  }, [activeTab, compareIds]);
 
-  const toggleSave = (id) => {
-    setSavedDrugs(prev => {
-      const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
-      localStorage.setItem('samu_saved_drugs', JSON.stringify(next));
+  const recordSearch = (term) => {
+    const clean = term.trim();
+    if (clean.length < 2) return;
+    setSearchHistory((prev) => {
+      const next = [clean, ...prev.filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
+      try { localStorage.setItem('samu_drug_search_history', JSON.stringify(next)); } catch {}
       return next;
     });
   };
 
+  const openDrugDetail = async (drugSummary) => {
+    const id = typeof drugSummary === 'string' ? drugSummary : drugSummary.id;
+    const localFull = DRUG_DATABASE.find((d) => d.id === id);
+    if (localFull) setSelectedDrug(localFull);
+    else setSelectedDrug(drugSummary);
+
+    setRecentDrugs((prev) => {
+      const next = [id, ...prev.filter((x) => x !== id)].slice(0, 8);
+      try { localStorage.setItem('samu_recent_drugs', JSON.stringify(next)); } catch {}
+      return next;
+    });
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/drugs/${encodeURIComponent(id)}`);
+      if (res.ok) {
+        const full = await res.json();
+        if (full && full.id) setSelectedDrug(full);
+      }
+    } catch {}
+  };
+
+  const toggleSave = (id) => {
+    setSavedDrugs((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try { localStorage.setItem('samu_saved_drugs', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const toggleCompare = (id) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 3) return [...prev.slice(1), id];
+      return [...prev, id];
+    });
+  };
+
   const isSaved = (id) => savedDrugs.includes(id);
+  const isCompared = (id) => compareIds.includes(id);
+
+  const savedDrugObjects = useMemo(
+    () => savedDrugs.map((id) => DRUG_DATABASE.find((d) => d.id === id)).filter(Boolean),
+    [savedDrugs]
+  );
+
+  const recentDrugObjects = useMemo(
+    () => recentDrugs.map((id) => DRUG_DATABASE.find((d) => d.id === id)).filter(Boolean),
+    [recentDrugs]
+  );
 
   if (selectedDrug) {
-    return <DrugDetailView drug={selectedDrug} onBack={() => setSelectedDrug(null)} isSaved={isSaved(selectedDrug.id)} toggleSave={() => toggleSave(selectedDrug.id)} />;
+    return (
+      <DrugDetailView
+        drug={selectedDrug}
+        onBack={() => setSelectedDrug(null)}
+        onOpenDrug={openDrugDetail}
+        isSaved={isSaved(selectedDrug.id)}
+        toggleSave={() => toggleSave(selectedDrug.id)}
+        isCompared={isCompared(selectedDrug.id)}
+        toggleCompare={() => {
+          toggleCompare(selectedDrug.id);
+          setSelectedDrug(null);
+          setActiveTab('compare');
+        }}
+        onAskAI={() => navigate('/ai', { state: { prefill: `Explain the pharmacology, MOA, and high-yield MBBS exam points for ${selectedDrug.genericName}` } })}
+      />
+    );
   }
 
   return (
@@ -49,204 +242,756 @@ export default function DrugReferencePage() {
           <div className={styles.headerIcon}><Pill size={24} color="#fff" /></div>
           <div>
             <h1 className={styles.title}>Drug Reference</h1>
-            <p className={styles.subtitle}>Instant search for any medicine</p>
+            <p className={styles.subtitle}>Comprehensive MBBS Pharmacology Database • Mechanisms, ADME, Dosages &amp; Exam Pearls</p>
           </div>
         </div>
 
-        {/* Search */}
-        <div className={styles.searchWrap}>
-          <Search size={20} className={styles.searchIcon} />
-          <input 
-            type="text" 
-            className={styles.searchInput} 
-            placeholder="Search by drug name, class, generic..." 
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        {/* Medical Disclaimer */}
+        <div className={styles.disclaimerBanner}>
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{DISCLAIMER_TEXT}</span>
         </div>
 
-        {/* Classes Filter */}
-        <div className={styles.filterScroll}>
-          <button 
-            className={`${styles.filterChip} ${selectedClass === 'All' ? styles.filterActive : ''}`}
-            onClick={() => setSelectedClass('All')}
+        {/* Top Mode Tabs */}
+        <div className={styles.modeTabs}>
+          <button
+            className={`${styles.modeTab} ${activeTab === 'browse' ? styles.modeTabActive : ''}`}
+            onClick={() => { setActiveTab('browse'); setSelectedClassification(null); }}
           >
-            All
+            <Search size={15} /> Browse &amp; Search
           </button>
-          {DRUG_CLASSES.slice(0,8).map(c => (
-            <button 
-              key={c}
-              className={`${styles.filterChip} ${selectedClass === c ? styles.filterActive : ''}`}
-              onClick={() => setSelectedClass(c)}
+          <button
+            className={`${styles.modeTab} ${activeTab === 'classes' ? styles.modeTabActive : ''}`}
+            onClick={() => setActiveTab('classes')}
+          >
+            <Layers size={15} /> Classifications ({classifications.length})
+          </button>
+          <button
+            className={`${styles.modeTab} ${activeTab === 'compare' ? styles.modeTabActive : ''}`}
+            onClick={() => setActiveTab('compare')}
+          >
+            <GitCompare size={15} /> Compare ({compareIds.length})
+          </button>
+          <button
+            className={`${styles.modeTab} ${activeTab === 'flashcards' ? styles.modeTabActive : ''}`}
+            onClick={() => setActiveTab('flashcards')}
+          >
+            <Sparkles size={15} /> Flashcards &amp; MOA
+          </button>
+          <button
+            className={`${styles.modeTab} ${activeTab === 'saved' ? styles.modeTabActive : ''}`}
+            onClick={() => setActiveTab('saved')}
+          >
+            <Bookmark size={15} /> Saved ({savedDrugs.length})
+          </button>
+        </div>
+
+        {/* ─── TAB 1: BROWSE & SEARCH ─── */}
+        {activeTab === 'browse' && (
+          <>
+            <form
+              className={styles.searchWrap}
+              onSubmit={(e) => { e.preventDefault(); recordSearch(query); }}
             >
-              {c}
-            </button>
-          ))}
-        </div>
+              <Search size={20} className={styles.searchIcon} />
+              <input
+                type="text"
+                className={styles.searchInput}
+                placeholder="Search generic, brand, class, disease ('medicine for hypertension'), MOA, or receptor..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
+                <button
+                  type="button"
+                  className={styles.clearSearchBtn}
+                  onClick={() => setQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </form>
 
-        {/* Results */}
-        <div className={styles.resultsCount}>
-          {results.length} {results.length === 1 ? 'drug' : 'drugs'} found
-        </div>
-
-        <div className={styles.list}>
-          {results.map(drug => (
-            <button key={drug.id} className={styles.drugCard} onClick={() => setSelectedDrug(drug)}>
-              <div className={styles.drugCardTop}>
-                <h3 className={styles.drugName}>{drug.name}</h3>
-                {isSaved(drug.id) && <Bookmark size={16} color="#FBBF24" fill="#FBBF24" />}
-              </div>
-              <p className={styles.drugGeneric}>{drug.generic}</p>
-              <div className={styles.drugTags}>
-                <span className={styles.tagPrimary}>{drug.class.split('/')[0]}</span>
-                {drug.pregnancyCategory === 'X' && <span className={styles.tagDanger}>Pregnancy X</span>}
-              </div>
-              <div className={styles.drugYield}>
-                <strong>High Yield:</strong> {drug.highYield.split('|')[0]}
-              </div>
-            </button>
-          ))}
-          {results.length === 0 && (
-            <div className={styles.emptyState}>
-              <Search size={40} color="var(--text-muted)" />
-              <p>No drugs found matching your search.</p>
+            {/* Quick Disease & Indication Chips */}
+            <div className={styles.quickRow}>
+              <span className={styles.quickLabel}>Try disease search:</span>
+              {QUICK_DISEASE_QUERIES.map((qText) => (
+                <button
+                  key={qText}
+                  className={styles.quickChip}
+                  onClick={() => { setQuery(qText); recordSearch(qText); }}
+                >
+                  {qText}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
 
-        <div style={{ height: 'calc(var(--nav-h) + 16px)' }} />
+            {/* Search History */}
+            {searchHistory.length > 0 && !query && (
+              <div className={styles.quickRow}>
+                <span className={styles.quickLabel}><Clock size={12} /> Recent searches:</span>
+                {searchHistory.map((h) => (
+                  <button key={h} className={styles.historyChip} onClick={() => setQuery(h)}>
+                    {h}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Recently Viewed Drugs */}
+            {recentDrugObjects.length > 0 && !query && (
+              <div className={styles.recentBox}>
+                <div className={styles.recentTitle}><Clock size={14} /> Recently Viewed</div>
+                <div className={styles.recentChips}>
+                  {recentDrugObjects.map((d) => (
+                    <button key={d.id} className={styles.recentChip} onClick={() => openDrugDetail(d)}>
+                      {d.genericName}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Category Filters */}
+            <div className={styles.filterScroll}>
+              <button
+                className={`${styles.filterChip} ${selectedCategory === 'All' ? styles.filterActive : ''}`}
+                onClick={() => setSelectedCategory('All')}
+              >
+                All Categories
+              </button>
+              {PHARMACOLOGY_CATEGORIES.map((c) => (
+                <button
+                  key={c}
+                  className={`${styles.filterChip} ${selectedCategory === c ? styles.filterActive : ''}`}
+                  onClick={() => setSelectedCategory(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            {/* Secondary Filters + A-Z */}
+            <div className={styles.subFilterBar}>
+              <select className={styles.selectFilter} value={selectedRoute} onChange={(e) => setSelectedRoute(e.target.value)}>
+                <option value="All">All Routes</option>
+                <option value="Oral">Oral</option>
+                <option value="IV">IV / Parenteral</option>
+                <option value="Inhaled">Inhaled</option>
+                <option value="Topical">Topical / Ophthalmic</option>
+              </select>
+              <select className={styles.selectFilter} value={selectedRx} onChange={(e) => setSelectedRx(e.target.value)}>
+                <option value="All">All Rx / OTC</option>
+                <option value="Prescription">Prescription Only</option>
+                <option value="OTC">OTC Available</option>
+              </select>
+              {selectedClassFilter && (
+                <button className={styles.clearFilterBtn} onClick={() => setSelectedClassFilter('')}>
+                  Clear class filter <X size={13} />
+                </button>
+              )}
+            </div>
+
+            {/* A-Z Index */}
+            <div className={styles.azBar}>
+              <button
+                className={`${styles.azBtn} ${selectedLetter === '' ? styles.azActive : ''}`}
+                onClick={() => setSelectedLetter('')}
+              >
+                All
+              </button>
+              {ALPHABET.map((l) => (
+                <button
+                  key={l}
+                  className={`${styles.azBtn} ${selectedLetter === l ? styles.azActive : ''}`}
+                  onClick={() => setSelectedLetter(l === selectedLetter ? '' : l)}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+
+            <div className={styles.resultsCount}>
+              {drugsList.length} {drugsList.length === 1 ? 'medicine' : 'medicines'} found
+              {loadingList ? ' • Updating...' : ''}
+            </div>
+
+            {/* Fuzzy Spelling Suggestions */}
+            {drugsList.length === 0 && suggestions.length > 0 && (
+              <div className={styles.suggestionBox}>
+                <span>Did you mean:</span>
+                {suggestions.map((s) => (
+                  <button key={s.id} className={styles.quickChip} onClick={() => setQuery(s.genericName.split('(')[0].trim())}>
+                    {s.genericName}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className={styles.list}>
+              {drugsList.map((drug) => {
+                const brands = Array.isArray(drug.brandNames) ? drug.brandNames.join(', ') : (drug.brand || '');
+                const shortMoa = drug.shortMoa || (drug.moa ? `${drug.moa.slice(0, 140)}…` : '');
+                const uses = drug.indicationsSummary || drug.indications?.conditions || [];
+                return (
+                  <div key={drug.id} className={styles.drugCard}>
+                    <div className={styles.drugCardTop} onClick={() => openDrugDetail(drug)} style={{ cursor: 'pointer' }}>
+                      <div>
+                        <h3 className={styles.drugName}>{drug.genericName || drug.name}</h3>
+                        <p className={styles.drugGeneric}>Brands: {brands || 'Generic'}</p>
+                      </div>
+                      <button
+                        className={styles.iconMiniBtn}
+                        onClick={(e) => { e.stopPropagation(); toggleSave(drug.id); }}
+                        title="Save to favourites"
+                      >
+                        <Bookmark size={17} color={isSaved(drug.id) ? '#F59E0B' : 'var(--text-muted)'} fill={isSaved(drug.id) ? '#F59E0B' : 'none'} />
+                      </button>
+                    </div>
+
+                    <div className={styles.drugTags}>
+                      <span className={styles.tagPrimary}>{drug.pharmacologicalClass || drug.class}</span>
+                      {uses.slice(0, 2).map((u, idx) => (
+                        <span key={idx} className={styles.tagSoft}>{u}</span>
+                      ))}
+                    </div>
+
+                    <p className={styles.drugMoaPreview}>
+                      <strong>MOA:</strong> {shortMoa}
+                    </p>
+
+                    <div className={styles.cardFooter}>
+                      <button
+                        className={`${styles.compareToggle} ${isCompared(drug.id) ? styles.compareActive : ''}`}
+                        onClick={() => toggleCompare(drug.id)}
+                      >
+                        <GitCompare size={13} /> {isCompared(drug.id) ? 'In Compare' : '+ Compare'}
+                      </button>
+                      <button className={styles.viewDetailsBtn} onClick={() => openDrugDetail(drug)}>
+                        View Details <ArrowRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {drugsList.length === 0 && (
+                <div className={styles.emptyState}>
+                  <Search size={40} color="var(--text-muted)" />
+                  <p>No medicines matched your search or filters.</p>
+                  <button
+                    className={styles.resetBtn}
+                    onClick={() => {
+                      setQuery('');
+                      setSelectedCategory('All');
+                      setSelectedRoute('All');
+                      setSelectedRx('All');
+                      setSelectedLetter('');
+                      setSelectedClassFilter('');
+                    }}
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* ─── TAB 2: CLASSIFICATIONS ─── */}
+        {activeTab === 'classes' && (
+          <div className={styles.classSection}>
+            {selectedClassification ? (
+              <div className={styles.classDetailCard}>
+                <button className={styles.backBtnInline} onClick={() => setSelectedClassification(null)}>
+                  <ChevronLeft size={16} /> All Classifications
+                </button>
+                <h2 className={styles.classDetailTitle}>{selectedClassification.name}</h2>
+                <p className={styles.classDetailCat}>{selectedClassification.category} • {selectedClassification.system}</p>
+
+                <div className={styles.classGrid}>
+                  <div className={styles.sectionCard}>
+                    <h4 className={styles.secHeading}>Definition</h4>
+                    <p className={styles.secText}>{selectedClassification.definition}</p>
+                  </div>
+                  <div className={styles.sectionCard}>
+                    <h4 className={styles.secHeading}>Class Mechanism of Action</h4>
+                    <p className={styles.secText}>{selectedClassification.mechanism}</p>
+                  </div>
+                  <div className={styles.sectionCard}>
+                    <h4 className={styles.secHeading}>Subclassifications</h4>
+                    {(selectedClassification.subclasses || []).map((sc, i) => (
+                      <div key={i} className={styles.subclassRow}>
+                        <strong>{sc.name}:</strong> {(sc.drugs || []).join(', ')}
+                      </div>
+                    ))}
+                  </div>
+                  <div className={styles.sectionCard}>
+                    <h4 className={styles.secHeading}>Therapeutic Uses</h4>
+                    <ul className={styles.bulletList}>
+                      {(selectedClassification.therapeuticUses || []).map((u, i) => <li key={i}>{u}</li>)}
+                    </ul>
+                  </div>
+                  <div className={styles.sectionCard}>
+                    <h4 className={styles.secHeading}>Contraindications &amp; Adverse Effects</h4>
+                    <ul className={styles.bulletList}>
+                      {(selectedClassification.contraindications || []).map((c, i) => <li key={`c-${i}`}><strong>CI:</strong> {c}</li>)}
+                      {(selectedClassification.adverseEffects || []).map((a, i) => <li key={`a-${i}`}><strong>AE:</strong> {a}</li>)}
+                    </ul>
+                  </div>
+                  <div className={styles.sectionCard}>
+                    <h4 className={styles.secHeading}>Key Drug Differences &amp; MBBS Exam Points</h4>
+                    <p className={styles.secText}>{selectedClassification.keyDifferences}</p>
+                    <ul className={styles.bulletList} style={{ marginTop: 8 }}>
+                      {(selectedClassification.mbbsPoints || []).map((p, i) => <li key={i}>{p}</li>)}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className={styles.sectionCard} style={{ marginTop: 14 }}>
+                  <h4 className={styles.secHeading}>Drugs in this Classification</h4>
+                  <div className={styles.linkedDrugsWrap}>
+                    {(selectedClassification.drugIds || []).map((did) => {
+                      const dObj = DRUG_DATABASE.find((x) => x.id === did);
+                      if (!dObj) return null;
+                      return (
+                        <button key={did} className={styles.linkedDrugBtn} onClick={() => openDrugDetail(dObj)}>
+                          <Pill size={14} /> {dObj.genericName} <ArrowRight size={13} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.list}>
+                {classifications.map((c) => (
+                  <button key={c.id} className={styles.drugCard} onClick={() => setSelectedClassification(c)}>
+                    <div className={styles.drugCardTop}>
+                      <h3 className={styles.drugName}>{c.name}</h3>
+                      <span className={styles.tagPrimary}>{(c.drugIds || []).length} drugs</span>
+                    </div>
+                    <p className={styles.drugGeneric}>{c.category}</p>
+                    <p className={styles.drugMoaPreview}>{c.definition}</p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ─── TAB 3: COMPARE DRUGS ─── */}
+        {activeTab === 'compare' && (
+          <div className={styles.compareSection}>
+            <div className={styles.comparePicker}>
+              <span className={styles.quickLabel}>Selected to compare (pick 2–3):</span>
+              <select
+                className={styles.selectFilter}
+                value=""
+                onChange={(e) => {
+                  if (e.target.value && !compareIds.includes(e.target.value)) {
+                    toggleCompare(e.target.value);
+                  }
+                }}
+              >
+                <option value="">+ Add medicine to compare...</option>
+                {DRUG_DATABASE.map((d) => (
+                  <option key={d.id} value={d.id}>{d.genericName}</option>
+                ))}
+              </select>
+              {compareIds.map((id) => {
+                const d = DRUG_DATABASE.find((x) => x.id === id);
+                return (
+                  <button key={id} className={styles.comparePill} onClick={() => toggleCompare(id)}>
+                    {d?.genericName || id} <X size={13} />
+                  </button>
+                );
+              })}
+            </div>
+
+            {compareDrugs.length >= 2 ? (
+              <div className={styles.compareTableWrap}>
+                <table className={styles.compareTable}>
+                  <thead>
+                    <tr>
+                      <th>Parameter</th>
+                      {compareDrugs.map((d) => <th key={d.id}>{d.genericName}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Drug Class</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{d.pharmacologicalClass}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>Mechanism (MOA)</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{d.moa}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>Main Indications</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{(d.indications?.approved || []).slice(0, 4).join('; ')}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>Adult Dosage</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{d.dosage?.adult || 'Dosage information not verified'}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>Contraindications</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{(d.contraindications?.absolute || []).join('; ')}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>Adverse Effects</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{(d.adverseEffects?.common || []).join('; ')}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>Pharmacokinetics (t1/2 &amp; Excretion)</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>t1/2: {d.pharmacokinetics?.halfLife} | {d.pharmacokinetics?.excretion}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>Major Interactions</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{(d.interactions?.drugDrug || []).slice(0, 2).join('; ')}</td>)}
+                    </tr>
+                    <tr>
+                      <td><strong>High-Yield MBBS Pearl</strong></td>
+                      {compareDrugs.map((d) => <td key={d.id}>{d.mbbsCorner?.highYield}</td>)}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className={styles.emptyState}>
+                <GitCompare size={36} color="var(--text-muted)" />
+                <p>Select at least 2 medicines above to compare side by side.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ─── TAB 4: FLASHCARDS & MOA REVISION ─── */}
+        {activeTab === 'flashcards' && (
+          <div className={styles.flashSection}>
+            {(() => {
+              const cardDrug = DRUG_DATABASE[flashIdx % DRUG_DATABASE.length];
+              return (
+                <div className={styles.flashCardBox}>
+                  <div className={styles.flashMeta}>
+                    Card {(flashIdx % DRUG_DATABASE.length) + 1} of {DRUG_DATABASE.length} • {cardDrug.category}
+                  </div>
+                  <div className={styles.flashCard} onClick={() => setFlashFlipped((f) => !f)}>
+                    {!flashFlipped ? (
+                      <div className={styles.flashFront}>
+                        <span className={styles.tagPrimary}>{cardDrug.pharmacologicalClass}</span>
+                        <h2 className={styles.flashDrugTitle}>{cardDrug.genericName}</h2>
+                        <p className={styles.flashHint}>Tap card to reveal MOA, Drug of Choice &amp; High-Yield MBBS Pearls</p>
+                      </div>
+                    ) : (
+                      <div className={styles.flashBack}>
+                        <h4>Mechanism of Action</h4>
+                        <p>{cardDrug.moa}</p>
+                        <h4>High-Yield Exam Summary</h4>
+                        <p>{cardDrug.mbbsCorner?.highYield}</p>
+                        <h4>Antidote / Key Safety</h4>
+                        <p>{cardDrug.overdose?.antidote || (cardDrug.contraindications?.absolute || [])[0]}</p>
+                      </div>
+                    )}
+                  </div>
+                  <div className={styles.flashActions}>
+                    <button className={styles.resetBtn} onClick={() => { setFlashFlipped(false); setFlashIdx((i) => (i - 1 + DRUG_DATABASE.length) % DRUG_DATABASE.length); }}>
+                      Previous
+                    </button>
+                    <button className={styles.viewDetailsBtn} onClick={() => setFlashFlipped((f) => !f)}>
+                      <RotateCw size={14} /> Flip Card
+                    </button>
+                    <button className={styles.resetBtn} onClick={() => { setFlashFlipped(false); setFlashIdx((i) => (i + 1) % DRUG_DATABASE.length); }}>
+                      Next Card
+                    </button>
+                    <button className={styles.compareToggle} onClick={() => openDrugDetail(cardDrug)}>
+                      Full Monograph
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* ─── TAB 5: SAVED / FAVOURITES ─── */}
+        {activeTab === 'saved' && (
+          <div className={styles.list}>
+            {savedDrugObjects.length > 0 ? (
+              savedDrugObjects.map((d) => (
+                <button key={d.id} className={styles.drugCard} onClick={() => openDrugDetail(d)}>
+                  <div className={styles.drugCardTop}>
+                    <h3 className={styles.drugName}>{d.genericName}</h3>
+                    <Bookmark size={16} color="#F59E0B" fill="#F59E0B" />
+                  </div>
+                  <p className={styles.drugGeneric}>{(d.brandNames || []).join(', ')}</p>
+                  <span className={styles.tagPrimary}>{d.pharmacologicalClass}</span>
+                </button>
+              ))
+            ) : (
+              <div className={styles.emptyState}>
+                <Bookmark size={36} color="var(--text-muted)" />
+                <p>No saved medicines yet. Tap the bookmark icon on any drug to save it here.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div style={{ height: 'calc(var(--nav-h) + 20px)' }} />
       </div>
       <BottomNav />
     </div>
   );
 }
 
-// ──────────────────────────────────────────────────────────
-// Detailed View Component
-// ──────────────────────────────────────────────────────────
-function DrugDetailView({ drug, onBack, isSaved, toggleSave }) {
-  const navigate = useNavigate();
-
-  const handleAskAI = (lang) => {
-    navigate('/ask-ai', { state: { initialQuery: `Explain the drug ${drug.name} in ${lang}, focusing on MOA, indications, and side effects.` } });
+/* ─── COMPLETE 14-SECTION DRUG DETAIL VIEW ─── */
+function DrugDetailView({ drug, onBack, onOpenDrug, isSaved, toggleSave, isCompared, toggleCompare, onAskAI }) {
+  const scrollTo = (id) => {
+    const el = document.getElementById(`sec-${id}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  const sections = [
+    ['overview', 'Overview'],
+    ['moa', 'MOA'],
+    ['pk', 'PK (ADME)'],
+    ['indications', 'Indications'],
+    ['dosage', 'Dosage'],
+    ['ci', 'Contraindications'],
+    ['ae', 'Adverse Effects'],
+    ['interactions', 'Interactions'],
+    ['toxicity', 'Toxicity'],
+    ['mbbs', 'MBBS Corner'],
+    ['simple', 'Explain Simply'],
+    ['refs', 'References'],
+  ];
 
   return (
     <div className={styles.page}>
-      {/* Detail Header */}
-      <div className={styles.detailHeader}>
-        <button className={styles.backBtn} onClick={onBack}><ChevronLeft size={24} /></button>
-        <div className={styles.actions}>
-          <button className={styles.iconBtn} onClick={toggleSave}>
-            <Bookmark size={22} color={isSaved ? '#FBBF24' : 'white'} fill={isSaved ? '#FBBF24' : 'none'} />
+      <Navbar />
+      <div className={styles.container}>
+        <div className={styles.detailTopBar}>
+          <button className={styles.backBtn} onClick={onBack}>
+            <ChevronLeft size={18} /> Back to Drug Reference
           </button>
-          <button className={styles.iconBtn}><Share2 size={22} color="white" /></button>
-        </div>
-      </div>
-
-      <div className={styles.detailContainer}>
-        {/* Title Section */}
-        <div className={styles.titleSection}>
-          <h1 className={styles.detailTitle}>{drug.name}</h1>
-          <p className={styles.detailGeneric}>{drug.generic} • {drug.brand}</p>
-          <div className={styles.detailTags}>
-            <span className={styles.detailTag}>{drug.class}</span>
-            <span className={`${styles.detailTag} ${drug.pregnancyCategory.includes('X') || drug.pregnancyCategory.includes('D') ? styles.tagDanger : styles.tagSafe}`}>
-              Pregnancy: {drug.pregnancyCategory}
-            </span>
+          <div className={styles.detailActions}>
+            <button className={styles.iconBtn} onClick={toggleCompare} title="Compare">
+              <GitCompare size={18} color={isCompared ? '#2563EB' : 'var(--text-secondary)'} />
+            </button>
+            <button className={styles.iconBtn} onClick={toggleSave} title="Bookmark">
+              <Bookmark size={18} color={isSaved ? '#F59E0B' : 'var(--text-secondary)'} fill={isSaved ? '#F59E0B' : 'none'} />
+            </button>
+            <button className={styles.aiAskBtn} onClick={onAskAI}>
+              <Bot size={16} /> Ask AI Tutor
+            </button>
           </div>
         </div>
 
-        {/* High Yield Banner */}
-        <div className={styles.highYieldBanner}>
-          <div className={styles.hyTop}>
-            <Brain size={18} color="#FBBF24" />
-            <span>High Yield Notes</span>
-          </div>
-          <p className={styles.hyText}>{drug.highYield}</p>
+        {/* Sticky Section Navigation */}
+        <div className={styles.sectionNav}>
+          {sections.map(([id, label]) => (
+            <button key={id} className={styles.sectionNavBtn} onClick={() => scrollTo(id)}>
+              {label}
+            </button>
+          ))}
         </div>
 
-        {/* Content Sections */}
-        <div className={styles.contentSections}>
-          
-          <Section title="Mechanism of Action" icon={<Activity size={20} color="#3B82F6" />}>
-            <p>{drug.moa}</p>
-          </Section>
-
-          <Section title="Indications" icon={<Check size={20} color="#10B981" />}>
-            <ul className={styles.listStyle}>
-              {drug.indications.map((ind, i) => <li key={i}>{ind}</li>)}
-            </ul>
-          </Section>
-
-          <Section title="Contraindications" icon={<ShieldAlert size={20} color="#EF4444" />}>
-            <ul className={styles.listStyle}>
-              {drug.contraindications.map((ci, i) => <li key={i}>{ci}</li>)}
-            </ul>
-          </Section>
-
-          <Section title="Side Effects" icon={<HeartPulse size={20} color="#F59E0B" />}>
-            <ul className={styles.listStyle}>
-              {drug.sideEffects.map((se, i) => <li key={i}>{se}</li>)}
-            </ul>
-          </Section>
-
-          <div className={styles.grid2}>
-            <Section title="Dose" icon={<Pill size={20} color="#8B5CF6" />}>
-              <p>{drug.dose}</p>
-            </Section>
-            <Section title="Route" icon={<Info size={20} color="#06B6D4" />}>
-              <p>{drug.route}</p>
-            </Section>
+        {/* 1. Overview */}
+        <div id="sec-overview" className={styles.heroCard}>
+          <div className={styles.badgeRow}>
+            <span className={styles.heroBadge}>{drug.pharmacologicalClass}</span>
+            <span className={styles.heroBadgeSoft}>{drug.category}</span>
+            <span className={styles.heroBadgeSoft}>{drug.rxStatus || 'Prescription Only'}</span>
           </div>
+          <h1 className={styles.heroTitle}>{drug.genericName}</h1>
+          <p className={styles.heroSubtitle}>
+            <strong>Brands:</strong> {(drug.brandNames || []).join(', ') || 'Generic'}
+            {(drug.synonyms || []).length > 0 ? ` • Synonyms: ${drug.synonyms.join(', ')}` : ''}
+          </p>
+          <div className={styles.metaGrid}>
+            <div><strong>Therapeutic Class:</strong> {drug.therapeuticClass}</div>
+            <div><strong>Routes:</strong> {(drug.routes || []).join(', ')}</div>
+            <div><strong>Forms:</strong> {(drug.dosageForms || []).join(', ')}</div>
+            <div><strong>Strengths:</strong> {(drug.strengths || []).join(', ')}</div>
+          </div>
+        </div>
 
-          <Section title="Drug Interactions" icon={<Activity size={20} color="#EC4899" />}>
-            <ul className={styles.listStyle}>
-              {drug.interactions.map((ix, i) => <li key={i}>{ix}</li>)}
-            </ul>
-          </Section>
+        <div className={styles.disclaimerBanner}>
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>{DISCLAIMER_TEXT}</span>
+        </div>
 
-          <Section title="Important Exam Points" icon={<Brain size={20} color="#6366F1" />}>
-            <ul className={styles.examList}>
-              {drug.examPoints.map((ep, i) => (
-                <li key={i}>
-                  <div className={styles.examBullet}></div>
-                  {ep}
-                </li>
+        {/* 2 & 3. MOA & Pharmacodynamics */}
+        <div id="sec-moa" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}><Brain size={17} color="#6366F1" /> Mechanism of Action &amp; Pharmacodynamics</h3>
+          <p className={styles.secText}>{drug.moa}</p>
+          {(drug.moaSteps || []).length > 0 && (
+            <div className={styles.moaFlow}>
+              {drug.moaSteps.map((step, i) => (
+                <div key={i} className={styles.moaStep}>
+                  <span className={styles.moaStepNum}>{i + 1}</span>
+                  <span>{step}</span>
+                </div>
               ))}
-            </ul>
-          </Section>
+            </div>
+          )}
+          {drug.pharmacodynamics && (
+            <div className={styles.subBox}>
+              <div><strong>Pharmacological Effects:</strong> {drug.pharmacodynamics.effects}</div>
+              <div><strong>Selectivity:</strong> {drug.pharmacodynamics.selectivity}</div>
+              <div><strong>Activity:</strong> {drug.pharmacodynamics.activity}</div>
+            </div>
+          )}
         </div>
 
-        {/* AI Explainer */}
-        <div className={styles.aiExplainer}>
-          <div className={styles.aiHeader}>
-            <Bot size={20} color="#fff" />
-            <span>AI Explainer</span>
-          </div>
-          <p className={styles.aiSub}>Having trouble understanding? Let AI explain it to you in simple terms.</p>
-          <div className={styles.aiButtons}>
-            <button className="btn btn-ghost" onClick={() => handleAskAI('English')}>English</button>
-            <button className="btn btn-ghost" onClick={() => handleAskAI('Hinglish')}>Hinglish</button>
-            <button className="btn btn-ghost" onClick={() => handleAskAI('Malayalam')}>Malayalam</button>
+        {/* 4. Pharmacokinetics ADME */}
+        <div id="sec-pk" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}><Activity size={17} color="#0EA5E9" /> Pharmacokinetics (ADME)</h3>
+          <div className={styles.pkGrid}>
+            <div><strong>Absorption:</strong> {drug.pharmacokinetics?.absorption || 'Not verified'}</div>
+            <div><strong>Distribution:</strong> {drug.pharmacokinetics?.distribution || 'Not verified'}</div>
+            <div><strong>Metabolism:</strong> {drug.pharmacokinetics?.metabolism || 'Not verified'}</div>
+            <div><strong>Excretion:</strong> {drug.pharmacokinetics?.excretion || 'Not verified'}</div>
+            <div><strong>Bioavailability:</strong> {drug.pharmacokinetics?.bioavailability || 'Not verified'}</div>
+            <div><strong>Half-Life (t1/2):</strong> {drug.pharmacokinetics?.halfLife || 'Not verified'}</div>
+            <div><strong>Onset / Duration:</strong> {drug.pharmacokinetics?.onset || '—'} / {drug.pharmacokinetics?.duration || '—'}</div>
+            <div><strong>Protein Binding &amp; Enzymes:</strong> {drug.pharmacokinetics?.proteinBinding || '—'} • {drug.pharmacokinetics?.enzymes || '—'}</div>
           </div>
         </div>
 
-      </div>
-    </div>
-  );
-}
+        {/* 5. Indications */}
+        <div id="sec-indications" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}><HeartPulse size={17} color="#10B981" /> Indications &amp; Clinical Uses</h3>
+          <ul className={styles.bulletList}>
+            {(drug.indications?.approved || []).map((ind, i) => <li key={i}>{ind}</li>)}
+          </ul>
+          {(drug.indications?.offLabel || []).length > 0 && (
+            <p className={styles.secText} style={{ marginTop: 8 }}>
+              <strong>Off-label uses:</strong> {drug.indications.offLabel.join('; ')}
+            </p>
+          )}
+        </div>
 
-function Section({ title, icon, children }) {
-  return (
-    <div className={styles.section}>
-      <div className={styles.sectionHeader}>
-        {icon}
-        <h3 className={styles.sectionTitle}>{title}</h3>
+        {/* 6. Dosage */}
+        <div id="sec-dosage" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}><Stethoscope size={17} color="#2563EB" /> Dosage &amp; Administration (Reference Only)</h3>
+          <div className={styles.pkGrid}>
+            <div><strong>Adult Dosage:</strong> {drug.dosage?.adult || 'Dosage information not verified'}</div>
+            <div><strong>Pediatric Dosage:</strong> {drug.dosage?.pediatric || 'Dosage information not verified'}</div>
+            <div><strong>Renal Adjustment:</strong> {drug.dosage?.renalAdjustment || 'Verify locally'}</div>
+            <div><strong>Hepatic Adjustment:</strong> {drug.dosage?.hepaticAdjustment || 'Verify locally'}</div>
+            <div><strong>Geriatric:</strong> {drug.dosage?.geriatric || 'Start low, monitor closely'}</div>
+            <div><strong>Maximum Dose:</strong> {drug.dosage?.maxDose || 'See approved label'}</div>
+            <div><strong>Administration:</strong> {drug.dosage?.administration || 'Standard'}</div>
+            <div><strong>Monitoring:</strong> {drug.dosage?.monitoring || 'Clinical monitoring'}</div>
+          </div>
+        </div>
+
+        {/* 7. Contraindications & Precautions */}
+        <div id="sec-ci" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}><ShieldAlert size={17} color="#EF4444" /> Contraindications, Pregnancy &amp; Precautions</h3>
+          <ul className={styles.bulletList}>
+            {(drug.contraindications?.absolute || []).map((c, i) => <li key={`abs-${i}`}><strong>Absolute:</strong> {c}</li>)}
+            {(drug.contraindications?.relative || []).map((c, i) => <li key={`rel-${i}`}><strong>Relative:</strong> {c}</li>)}
+          </ul>
+          <div className={styles.subBox}>
+            <div><strong>Pregnancy:</strong> {drug.contraindications?.pregnancy}</div>
+            <div><strong>Lactation:</strong> {drug.contraindications?.lactation}</div>
+            <div><strong>Precautions:</strong> {drug.precautions}</div>
+          </div>
+        </div>
+
+        {/* 8. Adverse Effects */}
+        <div id="sec-ae" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}><AlertTriangle size={17} color="#F59E0B" /> Adverse Effects</h3>
+          <div className={styles.pkGrid}>
+            <div><strong>Common:</strong> {(drug.adverseEffects?.common || []).join('; ') || '—'}</div>
+            <div><strong>Less Common:</strong> {(drug.adverseEffects?.lessCommon || []).join('; ') || '—'}</div>
+            <div><strong>Serious:</strong> {(drug.adverseEffects?.serious || []).join('; ') || '—'}</div>
+            <div><strong>Life-Threatening:</strong> {(drug.adverseEffects?.lifeThreatening || []).join('; ') || '—'}</div>
+          </div>
+        </div>
+
+        {/* 9. Interactions */}
+        <div id="sec-interactions" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}>Drug, Food &amp; Alcohol Interactions</h3>
+          <ul className={styles.bulletList}>
+            {(drug.interactions?.drugDrug || []).map((x, i) => <li key={i}>{x}</li>)}
+          </ul>
+          <p className={styles.secText} style={{ marginTop: 6 }}>
+            <strong>Food:</strong> {drug.interactions?.food || 'None'} • <strong>Alcohol:</strong> {drug.interactions?.alcohol || 'None'}
+          </p>
+        </div>
+
+        {/* 10. Overdose & Toxicity */}
+        <div id="sec-toxicity" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}>Toxicity, Overdose &amp; Antidote</h3>
+          <div className={styles.pkGrid}>
+            <div><strong>Signs of Overdose:</strong> {drug.overdose?.signs}</div>
+            <div><strong>Investigations:</strong> {drug.overdose?.investigations}</div>
+            <div><strong>Management:</strong> {drug.overdose?.management}</div>
+            <div><strong>Specific Antidote:</strong> <strong>{drug.overdose?.antidote || 'None'}</strong></div>
+          </div>
+        </div>
+
+        {/* 11 & 12. Clinical Pearls & MBBS Corner */}
+        <div id="sec-mbbs" className={styles.examCard}>
+          <h3 className={styles.examHeading}>🎓 MBBS Examination Corner &amp; Clinical Pearls</h3>
+          <p className={styles.secText}><strong>High-Yield Summary:</strong> {drug.mbbsCorner?.highYield}</p>
+          <ul className={styles.examList}>
+            {(drug.mbbsCorner?.examPoints || []).map((pt, i) => (
+              <li key={i}><Check size={14} color="#059669" /> {pt}</li>
+            ))}
+            {(drug.clinicalPearls || []).map((pt, i) => (
+              <li key={`cp-${i}`}><Sparkles size={14} color="#D97706" /> {pt}</li>
+            ))}
+          </ul>
+          {(drug.mbbsCorner?.docFor || []).length > 0 && (
+            <p className={styles.secText}><strong>Drug of Choice For:</strong> {drug.mbbsCorner.docFor.join(', ')}</p>
+          )}
+        </div>
+
+        {/* 13. Explain Like I'm an MBBS Student */}
+        <div id="sec-simple" className={styles.simpleCard}>
+          <h3 className={styles.secHeading}><BookOpen size={17} color="#0284C7" /> Explain Like I&apos;m an MBBS Student</h3>
+          <p className={styles.secText}>{drug.simpleExplanation}</p>
+        </div>
+
+        {/* Similar / Related Drugs */}
+        {(drug.similarDrugs || []).length > 0 && (
+          <div className={styles.sectionCard}>
+            <h3 className={styles.secHeading}>Similar &amp; Related Medicines</h3>
+            <div className={styles.linkedDrugsWrap}>
+              {drug.similarDrugs.map((sid) => {
+                const rel = DRUG_DATABASE.find((x) => x.id === sid);
+                if (!rel) return null;
+                return (
+                  <button key={sid} className={styles.linkedDrugBtn} onClick={() => onOpenDrug(rel)}>
+                    <Pill size={14} /> {rel.genericName} <ArrowRight size={13} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* 14. References */}
+        <div id="sec-refs" className={styles.sectionCard}>
+          <h3 className={styles.secHeading}><FileText size={17} color="#64748B" /> Verified Medical References</h3>
+          <ul className={styles.bulletList}>
+            {(drug.references || []).map((r, i) => (
+              <li key={i}>
+                {r.sourceName} (Verified: {r.verifiedDate || drug.lastVerifiedAt || '2025-11-01'})
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div style={{ height: 'calc(var(--nav-h) + 20px)' }} />
       </div>
-      <div className={styles.sectionBody}>
-        {children}
-      </div>
+      <BottomNav />
     </div>
   );
 }

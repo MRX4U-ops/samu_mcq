@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { MCQ_REPOSITORY } from '../data/index.js';
+import { findDrugMentionInText } from '../data/drugDatabase.js';
 import { recordAttempt } from '../lib/revisionEngine';
 import Navbar from '../components/Navbar';
 import { ArrowLeft, ArrowRight, Clock, CheckCircle2, XCircle, Trophy, RotateCcw, Home, Sparkles, Copy, Check, Zap } from 'lucide-react';
@@ -688,6 +689,19 @@ export default function QuizPage() {
                         >
                           <Sparkles size={13} /> Ask AI Explanation
                         </button>
+                        {(() => {
+                          const matchedDrug = findDrugMentionInText(`${q.question} ${q.options[correct] || ''}`);
+                          if (!matchedDrug) return null;
+                          return (
+                            <button
+                              type="button"
+                              className={styles.askAiMiniBtn}
+                              onClick={() => navigate(`/drugs?q=${encodeURIComponent(matchedDrug.genericName.split('(')[0].trim())}`)}
+                            >
+                              💊 View {matchedDrug.genericName.split('(')[0].trim()} in Drug DB
+                            </button>
+                          );
+                        })()}
                       </div>
                     </div>
                   );
