@@ -1,6 +1,7 @@
 const { TelegramClient, Api } = require('telegram');
 const { StringSession } = require('telegram/sessions');
 const { spawn } = require('child_process');
+const http = require('http');
 const bigInt = require('big-integer');
 const {
   PORT,
@@ -430,27 +431,126 @@ async function streamMedia(messageId, req, res, channel = 'default') {
     return res.status(403).json({ error: 'Video downloading is disabled.' });
   }
 
+  const isDownload = !isVideoStream && req.query.download === '1';
+  const disposition = isDownload ? 'attachment' : 'inline';
+
+  const serveByteRange = async (inReq, outRes) => {
+    const rangeHeader = inReq.headers.range;
+    if (rangeHeader && totalSize > 0) {
+      const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
+      if (!match) {
+        return outRes.status(416).set('Content-Range', `bytes */${totalSize}`).end();
+      }
+
+      const start = parseInt(match[1], 10);
+      const maxChunk = 2 * 1024 * 1024;
+      const requestedEnd = match[2] ? parseInt(match[2], 10) : start + maxChunk - 1;
+      const end = Math.min(requestedEnd, totalSize - 1);
+
+      if (start >= totalSize || start > end) {
+        return outRes.status(416).set('Content-Range', `bytes */${totalSize}`).end();
+      }
+
+      const chunkLength = end - start + 1;
+      outRes.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': chunkLength,
+        'Content-Type': mimeType,
+        'Content-Disposition': `${disposition}; filename="${encodeURIComponent(fileName)}"`,
+        'Cache-Control': 'public, max-age=3600',
+      });
+
+      const alignOffset = Math.floor(start / 4096) * 4096;
+      let skipBytes = start - alignOffset;
+      let sentBytes = 0;
+
+      const iter = tgClient.iterDownload({
+        file: msg.media,
+        offset: bigInt(alignOffset),
+        requestSize: 512 * 1024,
+        fileSize: doc.size,
+      });
+
+      for await (const chunk of iter) {
+        if (outRes.destroyed || outRes.writableEnded) break;
+
+        let buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        if (skipBytes > 0) {
+          if (buf.length <= skipBytes) {
+            skipBytes -= buf.length;
+            continue;
+          }
+          buf = buf.subarray(skipBytes);
+          skipBytes = 0;
+        }
+
+        const remaining = chunkLength - sentBytes;
+        if (buf.length > remaining) {
+          buf = buf.subarray(0, remaining);
+        }
+
+        outRes.write(buf);
+        sentBytes += buf.length;
+        if (sentBytes >= chunkLength) break;
+      }
+
+      if (!outRes.writableEnded) outRes.end();
+      return;
+    }
+
+    outRes.writeHead(200, {
+      'Accept-Ranges': 'bytes',
+      'Content-Length': totalSize,
+      'Content-Type': mimeType,
+      'Content-Disposition': `${disposition}; filename="${encodeURIComponent(fileName)}"`,
+      'Cache-Control': 'public, max-age=3600',
+    });
+
+    const iter = tgClient.iterDownload({
+      file: msg.media,
+      offset: bigInt(0),
+      requestSize: 512 * 1024,
+      fileSize: doc.size,
+    });
+
+    for await (const chunk of iter) {
+      if (outRes.destroyed || outRes.writableEnded) break;
+      outRes.write(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    }
+
+    if (!outRes.writableEnded) outRes.end();
+  };
+
   // Real-time resolution transcoding when user picks a specific quality (144p..1024p)
   const requestedQuality = String(req.query.quality || '').replace(/p$/i, '').trim();
   const preset = isVideoStream ? QUALITY_PRESETS[requestedQuality] : null;
   if (preset && ffmpegPath) {
     const startSec = Math.max(0, Number(req.query.start) || 0);
-    const token = req.query.token || (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-    const port = PORT || process.env.PORT || 5000;
-    const loopbackUrl = `http://127.0.0.1:${port}/api/telegram/stream/${encodeURIComponent(messageId)}?channel=${encodeURIComponent(channel)}&quality=original&token=${encodeURIComponent(token)}`;
 
-    res.writeHead(200, {
-      'Content-Type': 'video/mp4',
-      'Cache-Control': 'no-store',
-      'X-Stream-Quality': `${requestedQuality}p`,
+    // Ephemeral localhost-only byte-range server so ffmpeg can read moov atom & seek directly
+    const internalServer = http.createServer((sReq, sRes) => {
+      serveByteRange(sReq, sRes).catch((err) => {
+        if (!sRes.headersSent) sRes.writeHead(500);
+        if (!sRes.writableEnded) sRes.end();
+        console.warn('[telegramService] internal range error:', err.message);
+      });
     });
+
+    await new Promise((resolve, reject) => {
+      internalServer.once('error', reject);
+      internalServer.listen(0, '127.0.0.1', resolve);
+    });
+
+    const addr = internalServer.address();
+    const internalUrl = `http://127.0.0.1:${addr.port}/video.mp4`;
 
     const ffArgs = [
       '-hide_banner',
       '-loglevel', 'error',
       ...(startSec > 0 ? ['-ss', String(startSec)] : []),
-      '-i', loopbackUrl,
-      '-vf', `scale=-2:'min(${preset.height},ih)'`,
+      '-i', internalUrl,
+      '-vf', `scale=-2:${preset.height}`,
       '-c:v', 'libx264',
       '-preset', 'ultrafast',
       '-tune', 'zerolatency',
@@ -468,27 +568,64 @@ async function streamMedia(messageId, req, res, channel = 'default') {
     ];
 
     const ff = spawn(ffmpegPath, ffArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
-    ff.stdout.pipe(res);
 
+    let sentAnyData = false;
     let stderrBuf = '';
+    let cleaned = false;
+
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      try {
+        if (!ff.killed) ff.kill('SIGKILL');
+      } catch {}
+      try {
+        internalServer.close();
+      } catch {}
+    };
+
+    req.on('close', cleanup);
+    res.on('close', cleanup);
+
     ff.stderr.on('data', (chunk) => {
       if (stderrBuf.length < 1024) stderrBuf += chunk.toString();
     });
 
-    const cleanup = () => {
-      try {
-        if (!ff.killed) ff.kill('SIGKILL');
-      } catch {}
-    };
-    req.on('close', cleanup);
-    res.on('close', cleanup);
+    ff.stdout.on('data', (chunk) => {
+      if (res.destroyed || res.writableEnded) {
+        cleanup();
+        return;
+      }
+      if (!sentAnyData) {
+        sentAnyData = true;
+        res.writeHead(200, {
+          'Content-Type': 'video/mp4',
+          'Cache-Control': 'no-store',
+          'X-Stream-Quality': `${requestedQuality}p`,
+        });
+      }
+      res.write(chunk);
+    });
 
-    ff.on('error', (err) => {
+    ff.on('error', async (err) => {
       console.error('[telegramService] ffmpeg spawn error:', err.message);
       cleanup();
-      if (!res.writableEnded) res.end();
+      if (!sentAnyData && !res.headersSent) {
+        await serveByteRange(req, res).catch(() => {});
+      } else if (!res.writableEnded) {
+        res.end();
+      }
     });
-    ff.on('close', (code) => {
+
+    ff.on('close', async (code) => {
+      cleanup();
+      if (!sentAnyData && !res.headersSent) {
+        if (stderrBuf) {
+          console.warn(`[telegramService] ffmpeg (${requestedQuality}p) fallback (${code}):`, stderrBuf.trim());
+        }
+        await serveByteRange(req, res).catch(() => {});
+        return;
+      }
       if (code && code !== 0 && stderrBuf) {
         console.warn(`[telegramService] ffmpeg (${requestedQuality}p) exited ${code}:`, stderrBuf.trim());
       }
@@ -497,97 +634,7 @@ async function streamMedia(messageId, req, res, channel = 'default') {
     return;
   }
 
-  const isDownload = !isVideoStream && req.query.download === '1';
-  const disposition = isDownload ? 'attachment' : 'inline';
-
-  const rangeHeader = req.headers.range;
-  if (rangeHeader && totalSize > 0) {
-    const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
-    if (!match) {
-      return res.status(416).set('Content-Range', `bytes */${totalSize}`).end();
-    }
-
-    const start = parseInt(match[1], 10);
-    // Stream up to 2MB per range chunk for responsive seeking
-    const maxChunk = 2 * 1024 * 1024;
-    const requestedEnd = match[2] ? parseInt(match[2], 10) : start + maxChunk - 1;
-    const end = Math.min(requestedEnd, totalSize - 1);
-
-    if (start >= totalSize || start > end) {
-      return res.status(416).set('Content-Range', `bytes */${totalSize}`).end();
-    }
-
-    const chunkLength = end - start + 1;
-    res.writeHead(206, {
-      'Content-Range': `bytes ${start}-${end}/${totalSize}`,
-      'Accept-Ranges': 'bytes',
-      'Content-Length': chunkLength,
-      'Content-Type': mimeType,
-      'Content-Disposition': `${disposition}; filename="${encodeURIComponent(fileName)}"`,
-      'Cache-Control': 'public, max-age=3600',
-    });
-
-    // GramJS iterDownload requires offset aligned to 4096 bytes
-    const alignOffset = Math.floor(start / 4096) * 4096;
-    let skipBytes = start - alignOffset;
-    let sentBytes = 0;
-
-    const iter = tgClient.iterDownload({
-      file: msg.media,
-      offset: bigInt(alignOffset),
-      requestSize: 512 * 1024,
-      fileSize: doc.size,
-    });
-
-    for await (const chunk of iter) {
-      if (res.destroyed || res.writableEnded) break;
-
-      let buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      if (skipBytes > 0) {
-        if (buf.length <= skipBytes) {
-          skipBytes -= buf.length;
-          continue;
-        }
-        buf = buf.subarray(skipBytes);
-        skipBytes = 0;
-      }
-
-      const remaining = chunkLength - sentBytes;
-      if (buf.length > remaining) {
-        buf = buf.subarray(0, remaining);
-      }
-
-      res.write(buf);
-      sentBytes += buf.length;
-      if (sentBytes >= chunkLength) break;
-    }
-
-    res.end();
-    return;
-  }
-
-  // Full file stream (used by PDFs or direct downloads)
-  res.writeHead(200, {
-    'Accept-Ranges': 'bytes',
-    'Content-Length': totalSize,
-    'Content-Type': mimeType,
-    'Content-Disposition': `${disposition}; filename="${encodeURIComponent(fileName)}"`,
-    'Cache-Control': 'public, max-age=3600',
-  });
-
-  const iter = tgClient.iterDownload({
-    file: msg.media,
-    offset: bigInt(0),
-    requestSize: 512 * 1024,
-    fileSize: doc.size,
-  });
-
-  for await (const chunk of iter) {
-    if (res.destroyed || res.writableEnded) break;
-    res.write(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  }
-
-  res.end();
+  await serveByteRange(req, res);
 }
 
 async function getThumbnail(messageId, res, channel = 'default') {
