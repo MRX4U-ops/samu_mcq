@@ -49,7 +49,7 @@ async function readJson(filePath, fallback) {
 
 async function writeJson(filePath, payload) {
   await ensureBucket();
-  const body = Buffer.from(JSON.stringify(payload, null, 2), 'utf8');
+  const body = Buffer.from(JSON.stringify(payload), 'utf8');
   const { error } = await supabaseAdmin.storage
     .from(STATE_BUCKET)
     .upload(filePath, body, { upsert: true, contentType: 'application/json' });
@@ -72,7 +72,9 @@ async function getAllDrugs(force = false) {
       createdAt: d.createdAt || '2025-11-01T00:00:00.000Z',
       updatedAt: d.updatedAt || '2025-11-01T00:00:00.000Z',
     }));
-    await writeJson(DRUGS_FILE, stored);
+    await writeJson(DRUGS_FILE, stored).catch((err) => {
+      console.warn('[drugStore] seed drugs sync skipped:', err.message);
+    });
   } else {
     // Merge any newly added seed drugs without overwriting existing admin edits
     const existingIds = new Set(stored.map((d) => d.id));
@@ -83,7 +85,9 @@ async function getAllDrugs(force = false) {
     }));
     if (additions.length > 0) {
       stored = [...stored, ...additions];
-      await writeJson(DRUGS_FILE, stored);
+      await writeJson(DRUGS_FILE, stored).catch((err) => {
+        console.warn('[drugStore] seed drugs merge skipped:', err.message);
+      });
     }
   }
   cachedDrugs = stored;
@@ -98,13 +102,17 @@ async function getAllClassifications(force = false) {
   let stored = await readJson(CLASSES_FILE, null);
   if (!Array.isArray(stored) || stored.length === 0) {
     stored = DRUG_CLASSIFICATIONS;
-    await writeJson(CLASSES_FILE, stored);
+    await writeJson(CLASSES_FILE, stored).catch((err) => {
+      console.warn('[drugStore] seed classes sync skipped:', err.message);
+    });
   } else {
     const existingIds = new Set(stored.map((c) => c.id));
     const additions = DRUG_CLASSIFICATIONS.filter((c) => c && c.id && !existingIds.has(c.id));
     if (additions.length > 0) {
       stored = [...stored, ...additions];
-      await writeJson(CLASSES_FILE, stored);
+      await writeJson(CLASSES_FILE, stored).catch((err) => {
+        console.warn('[drugStore] seed classes merge skipped:', err.message);
+      });
     }
   }
   cachedClasses = stored;
