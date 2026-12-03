@@ -116,8 +116,17 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
 
   const [activeMedia, setActiveMedia] = useState(null);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [videoQuality, setVideoQuality] = useState(() => {
+    try {
+      return localStorage.getItem('samu_video_quality') || 'original';
+    } catch {
+      return 'original';
+    }
+  });
+  const [streamStart, setStreamStart] = useState(0);
   const [accessToken, setAccessToken] = useState('');
   const videoRef = useRef(null);
+  const pendingSeekRef = useRef(null);
 
   const getToken = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -202,10 +211,15 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   }, [filter, selectedTopicId]);
 
   useEffect(() => {
+    setStreamStart(0);
+    pendingSeekRef.current = null;
+  }, [activeMedia?.id]);
+
+  useEffect(() => {
     if (videoRef.current) {
       videoRef.current.playbackRate = playbackRate;
     }
-  }, [playbackRate, activeMedia]);
+  }, [playbackRate, activeMedia, videoQuality]);
 
   const filteredItems = items.filter((item) => {
     if (!search.trim()) return true;
@@ -225,11 +239,42 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       })
     : topics;
 
-  const streamUrl = (id, download = false) => {
+  const QUALITY_PRESETS = [
+    { id: '144', label: '144p', rate: '~1.2 MB/min' },
+    { id: '240', label: '240p', rate: '~2.3 MB/min' },
+    { id: '360', label: '360p', rate: '~4.0 MB/min' },
+    { id: '480', label: '480p', rate: '~6.7 MB/min' },
+    { id: '720', label: '720p', rate: '~12 MB/min' },
+    { id: '1024', label: '1024p', rate: '~20 MB/min' },
+    { id: 'original', label: 'Original', rate: 'Full data' },
+  ];
+
+  const handleQualitySwitch = (qId) => {
+    if (qId === videoQuality) return;
+    const v = videoRef.current;
+    const curPos = v ? (videoQuality !== 'original' ? streamStart : 0) + (v.currentTime || 0) : 0;
+    try {
+      localStorage.setItem('samu_video_quality', qId);
+    } catch {}
+    if (qId === 'original') {
+      pendingSeekRef.current = curPos;
+      setStreamStart(0);
+    } else {
+      pendingSeekRef.current = null;
+      setStreamStart(Math.floor(curPos));
+    }
+    setVideoQuality(qId);
+  };
+
+  const streamUrl = (id, download = false, quality = 'original', startSec = 0) => {
     const p = new URLSearchParams();
     if (download) p.set('download', '1');
     if (channel !== 'default') p.set('channel', channel);
     if (accessToken) p.set('token', accessToken);
+    if (!download && quality && quality !== 'original') {
+      p.set('quality', quality);
+      if (startSec > 0) p.set('start', String(Math.floor(startSec)));
+    }
     const qs = p.toString() ? `?${p.toString()}` : '';
     return `${API_BASE_URL}/api/telegram/stream/${id}${qs}`;
   };
@@ -685,12 +730,23 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                 <>
                   <video
                     ref={videoRef}
-                    key={activeMedia.id}
-                    src={streamUrl(activeMedia.id)}
+                    key={`${activeMedia.id}-${videoQuality}-${streamStart}`}
+                    src={streamUrl(activeMedia.id, false, videoQuality, streamStart)}
                     controls
                     controlsList="nodownload"
                     disablePictureInPicture
                     onContextMenu={(e) => e.preventDefault()}
+                    onLoadedMetadata={(e) => {
+                      const v = e.currentTarget;
+                      v.playbackRate = playbackRate;
+                      if (pendingSeekRef.current !== null && pendingSeekRef.current > 0) {
+                        const target = pendingSeekRef.current;
+                        pendingSeekRef.current = null;
+                        if (target < (v.duration || Infinity) - 1) {
+                          v.currentTime = target;
+                        }
+                      }
+                    }}
                     autoPlay
                     playsInline
                     className={styles.videoPlayer}
@@ -707,6 +763,25 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                         {rate}x
                       </button>
                     ))}
+                  </div>
+                  <div className={styles.qualityBar}>
+                    <span className={styles.qualityLabel}>Quality:</span>
+                    <div className={styles.qualityPills}>
+                      {QUALITY_PRESETS.map((q) => (
+                        <button
+                          type="button"
+                          key={q.id}
+                          className={`${styles.speedBtn} ${videoQuality === q.id ? styles.qualityBtnActive : ''}`}
+                          onClick={() => handleQualitySwitch(q.id)}
+                          title={`Stream at ${q.label} (${q.rate})`}
+                        >
+                          {q.label}
+                        </button>
+                      ))}
+                    </div>
+                    <span className={styles.qualityDataHint}>
+                      Data: {QUALITY_PRESETS.find((q) => q.id === videoQuality)?.rate || 'Full data'}
+                    </span>
                   </div>
                 </>
               ) : activeMedia.type === 'note' ? (

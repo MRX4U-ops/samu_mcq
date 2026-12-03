@@ -72,6 +72,9 @@ router.get('/feed', protect, requireActiveSubscription, async (req, res) => {
 // GET /api/telegram/stream/:messageId
 router.get('/stream/:messageId', attachQueryToken, protect, requireActiveSubscription, async (req, res) => {
   const channel = req.query.channel === 'notes' ? 'notes' : 'default';
+  // Allow long-lived video streams (e.g. transcoded lectures) without hitting 30s requestTimeout
+  req.setTimeout(0);
+  res.setTimeout(0);
   try {
     await telegramService.streamMedia(req.params.messageId, req, res, channel);
   } catch (err) {

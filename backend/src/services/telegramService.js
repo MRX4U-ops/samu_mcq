@@ -1,7 +1,9 @@
 const { TelegramClient, Api } = require('telegram');
 const { StringSession } = require('telegram/sessions');
+const { spawn } = require('child_process');
 const bigInt = require('big-integer');
 const {
+  PORT,
   TELEGRAM_API_ID,
   TELEGRAM_API_HASH,
   TELEGRAM_SESSION_STRING,
@@ -9,6 +11,22 @@ const {
   TELEGRAM_NOTES_GROUP_ID,
 } = require('../config/env');
 const paymentStore = require('./paymentStore');
+
+let ffmpegPath = null;
+try {
+  ffmpegPath = require('ffmpeg-static');
+} catch {
+  ffmpegPath = null;
+}
+
+const QUALITY_PRESETS = {
+  '144':  { height: 144,  vBitrate: '120k',  maxrate: '150k',  bufsize: '300k',  aBitrate: '48k',  ac: '1' },
+  '240':  { height: 240,  vBitrate: '250k',  maxrate: '320k',  bufsize: '640k',  aBitrate: '64k',  ac: '2' },
+  '360':  { height: 360,  vBitrate: '450k',  maxrate: '600k',  bufsize: '1200k', aBitrate: '96k',  ac: '2' },
+  '480':  { height: 480,  vBitrate: '800k',  maxrate: '1000k', bufsize: '2000k', aBitrate: '96k',  ac: '2' },
+  '720':  { height: 720,  vBitrate: '1500k', maxrate: '2000k', bufsize: '4000k', aBitrate: '128k', ac: '2' },
+  '1024': { height: 1024, vBitrate: '2600k', maxrate: '3200k', bufsize: '6400k', aBitrate: '128k', ac: '2' },
+};
 
 let client = null;
 let connectingPromise = null;
@@ -410,6 +428,73 @@ async function streamMedia(messageId, req, res, channel = 'default') {
   // Block direct download or opening video stream URL directly in a browser tab
   if (isVideoStream && (req.query.download === '1' || (req.headers.accept && req.headers.accept.includes('text/html') && !req.headers.range))) {
     return res.status(403).json({ error: 'Video downloading is disabled.' });
+  }
+
+  // Real-time resolution transcoding when user picks a specific quality (144p..1024p)
+  const requestedQuality = String(req.query.quality || '').replace(/p$/i, '').trim();
+  const preset = isVideoStream ? QUALITY_PRESETS[requestedQuality] : null;
+  if (preset && ffmpegPath) {
+    const startSec = Math.max(0, Number(req.query.start) || 0);
+    const token = req.query.token || (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const port = PORT || process.env.PORT || 5000;
+    const loopbackUrl = `http://127.0.0.1:${port}/api/telegram/stream/${encodeURIComponent(messageId)}?channel=${encodeURIComponent(channel)}&quality=original&token=${encodeURIComponent(token)}`;
+
+    res.writeHead(200, {
+      'Content-Type': 'video/mp4',
+      'Cache-Control': 'no-store',
+      'X-Stream-Quality': `${requestedQuality}p`,
+    });
+
+    const ffArgs = [
+      '-hide_banner',
+      '-loglevel', 'error',
+      ...(startSec > 0 ? ['-ss', String(startSec)] : []),
+      '-i', loopbackUrl,
+      '-vf', `scale=-2:'min(${preset.height},ih)'`,
+      '-c:v', 'libx264',
+      '-preset', 'ultrafast',
+      '-tune', 'zerolatency',
+      '-b:v', preset.vBitrate,
+      '-maxrate', preset.maxrate,
+      '-bufsize', preset.bufsize,
+      '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac',
+      '-b:a', preset.aBitrate,
+      '-ac', preset.ac,
+      '-threads', '2',
+      '-f', 'mp4',
+      '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
+      'pipe:1',
+    ];
+
+    const ff = spawn(ffmpegPath, ffArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
+    ff.stdout.pipe(res);
+
+    let stderrBuf = '';
+    ff.stderr.on('data', (chunk) => {
+      if (stderrBuf.length < 1024) stderrBuf += chunk.toString();
+    });
+
+    const cleanup = () => {
+      try {
+        if (!ff.killed) ff.kill('SIGKILL');
+      } catch {}
+    };
+    req.on('close', cleanup);
+    res.on('close', cleanup);
+
+    ff.on('error', (err) => {
+      console.error('[telegramService] ffmpeg spawn error:', err.message);
+      cleanup();
+      if (!res.writableEnded) res.end();
+    });
+    ff.on('close', (code) => {
+      if (code && code !== 0 && stderrBuf) {
+        console.warn(`[telegramService] ffmpeg (${requestedQuality}p) exited ${code}:`, stderrBuf.trim());
+      }
+      if (!res.writableEnded) res.end();
+    });
+    return;
   }
 
   const isDownload = !isVideoStream && req.query.download === '1';
