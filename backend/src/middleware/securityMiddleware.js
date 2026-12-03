@@ -73,7 +73,8 @@ const aiLimiter = rateLimit({
 
 const sessionLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 40,
+  max: 240,
+  keyGenerator: keyByUserOrIp,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many session requests. Please try again later.' },

@@ -61,7 +61,19 @@ export function AuthProvider({ children }) {
         const { data: { session } } = await supabase.auth.getSession();
         const token = session?.access_token;
         if (!token) return;
-        const localSid = localStorage.getItem(DEVICE_SESSION_KEY) || '';
+        let localSid = localStorage.getItem(DEVICE_SESSION_KEY) || '';
+        if (!localSid) {
+          localSid = createDeviceSessionId();
+          await fetch(`${API_BASE_URL}/api/users/session/claim`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ sessionId: localSid }),
+          }).catch(() => {});
+          return;
+        }
         const params = new URLSearchParams({
           sessionId: localSid,
         });
@@ -85,10 +97,9 @@ export function AuthProvider({ children }) {
       }
     };
 
-    // Check immediately (after a grace period for session/claim to propagate), on tab focus/visibility, and every 15 seconds
-    // Use 10s initial delay to allow session/claim POST to complete before first check
+    // Check after 10s grace period, on tab focus/visibility, and every 60 seconds
     const initTimer = setTimeout(verifySingleDevice, 10000);
-    const interval = setInterval(verifySingleDevice, 15000);
+    const interval = setInterval(verifySingleDevice, 60000);
     const onFocus = () => verifySingleDevice();
     const onVis = () => {
       if (document.visibilityState === 'visible') verifySingleDevice();
@@ -195,11 +206,17 @@ export function AuthProvider({ children }) {
     // NOTE: Do NOT call supabase.auth.signOut({ scope: 'others' }) here — it may sign out the
     // current user too with the anon key, causing an immediate white screen / logout loop.
     try {
-      await fetch(`${API_BASE_URL}/api/users/session/claim`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: data.user.id, sessionId: newSid }),
-      });
+      const accessToken = data?.session?.access_token;
+      if (accessToken) {
+        await fetch(`${API_BASE_URL}/api/users/session/claim`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ userId: data.user.id, sessionId: newSid }),
+        });
+      }
     } catch (e) {
       console.warn('Single-device sync warning:', e);
     }
@@ -228,10 +245,14 @@ export function AuthProvider({ children }) {
     const { data, error } = await supabase.auth.verifyOtp({ email, token, type });
     if (error) throw error;
     try {
-      if (data?.user?.id) {
+      const accessToken = data?.session?.access_token;
+      if (data?.user?.id && accessToken) {
         await fetch(`${API_BASE_URL}/api/users/session/claim`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
           body: JSON.stringify({ userId: data.user.id, sessionId: newSid }),
         });
       }
