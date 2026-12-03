@@ -445,8 +445,8 @@ export default function QuizPage() {
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
           body: JSON.stringify({
             topicId: topicDbId || topicId,
-            topicTitle: topicTitle || title || 'Topic',
-            subjectName: subjectTitle || '',
+            topicTitle: title || 'Topic',
+            subjectName: state?.subjectTitle || '',
             total: totalCount,
             correct: correctCount,
             wrong: wrongCount,
@@ -705,15 +705,15 @@ export default function QuizPage() {
                           variant="pill"
                           size={14}
                           item={{
-                            content_type: taskType === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
+                            content_type: mode === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
                             content_id: String(q._id || q.id || `${topicId}_${qi}`),
                             title: q.question,
                             description: q.options?.[correct] ? `Correct Answer: ${q.options[correct]}` : '',
-                            subject: subjectTitle || '',
-                            topic: topicTitle || '',
+                            subject: state?.subjectTitle || '',
+                            topic: title || '',
                             folder_name: 'Important MCQs',
-                            target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(taskType || 'test')}`,
-                            metadata: { topicId, taskType, questionId: q._id || q.id, subjectTitle, topicTitle },
+                            target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(mode || 'test')}`,
+                            metadata: { topicId, mode, questionId: q._id || q.id, subjectTitle: state?.subjectTitle || '', topicTitle: title || '' },
                           }}
                         />
                         <button
@@ -795,15 +795,15 @@ export default function QuizPage() {
           {q && (
             <BookmarkButton
               item={{
-                content_type: taskType === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
+                content_type: mode === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
                 content_id: String(q._id || q.id || `${topicId}_${currentIdx}`),
                 title: q.question,
                 description: q.options?.[q.correctIndex] ? `Answer: ${q.options[q.correctIndex]}` : '',
-                subject: subjectTitle || '',
-                topic: topicTitle || '',
+                subject: state?.subjectTitle || '',
+                topic: title || '',
                 folder_name: 'Important MCQs',
-                target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(taskType || 'test')}`,
-                metadata: { topicId, taskType, questionId: q._id || q.id, subjectTitle, topicTitle },
+                target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(mode || 'test')}`,
+                metadata: { topicId, mode, questionId: q._id || q.id, subjectTitle: state?.subjectTitle || '', topicTitle: title || '' },
               }}
             />
           )}
@@ -836,7 +836,7 @@ export default function QuizPage() {
             options={q.options || []}
             correctIndex={q.correctIndex ?? 0}
             topicId={topicDbId || topicId || ''}
-            subjectName={subjectTitle || title || ''}
+            subjectName={state?.subjectTitle || title || ''}
           />
         )}
 
