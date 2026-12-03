@@ -35,7 +35,7 @@ const corsOptions = {
     return callback(new Error('CORS policy: Origin not allowed'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-webhook-signature', 'x-signature'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'user-id', 'x-user-id', 'x-webhook-signature', 'x-signature'],
   credentials: true,
   maxAge: 86400,
 };
