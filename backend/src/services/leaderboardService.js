@@ -401,18 +401,43 @@ async function fetchProfilesMap(userIds) {
   const map = new Map();
   if (!userIds || userIds.length === 0) return map;
   try {
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from('profiles')
-      .select('id, full_name, avatar_url, course, group_no')
+      .select('id, name, email, avatar_url')
       .in('id', userIds);
-    for (const p of data || []) {
-      map.set(p.id, {
-        name: p.full_name || 'SSMU Student',
-        avatarUrl: p.avatar_url || '',
-        course: p.course || (p.group_no ? `Group ${p.group_no}` : ''),
-      });
+    if (!error && Array.isArray(data)) {
+      for (const p of data) {
+        const displayName = (p.name && p.name.trim()) || (p.email ? p.email.split('@')[0] : '') || 'SSMU Student';
+        map.set(p.id, {
+          name: displayName,
+          avatarUrl: p.avatar_url || '',
+          course: '',
+        });
+      }
     }
   } catch {}
+
+  // Fallback for any user missing from profiles table: check Auth metadata
+  const missing = userIds.filter((uid) => !map.has(uid));
+  if (missing.length > 0 && supabaseAdmin?.auth?.admin?.getUserById) {
+    await Promise.all(
+      missing.slice(0, 30).map(async (uid) => {
+        try {
+          const { data } = await supabaseAdmin.auth.admin.getUserById(uid);
+          const u = data?.user;
+          if (u) {
+            const metaName = u.user_metadata?.full_name || u.user_metadata?.name;
+            const displayName = (metaName && String(metaName).trim()) || (u.email ? u.email.split('@')[0] : '') || 'SSMU Student';
+            map.set(uid, {
+              name: displayName,
+              avatarUrl: u.user_metadata?.avatar_url || '',
+              course: '',
+            });
+          }
+        } catch {}
+      })
+    );
+  }
   return map;
 }
 
@@ -510,12 +535,43 @@ async function buildRankedList({ period = 'daily', courseId = 'all', subjectId =
     };
   });
 
-  // Collect available filters from actual DB events
+  // Collect available filters from actual DB events and resolve any raw UUID titles
   const coursesSet = new Map();
   const subjectsSet = new Map();
   for (const ev of events.filter((x) => x.status === 'valid')) {
     if (ev.courseId) coursesSet.set(ev.courseId, ev.courseTitle || ev.courseId);
     if (ev.subjectId) subjectsSet.set(ev.subjectId, ev.subjectTitle || ev.subjectId);
+  }
+
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+  const unresolvedSubIds = [...subjectsSet.entries()]
+    .filter(([id, title]) => title === id && uuidRe.test(id))
+    .map(([id]) => id);
+  if (unresolvedSubIds.length > 0 && supabaseAdmin) {
+    try {
+      const { data: sRows } = await supabaseAdmin
+        .from('subjects')
+        .select('id, title')
+        .in('id', unresolvedSubIds);
+      for (const s of sRows || []) {
+        if (s.title) subjectsSet.set(s.id, s.title);
+      }
+    } catch {}
+  }
+
+  const unresolvedCourseIds = [...coursesSet.entries()]
+    .filter(([id, title]) => title === id && uuidRe.test(id))
+    .map(([id]) => id);
+  if (unresolvedCourseIds.length > 0 && supabaseAdmin) {
+    try {
+      const { data: cRows } = await supabaseAdmin
+        .from('courses')
+        .select('id, title')
+        .in('id', unresolvedCourseIds);
+      for (const c of cRows || []) {
+        if (c.title) coursesSet.set(c.id, c.title);
+      }
+    } catch {}
   }
 
   const result = {
