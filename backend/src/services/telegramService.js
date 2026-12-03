@@ -437,7 +437,7 @@ async function streamMedia(messageId, req, res, channel = 'default') {
   const isDownload = !isVideoStream && req.query.download === '1';
   const disposition = isDownload ? 'attachment' : 'inline';
 
-  const serveByteRange = async (inReq, outRes) => {
+  const serveByteRange = async (inReq, outRes, fullRange = false) => {
     const rangeHeader = inReq.headers.range;
     if (rangeHeader && totalSize > 0) {
       const match = rangeHeader.match(/bytes=(\d+)-(\d*)/);
@@ -447,7 +447,11 @@ async function streamMedia(messageId, req, res, channel = 'default') {
 
       const start = parseInt(match[1], 10);
       const maxChunk = 2 * 1024 * 1024;
-      const requestedEnd = match[2] ? parseInt(match[2], 10) : start + maxChunk - 1;
+      const requestedEnd = match[2]
+        ? parseInt(match[2], 10)
+        : fullRange
+          ? totalSize - 1
+          : start + maxChunk - 1;
       const end = Math.min(requestedEnd, totalSize - 1);
 
       if (start >= totalSize || start > end) {
@@ -534,7 +538,7 @@ async function streamMedia(messageId, req, res, channel = 'default') {
 
     // Ephemeral localhost-only byte-range server so ffmpeg can read moov atom & seek directly
     const internalServer = http.createServer((sReq, sRes) => {
-      serveByteRange(sReq, sRes).catch((err) => {
+      serveByteRange(sReq, sRes, true).catch((err) => {
         try {
           if (!sRes.headersSent) sRes.writeHead(500);
           if (!sRes.writableEnded) sRes.end();

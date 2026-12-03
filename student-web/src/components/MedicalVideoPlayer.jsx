@@ -80,6 +80,7 @@ export default function MedicalVideoPlayer({
   const [retryKey, setRetryKey] = useState(0);
   const pendingSeekRef = useRef(null);
   const shouldAutoPlayRef = useRef(false);
+  const knownDurationRef = useRef(0);
 
   const isTelegramStream = useMemo(() => /\/api\/telegram\/stream\//i.test(src || ''), [src]);
   const isHlsSource = useMemo(() => /\.m3u8(\?|$)/i.test(src || ''), [src]);
@@ -109,6 +110,7 @@ export default function MedicalVideoPlayer({
     setStreamStartOffset(0);
     pendingSeekRef.current = null;
     resumedRef.current = false;
+    knownDurationRef.current = 0;
   }, [src]);
 
   // Attach MP4 or HLS source cleanly
@@ -297,7 +299,11 @@ export default function MedicalVideoPlayer({
           const v = e.currentTarget;
           const isTranscoded = isTelegramStream && selectedQuality !== 'original';
           if (Number.isFinite(v.duration) && v.duration > 0) {
-            setDuration(isTranscoded ? streamStartOffset + v.duration : v.duration);
+            const candidate = isTranscoded ? streamStartOffset + v.duration : v.duration;
+            if (!isTranscoded || candidate > knownDurationRef.current) {
+              knownDurationRef.current = candidate;
+            }
+            setDuration(Math.max(knownDurationRef.current, candidate));
           }
           v.playbackRate = speed;
           setLoading(false);
@@ -318,9 +324,25 @@ export default function MedicalVideoPlayer({
             v.play().catch(() => {});
           }
         }}
+        onDurationChange={(e) => {
+          const v = e.currentTarget;
+          const isTranscoded = isTelegramStream && selectedQuality !== 'original';
+          if (Number.isFinite(v.duration) && v.duration > 0) {
+            const candidate = isTranscoded ? streamStartOffset + v.duration : v.duration;
+            if (!isTranscoded || candidate > knownDurationRef.current) {
+              knownDurationRef.current = candidate;
+            }
+            setDuration(Math.max(knownDurationRef.current, candidate));
+          }
+        }}
         onTimeUpdate={(e) => {
           const isTranscoded = isTelegramStream && selectedQuality !== 'original';
-          setCurrentTime((isTranscoded ? streamStartOffset : 0) + (e.currentTarget.currentTime || 0));
+          const t = (isTranscoded ? streamStartOffset : 0) + (e.currentTarget.currentTime || 0);
+          setCurrentTime(t);
+          if (isTranscoded && t > knownDurationRef.current) {
+            knownDurationRef.current = t;
+            setDuration(t);
+          }
         }}
         onError={() => {
           if (isTelegramStream && selectedQuality !== 'original') {
