@@ -21,6 +21,7 @@ async function getToken() {
 function resolveStreamUrl(rawUrl, token) {
   if (!rawUrl) return '';
   if (rawUrl.startsWith('telegram://')) {
+    if (!token) return '';
     const rest = rawUrl.replace('telegram://', '');
     const [ch, msgId] = rest.split('/');
     const channel = ch === 'notes' ? 'notes' : 'default';
@@ -232,14 +233,18 @@ export default function LibraryPlayerPage() {
             {/* Left / Top: Video Player or Document Viewer + Details */}
             <div className={styles.mainCol}>
               {resource.resourceType === 'video' ? (
-                <MedicalVideoPlayer
-                  src={streamUrl}
-                  poster={resource.thumbnail}
-                  subtitleUrl={resource.subtitleUrl}
-                  initialPosition={initialPosition}
-                  onProgress={handleProgress}
-                  title={resource.title}
-                />
+                streamUrl ? (
+                  <MedicalVideoPlayer
+                    src={streamUrl}
+                    poster={resource.thumbnail}
+                    subtitleUrl={resource.subtitleUrl}
+                    initialPosition={initialPosition}
+                    onProgress={handleProgress}
+                    title={resource.title}
+                  />
+                ) : (
+                  <div className={styles.infoCard}>Preparing video stream...</div>
+                )
               ) : resource.resourceType === 'image' ? (
                 <div className={styles.docViewer} style={{ padding: 16, textAlign: 'center' }}>
                   <img src={streamUrl} alt={resource.title} style={{ maxWidth: '100%', maxHeight: 560, borderRadius: 12 }} />

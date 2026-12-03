@@ -158,7 +158,6 @@ export default function MedicalVideoPlayer({
     }
 
     return () => {
-      emitProgress(true);
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
@@ -324,6 +323,12 @@ export default function MedicalVideoPlayer({
           setCurrentTime((isTranscoded ? streamStartOffset : 0) + (e.currentTarget.currentTime || 0));
         }}
         onError={() => {
+          if (isTelegramStream && selectedQuality !== 'original') {
+            try { localStorage.setItem(QUALITY_STORAGE_KEY, 'original'); } catch {}
+            setStreamStartOffset(0);
+            setSelectedQuality('original');
+            return;
+          }
           setLoading(false);
           setError('Video source could not be loaded. It may be unavailable or your network interrupted.');
         }}

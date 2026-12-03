@@ -20,6 +20,9 @@ try {
   ffmpegPath = null;
 }
 
+let activeTranscodes = 0;
+const MAX_CONCURRENT_TRANSCODES = 2;
+
 const QUALITY_PRESETS = {
   '144':  { height: 144,  vBitrate: '120k',  maxrate: '150k',  bufsize: '300k',  aBitrate: '48k',  ac: '1' },
   '240':  { height: 240,  vBitrate: '250k',  maxrate: '320k',  bufsize: '640k',  aBitrate: '64k',  ac: '2' },
@@ -525,22 +528,36 @@ async function streamMedia(messageId, req, res, channel = 'default') {
   // Real-time resolution transcoding when user picks a specific quality (144p..1024p)
   const requestedQuality = String(req.query.quality || '').replace(/p$/i, '').trim();
   const preset = isVideoStream ? QUALITY_PRESETS[requestedQuality] : null;
-  if (preset && ffmpegPath) {
+  if (preset && ffmpegPath && activeTranscodes < MAX_CONCURRENT_TRANSCODES) {
     const startSec = Math.max(0, Number(req.query.start) || 0);
+    activeTranscodes += 1;
 
     // Ephemeral localhost-only byte-range server so ffmpeg can read moov atom & seek directly
     const internalServer = http.createServer((sReq, sRes) => {
       serveByteRange(sReq, sRes).catch((err) => {
-        if (!sRes.headersSent) sRes.writeHead(500);
-        if (!sRes.writableEnded) sRes.end();
+        try {
+          if (!sRes.headersSent) sRes.writeHead(500);
+          if (!sRes.writableEnded) sRes.end();
+        } catch {}
         console.warn('[telegramService] internal range error:', err.message);
       });
     });
 
-    await new Promise((resolve, reject) => {
-      internalServer.once('error', reject);
-      internalServer.listen(0, '127.0.0.1', resolve);
+    internalServer.on('error', (err) => {
+      console.warn('[telegramService] internalServer error:', err.message);
     });
+
+    try {
+      await new Promise((resolve, reject) => {
+        internalServer.once('error', reject);
+        internalServer.listen(0, '127.0.0.1', resolve);
+      });
+    } catch (err) {
+      activeTranscodes = Math.max(0, activeTranscodes - 1);
+      try { internalServer.close(); } catch {}
+      await serveByteRange(req, res);
+      return;
+    }
 
     const addr = internalServer.address();
     const internalUrl = `http://127.0.0.1:${addr.port}/video.mp4`;
@@ -554,6 +571,7 @@ async function streamMedia(messageId, req, res, channel = 'default') {
       '-c:v', 'libx264',
       '-preset', 'ultrafast',
       '-tune', 'zerolatency',
+      '-x264-params', 'rc-lookahead=5:ref=1:bframes=0:scenecut=0',
       '-b:v', preset.vBitrate,
       '-maxrate', preset.maxrate,
       '-bufsize', preset.bufsize,
@@ -561,7 +579,7 @@ async function streamMedia(messageId, req, res, channel = 'default') {
       '-c:a', 'aac',
       '-b:a', preset.aBitrate,
       '-ac', preset.ac,
-      '-threads', '2',
+      '-threads', '1',
       '-f', 'mp4',
       '-movflags', 'frag_keyframe+empty_moov+default_base_moof',
       'pipe:1',
@@ -576,6 +594,7 @@ async function streamMedia(messageId, req, res, channel = 'default') {
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
+      activeTranscodes = Math.max(0, activeTranscodes - 1);
       try {
         if (!ff.killed) ff.kill('SIGKILL');
       } catch {}
@@ -596,15 +615,19 @@ async function streamMedia(messageId, req, res, channel = 'default') {
         cleanup();
         return;
       }
-      if (!sentAnyData) {
-        sentAnyData = true;
-        res.writeHead(200, {
-          'Content-Type': 'video/mp4',
-          'Cache-Control': 'no-store',
-          'X-Stream-Quality': `${requestedQuality}p`,
-        });
+      try {
+        if (!sentAnyData) {
+          sentAnyData = true;
+          res.writeHead(200, {
+            'Content-Type': 'video/mp4',
+            'Cache-Control': 'no-store',
+            'X-Stream-Quality': `${requestedQuality}p`,
+          });
+        }
+        res.write(chunk);
+      } catch {
+        cleanup();
       }
-      res.write(chunk);
     });
 
     ff.on('error', async (err) => {
