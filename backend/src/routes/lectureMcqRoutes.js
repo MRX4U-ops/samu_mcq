@@ -82,10 +82,13 @@ router.post('/video/:videoId/ai-explain', protect, aiExplainLimiter, async (req,
 // GET /api/lecture-mcqs/admin/videos
 router.get('/admin/videos', protect, adminOnly, async (req, res) => {
   try {
+    const requestedTopicId = Number(req.query.topicId || 0);
     const [curated, tgTopicsRes, tgFeedRes] = await Promise.all([
-      libraryStore.queryResources({ type: 'video', limit: 200 }, { includeUnpublished: true }).catch(() => ({ items: [] })),
+      requestedTopicId
+        ? Promise.resolve({ items: [] })
+        : libraryStore.queryResources({ type: 'video', limit: 200 }, { includeUnpublished: true }).catch(() => ({ items: [] })),
       telegramService.isConfigured() ? telegramService.getForumTopics('default').catch(() => ({ topics: [] })) : Promise.resolve({ topics: [] }),
-      telegramService.isConfigured() ? telegramService.getGroupMedia({ channel: 'default', type: 'video', limit: 120, topicId: Number(req.query.topicId || 0) }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
+      telegramService.isConfigured() ? telegramService.getGroupMedia({ channel: 'default', type: 'video', limit: 300, topicId: requestedTopicId }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
     ]);
 
     const topicNameById = new Map((tgTopicsRes.topics || []).map((t) => [t.id, t.title]));
@@ -108,11 +111,12 @@ router.get('/admin/videos', protect, adminOnly, async (req, res) => {
       const vid = `tg-${tg.id}`;
       if (seen.has(vid)) continue;
       seen.add(vid);
+      const effectiveTopicId = requestedTopicId || tg.topicId || 0;
       videos.push({
         videoId: vid,
         title: tg.title || tg.fileName || `Lecture ${tg.id}`,
-        subjectName: topicNameById.get(tg.topicId) || '',
-        topicId: tg.topicId || 0,
+        subjectName: topicNameById.get(effectiveTopicId) || '',
+        topicId: effectiveTopicId,
         durationSec: tg.duration || 0,
         sourceType: 'telegram',
       });

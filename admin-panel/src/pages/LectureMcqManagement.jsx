@@ -84,7 +84,6 @@ const LectureMcqManagement = () => {
   const filteredVideos = useMemo(() => {
     const q = searchVideo.trim().toLowerCase();
     return videos.filter((v) => {
-      if (selectedTopicId !== 'all' && String(v.topicId || '') !== String(selectedTopicId)) return false;
       if (!q) return true;
       return (
         (v.title || '').toLowerCase().includes(q) ||
@@ -92,7 +91,7 @@ const LectureMcqManagement = () => {
         (v.videoId || '').toLowerCase().includes(q)
       );
     });
-  }, [videos, selectedTopicId, searchVideo]);
+  }, [videos, searchVideo]);
 
   const handleSaveTranscript = async () => {
     if (!selectedVideo || !transcriptText.trim()) return;
