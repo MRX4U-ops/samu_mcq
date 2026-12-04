@@ -207,7 +207,8 @@ router.post('/admin/video/:videoId/generate', protect, adminOnly, async (req, re
     const result = await lectureMcqService.generateBatchMcqs(req.params.videoId, req.body || {});
     res.json(result);
   } catch (err) {
-    res.status(500).json({ message: err.message || 'Failed to generate lecture MCQs' });
+    const status = /required|empty/i.test(err.message || '') ? 400 : 500;
+    res.status(status).json({ message: err.message || 'Failed to generate lecture MCQs' });
   }
 });
 

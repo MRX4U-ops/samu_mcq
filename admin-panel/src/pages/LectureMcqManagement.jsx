@@ -60,6 +60,31 @@ const LectureMcqManagement = () => {
     loadVideos('all');
   }, []);
 
+  // Auto-poll processingStatus while transcribing/analyzing/generating in background
+  useEffect(() => {
+    const st = record?.processingStatus?.state;
+    if (!selectedVideo || !['transcribing', 'analyzing', 'generating'].includes(st)) return;
+    const t = setInterval(async () => {
+      try {
+        const qs = new URLSearchParams({
+          title: selectedVideo.title || '',
+          subjectName: selectedVideo.subjectName || '',
+        });
+        const { data } = await axiosInstance.get(
+          `/lecture-mcqs/admin/video/${encodeURIComponent(selectedVideo.videoId)}?${qs.toString()}`
+        );
+        setRecord(data);
+        if (data.transcript?.text) setTranscriptText(data.transcript.text);
+        if (data.processingStatus?.state === 'ready') {
+          notify('Lecture transcription & topic map ready!');
+        } else if (data.processingStatus?.state === 'error') {
+          notify(data.processingStatus?.error || 'Lecture processing failed', 'error');
+        }
+      } catch {}
+    }, 4000);
+    return () => clearInterval(t);
+  }, [record?.processingStatus?.state, selectedVideo?.videoId]);
+
   const loadVideoRecord = async (vidObj) => {
     if (!vidObj) return;
     setSelectedVideo(vidObj);
@@ -131,7 +156,11 @@ const LectureMcqManagement = () => {
         setTranscriptText(data.record.transcript?.text || '');
         notify('Lecture analyzed successfully!');
       } else {
-        notify('Audio transcription started in background. Click Refresh Status in ~30s.');
+        setRecord((prev) => ({
+          ...(prev || {}),
+          processingStatus: { state: 'transcribing', step: 'Extracting lecture audio & running Whisper STT...', error: '' },
+        }));
+        notify('Audio transcription started in background — status will auto-update.');
       }
     } catch (err) {
       notify(err.response?.data?.message || 'Transcription failed', 'error');
