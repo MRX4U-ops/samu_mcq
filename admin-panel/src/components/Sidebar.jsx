@@ -31,6 +31,7 @@ const Sidebar = ({ isOpen, onClose }) => {
     { name: 'Global Rankings', path: '/leaderboard', icon: Trophy },
     { name: 'Drug Database', path: '/drugs', icon: Pill },
     { name: 'Medical Library', path: '/library', icon: Film },
+    { name: 'Lecture MCQs', path: '/lecture-mcqs', icon: BrainCircuit },
     { name: 'AI & Learning Hub', path: '/ai-learning', icon: BrainCircuit },
     ...(isSuper ? [{ name: 'Sub-Admins', path: '/sub-admins', icon: UsersRound }] : []),
     { name: 'App Settings', path: '/settings', icon: Settings },

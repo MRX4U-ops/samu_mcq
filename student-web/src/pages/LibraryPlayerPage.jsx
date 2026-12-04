@@ -7,6 +7,7 @@ import {
 import Navbar from '../components/Navbar';
 import BottomNav from '../components/BottomNav';
 import MedicalVideoPlayer from '../components/MedicalVideoPlayer';
+import LectureMcqPanel from '../components/LectureMcqPanel';
 import BookmarkButton from '../components/BookmarkButton';
 import { supabase } from '../lib/supabase';
 import styles from './LibraryPlayerPage.module.css';
@@ -288,6 +289,15 @@ export default function LibraryPlayerPage() {
                 </div>
                 {resource.description && <p className={styles.desc}>{resource.description}</p>}
               </div>
+
+              {resource.resourceType === 'video' && token && (
+                <LectureMcqPanel
+                  videoId={resource.id}
+                  title={resource.title}
+                  subjectName={resource.subjectName || resource.provider || ''}
+                  token={token}
+                />
+              )}
             </div>
 
             {/* Right / Bottom: Integrated Related Learning Material (Only shown if relationships exist) */}

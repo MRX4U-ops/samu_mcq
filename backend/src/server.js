@@ -26,6 +26,7 @@ const drugRoutes = require('./routes/drugRoutes');
 const bookmarkRoutes = require('./routes/bookmarkRoutes');
 const libraryRoutes = require('./routes/libraryRoutes');
 const learningRoutes = require('./routes/learningRoutes');
+const lectureMcqRoutes = require('./routes/lectureMcqRoutes');
 
 const {
   corsOptions,
@@ -80,6 +81,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/bookmarks', bookmarkRoutes);
 app.use('/api/library', libraryRoutes);
 app.use('/api/learning', learningRoutes);
+app.use('/api/lecture-mcqs', lectureMcqRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/admin', adminLimiter, adminRoutes);
 app.use('/api/telegram', telegramRoutes);

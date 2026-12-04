@@ -697,6 +697,8 @@ async function getThumbnail(messageId, res, channel = 'default') {
 module.exports = {
   isConfigured,
   clearChannelCache,
+  getClient,
+  getGroupEntity,
   getForumTopics,
   getGroupMedia,
   streamMedia,

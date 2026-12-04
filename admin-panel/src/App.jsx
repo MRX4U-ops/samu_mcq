@@ -19,6 +19,7 @@ import CommunityManagement from './pages/CommunityManagement';
 import LeaderboardManagement from './pages/LeaderboardManagement';
 import DrugsManagement from './pages/DrugsManagement';
 import LibraryManagement from './pages/LibraryManagement';
+import LectureMcqManagement from './pages/LectureMcqManagement';
 import AILearningAdmin from './pages/AILearningAdmin';
 import AppSettings from './pages/AppSettings';
 import LoginPage from './pages/LoginPage';
@@ -59,6 +60,7 @@ const App = () => {
         <Route path="leaderboard" element={<LeaderboardManagement />} />
         <Route path="drugs" element={<DrugsManagement />} />
         <Route path="library" element={<LibraryManagement />} />
+        <Route path="lecture-mcqs" element={<LectureMcqManagement />} />
         <Route path="ai-learning" element={<AILearningAdmin />} />
         <Route path="sub-admins" element={<SubAdmins />} />
         <Route path="settings" element={<AppSettings />} />
