@@ -1,8 +1,9 @@
 import React, { lazy, Suspense, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { BookmarkProvider } from './context/BookmarkContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import { supabase } from './lib/supabase';
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -10,6 +11,22 @@ function ScrollToTop() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.documentElement.scrollTop = 0;
   }, [pathname, search]);
+  return null;
+}
+
+function RecoveryRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (window.location.hash.includes('type=recovery')) {
+      navigate('/login?mode=set_password', { replace: true });
+    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        navigate('/login?mode=set_password', { replace: true });
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [navigate]);
   return null;
 }
 
@@ -110,6 +127,7 @@ export default function App() {
       <BookmarkProvider>
         <HashRouter>
         <ScrollToTop />
+        <RecoveryRedirect />
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Public */}

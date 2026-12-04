@@ -266,13 +266,13 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   }
 
-  // Password Reset with explicit site URL redirect
+  // Password Reset with explicit site URL redirect (no hash fragment to avoid double-# with Supabase recovery token)
   async function resetPassword(email) {
     const origin = window.location.origin;
-    const pathname = window.location.pathname.endsWith('/') 
-      ? window.location.pathname 
+    const pathname = window.location.pathname.endsWith('/')
+      ? window.location.pathname
       : `${window.location.pathname}/`;
-    const redirectUrl = `${origin}${pathname}#/login?mode=set_password`;
+    const redirectUrl = `${origin}${pathname}`;
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: redirectUrl,
@@ -280,8 +280,14 @@ export function AuthProvider({ children }) {
     if (error) throw error;
   }
 
-  async function updatePassword(password) {
-    const { data, error } = await supabase.auth.updateUser({ password });
+  async function reauthenticateForPassword() {
+    const { error } = await supabase.auth.reauthenticate();
+    if (error) throw error;
+  }
+
+  async function updatePassword(password, nonce) {
+    const payload = nonce ? { password, nonce } : { password };
+    const { data, error } = await supabase.auth.updateUser(payload);
     if (error) throw error;
     return data;
   }
@@ -369,7 +375,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{ 
       user, profile, subscription, subscriptionState, loading, isSubscribed, isSuperAdmin,
-      signIn, signUp, signOut, verifyOTP, resendOTP, resetPassword, updatePassword,
+      signIn, signUp, signOut, verifyOTP, resendOTP, resetPassword, updatePassword, reauthenticateForPassword,
       updateUserProfile, refreshSubscription
     }}>
       {children}

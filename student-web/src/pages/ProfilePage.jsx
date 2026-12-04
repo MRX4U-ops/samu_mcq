@@ -41,7 +41,7 @@ const STATUS_BADGE_MAP = {
 };
 
 export default function ProfilePage() {
-  const { user, profile, subscription, subscriptionState, isSubscribed, signOut, updatePassword, updateUserProfile } = useAuth();
+  const { user, profile, subscription, subscriptionState, isSubscribed, signOut, updatePassword, reauthenticateForPassword, updateUserProfile } = useAuth();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
   const fileInputRef = useRef(null);
@@ -351,6 +351,9 @@ export default function ProfilePage() {
     }
   };
 
+  const [needsReauthOtp, setNeedsReauthOtp] = useState(false);
+  const [reauthOtp, setReauthOtp] = useState('');
+
   // Update Password
   const handleUpdatePassword = async (e) => {
     e.preventDefault();
@@ -364,15 +367,32 @@ export default function ProfilePage() {
       setPwError('Passwords do not match.');
       return;
     }
+    if (needsReauthOtp && reauthOtp.trim().length < 6) {
+      setPwError('Please enter the 6-digit OTP sent to your email.');
+      return;
+    }
     setPwLoading(true);
     try {
-      await updatePassword(newPassword);
+      await updatePassword(newPassword, needsReauthOtp ? reauthOtp.trim() : undefined);
       setPwSuccess('Password successfully updated!');
       setNewPassword('');
       setConfirmNewPassword('');
+      setNeedsReauthOtp(false);
+      setReauthOtp('');
       setTimeout(() => setPwSuccess(''), 5000);
     } catch (err) {
-      setPwError(err.message || 'Failed to update password.');
+      const msg = String(err?.message || '');
+      if (!needsReauthOtp && /reauth|nonce/i.test(msg)) {
+        try {
+          await reauthenticateForPassword();
+          setNeedsReauthOtp(true);
+          setPwSuccess('Verification OTP sent to your email! Enter the 6-digit code below and click Update Password.');
+        } catch (reauthErr) {
+          setPwError(reauthErr?.message || 'Failed to send verification OTP. Please wait ~60s and try again.');
+        }
+      } else {
+        setPwError(msg || 'Failed to update password.');
+      }
     } finally {
       setPwLoading(false);
     }
@@ -1416,6 +1436,23 @@ export default function ProfilePage() {
                 style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1.5px solid #CBD5E1', fontSize: '14px', outline: 'none' }}
               />
             </div>
+
+            {needsReauthOtp && (
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#0369A1', marginBottom: '6px' }}>
+                  Email Verification OTP (6 digits)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={8}
+                  placeholder="Enter 6-digit OTP from your email"
+                  value={reauthOtp}
+                  onChange={(e) => setReauthOtp(e.target.value)}
+                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1.5px solid #38BDF8', fontSize: '14px', outline: 'none', background: '#F0F9FF' }}
+                />
+              </div>
+            )}
 
             <button
               type="submit"

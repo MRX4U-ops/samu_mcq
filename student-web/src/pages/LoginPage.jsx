@@ -96,17 +96,20 @@ export default function LoginPage() {
       setLoading(true);
       try {
         await resetPassword(email);
-        setSuccess('Password reset link sent! Check your inbox.');
+        setSuccess('Password reset email sent! Check your inbox (and Spam/Junk folder).');
         setMode('forgot_sent');
       } catch (err) {
-        if (
-          err.message?.includes('recovery email') ||
-          err.message?.includes('unexpected_failure') ||
-          err.status === 500
+        const msg = String(err?.message || '');
+        if (err?.status === 429 || /rate.?limit|after \d+ seconds/i.test(msg)) {
+          setError('Too many reset emails requested. Please wait ~60 seconds and try again, or check your inbox/spam folder.');
+        } else if (
+          msg.includes('recovery email') ||
+          msg.includes('unexpected_failure') ||
+          err?.status === 500
         ) {
-          setError('Supabase Email (SMTP) is not enabled on this project. Please sign in directly with your password, or configure Custom SMTP in your Supabase Dashboard (Authentication → SMTP Settings).');
+          setError('Email service rate limit or SMTP error on Supabase. Please wait a bit or contact support if this persists.');
         } else {
-          setError(err.message || 'Failed to send reset link. Please check your email.');
+          setError(msg || 'Failed to send reset link. Please check your email.');
         }
       } finally {
         setLoading(false);
