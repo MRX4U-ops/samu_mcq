@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import styles from './AuthPage.module.css';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
+
 export default function LoginPage() {
   const [searchParams] = useSearchParams();
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
@@ -95,6 +97,23 @@ export default function LoginPage() {
       if (!validateEmail(email)) { setError('Please enter a valid email address.'); return; }
       setLoading(true);
       try {
+        try {
+          const chkRes = await fetch(`${API_BASE_URL}/api/users/check-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email.trim().toLowerCase() }),
+          });
+          if (chkRes.ok) {
+            const chk = await chkRes.json();
+            if (chk.exists === false) {
+              setError('You are not registered. Please register first.');
+              return;
+            }
+          }
+        } catch {
+          // If check-email fails due to transient network error, continue to resetPassword
+        }
+
         await resetPassword(email);
         setSuccess('Password reset email sent! Check your inbox (and Spam/Junk folder).');
         setMode('forgot_sent');

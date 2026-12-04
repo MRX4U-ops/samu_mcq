@@ -13,6 +13,25 @@ const legacyHeaderProtect = (req, res, next) => {
   });
 };
 
+// Check if an email is registered before sending password recovery
+router.post('/check-email', sessionLimiter, async (req, res) => {
+  const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ message: 'Valid email is required' });
+  }
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('profiles')
+      .select('id')
+      .ilike('email', cleanEmail)
+      .limit(1);
+    if (error) throw error;
+    res.json({ exists: Array.isArray(data) && data.length > 0 });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to check email' });
+  }
+});
+
 // Get profile & stats (legacy)
 router.get('/profile', legacyHeaderProtect, async (req, res) => {
   try {
