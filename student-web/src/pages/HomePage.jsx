@@ -346,6 +346,7 @@ export default function HomePage() {
   const [streak, setStreak]     = useState(0);
   const [rank, setRank]         = useState(null);
   const [points, setPoints]     = useState(0);
+  const [accuracyState, setAccuracyState] = useState(0);
   const [topThree, setTopThree] = useState([]);
   const [bannerIdx, setBannerIdx] = useState(0);
   const [dailyGoal]             = useState({ done: 35, target: 50 });
@@ -602,8 +603,8 @@ export default function HomePage() {
     ? Math.max(0, Math.ceil((new Date(subscription.end_date) - new Date()) / 86400000))
     : 0;
 
-  /* Accuracy derived from points (demo) */
-  const accuracy = points > 0 ? Math.min(98, Math.round(72 + (points / 1000))) : 0;
+  /* Live accuracy from backend rankings/profile */
+  const accuracy = accuracyState;
 
   /* Course click */
   function handleCourseClick(course) {
@@ -625,22 +626,60 @@ export default function HomePage() {
       }).catch(() => {});
 
     if (user) {
-      // Streak
-      supabase.from('user_streaks').select('current_streak').eq('user_id', user.id).single()
-        .then(({ data }) => { if (data) setStreak(data.current_streak || 0); });
+      supabase.auth.getSession().then(async ({ data: { session } }) => {
+        const tok = session?.access_token;
+        if (!tok) return;
+        const headers = { Authorization: `Bearer ${tok}` };
+        const API_BASE = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
 
-      // Rank + Points from leaderboard
-      supabase.from('leaderboard_monthly').select('rank,total_points').eq('user_id', user.id).maybeSingle()
-        .then(({ data }) => {
-          if (data) { setRank(data.rank); setPoints(data.total_points || 0); }
-        });
+        const [rankRes, profRes, lbRes] = await Promise.all([
+          fetch(`${API_BASE}/api/leaderboard/my-rankings`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+          fetch(`${API_BASE}/api/users/profile/full`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+          fetch(`${API_BASE}/api/leaderboard?period=global&limit=3`, { headers }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
+
+        if (rankRes) {
+          const bestCurrentRank = rankRes.globalRank || rankRes.weeklyRank || rankRes.monthlyRank || rankRes.dailyRank || null;
+          if (bestCurrentRank) setRank(bestCurrentRank);
+          if (typeof rankRes.totalPoints === 'number') setPoints(rankRes.totalPoints);
+        }
+
+        const resolvedAcc =
+          (rankRes && typeof rankRes.accuracy === 'number' && rankRes.accuracy > 0 ? rankRes.accuracy : null) ??
+          (profRes?.academic?.accuracy ?? 0);
+        setAccuracyState(Math.round(Number(resolvedAcc) || 0));
+
+        // Compute consecutive study streak from recent quiz activity + backend streak table
+        let computedStreak = 0;
+        const events = Array.isArray(rankRes?.recentEvents) ? rankRes.recentEvents : [];
+        if (events.length > 0) {
+          const daySet = new Set(
+            events
+              .map(ev => ev.completedAt ? new Date(ev.completedAt).toISOString().slice(0, 10) : null)
+              .filter(Boolean)
+          );
+          const today = new Date();
+          const todayStr = today.toISOString().slice(0, 10);
+          const yest = new Date(today.getTime() - 86400000);
+          const yestStr = yest.toISOString().slice(0, 10);
+          let cursor = daySet.has(todayStr) ? today : (daySet.has(yestStr) ? yest : null);
+          while (cursor && daySet.has(cursor.toISOString().slice(0, 10))) {
+            computedStreak += 1;
+            cursor = new Date(cursor.getTime() - 86400000);
+          }
+        }
+        const dbStreak = Number(profRes?.academic?.currentStreak || 0);
+        setStreak(Math.max(dbStreak, computedStreak));
+
+        if (Array.isArray(lbRes?.topThree) && lbRes.topThree.length > 0) {
+          setTopThree(lbRes.topThree.map(e => ({
+            rank: e.rank,
+            total_points: e.points,
+            profiles: { full_name: e.name },
+          })));
+        }
+      }).catch(() => {});
     }
-
-    // Top 3 leaderboard
-    supabase.from('leaderboard_monthly')
-      .select('rank,total_points,profiles(full_name)')
-      .order('rank', { ascending: true }).limit(3)
-      .then(({ data }) => { if (data) setTopThree(data); });
   }, [user]);
 
   /* Banner auto-rotate */
@@ -787,28 +826,60 @@ export default function HomePage() {
           </div>
 
           <div className={styles.heroBadges} style={{ marginTop: 18 }}>
-            <div className={styles.heroBadge}>
+            <div
+              className={styles.heroBadge}
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate('/learning-hub')}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/learning-hub'); }}
+              style={{ cursor: 'pointer' }}
+              title="Open Study Planner & Streak"
+            >
               <span className={styles.heroBadgeIcon}>🔥</span>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{streak} Days</div>
+                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{animStreak} {animStreak === 1 ? 'Day' : 'Days'}</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700 }}>STUDY STREAK</div>
               </div>
             </div>
-            <div className={styles.heroBadge}>
+            <div
+              className={styles.heroBadge}
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate('/leaderboard')}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/leaderboard'); }}
+              style={{ cursor: 'pointer' }}
+              title="View Global Rankings"
+            >
               <span className={styles.heroBadgeIcon}>🏆</span>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{rank ? `#${rank}` : '—'}</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700 }}>GLOBAL RANK</div>
               </div>
             </div>
-            <div className={styles.heroBadge}>
+            <div
+              className={styles.heroBadge}
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate('/leaderboard')}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/leaderboard'); }}
+              style={{ cursor: 'pointer' }}
+              title="View Leaderboard Points"
+            >
               <span className={styles.heroBadgeIcon}>⚡</span>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{points}</div>
+                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{animPoints}</div>
                 <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700 }}>TOTAL POINTS</div>
               </div>
             </div>
-            <div className={styles.heroBadge}>
+            <div
+              className={styles.heroBadge}
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate('/profile')}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/profile'); }}
+              style={{ cursor: 'pointer' }}
+              title="View Performance & Accuracy"
+            >
               <span className={styles.heroBadgeIcon}>🎯</span>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{accuracy}%</div>
