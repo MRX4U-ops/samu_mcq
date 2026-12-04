@@ -53,6 +53,10 @@ const Payments = () => {
 
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualForm, setManualForm] = useState({ userId: '', amount: 49, transactionId: '', validityDays: 90, reason: 'Offline UPI / Cash verified' });
+  const [studentQuery, setStudentQuery] = useState('');
+  const [studentMatches, setStudentMatches] = useState([]);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [searchingStudents, setSearchingStudents] = useState(false);
 
   const showToast = (msg, type = 'success') => {
     setNotification({ msg, type });
@@ -189,12 +193,44 @@ const Payments = () => {
     }
   };
 
+  useEffect(() => {
+    if (!showManualModal) return;
+    const q = studentQuery.trim();
+    if (q.length < 2 || selectedStudent) {
+      setStudentMatches([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      setSearchingStudents(true);
+      try {
+        const { data } = await axiosInstance.get(`/admin/users?search=${encodeURIComponent(q)}`);
+        setStudentMatches(Array.isArray(data) ? data.slice(0, 8) : []);
+      } catch {
+        setStudentMatches([]);
+      } finally {
+        setSearchingStudents(false);
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [studentQuery, showManualModal, selectedStudent]);
+
   const handleManualSubmit = async (e) => {
     e.preventDefault();
+    const targetIdOrEmail = selectedStudent?.id || manualForm.userId || studentQuery.trim();
+    if (!targetIdOrEmail) {
+      showToast('Please select a student or enter their email address', 'error');
+      return;
+    }
     setActionLoading(true);
     try {
-      await axiosInstance.post('/admin/payments/manual', manualForm);
+      await axiosInstance.post('/admin/payments/manual', {
+        ...manualForm,
+        userId: targetIdOrEmail,
+      });
       setShowManualModal(false);
+      setStudentQuery('');
+      setSelectedStudent(null);
+      setManualForm({ userId: '', amount: 49, transactionId: '', validityDays: 90, reason: 'Offline UPI / Cash verified' });
       showToast('Manual payment recorded and subscription activated!');
       await fetchPayments();
     } catch (err) {
@@ -565,9 +601,55 @@ const Payments = () => {
           <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-100">
             <h3 className="font-bold text-slate-900 text-base mb-3">Record Manual / Offline Payment</h3>
             <form onSubmit={handleManualSubmit} className="space-y-3 text-xs font-semibold text-slate-700">
-              <div>
-                <label className="block mb-1">Student User ID (UUID) *</label>
-                <input type="text" required className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono" value={manualForm.userId} onChange={(e) => setManualForm({ ...manualForm, userId: e.target.value })} />
+              <div className="relative">
+                <label className="block mb-1">Student Email or Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Type student email or name (e.g. rahul@gmail.com)"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                  value={studentQuery}
+                  onChange={(e) => {
+                    setStudentQuery(e.target.value);
+                    setSelectedStudent(null);
+                    setManualForm({ ...manualForm, userId: e.target.value });
+                  }}
+                />
+                {selectedStudent && (
+                  <div className="mt-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
+                    <span>Selected: <strong>{selectedStudent.name || 'Student'}</strong> ({selectedStudent.email})</span>
+                    <button
+                      type="button"
+                      className="text-[11px] underline ml-2"
+                      onClick={() => { setSelectedStudent(null); setStudentQuery(''); setManualForm({ ...manualForm, userId: '' }); }}
+                    >
+                      Change
+                    </button>
+                  </div>
+                )}
+                {!selectedStudent && searchingStudents && (
+                  <div className="text-[11px] text-slate-400 mt-1">Searching students...</div>
+                )}
+                {!selectedStudent && studentMatches.length > 0 && (
+                  <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-44 overflow-y-auto z-20">
+                    {studentMatches.map((u) => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedStudent(u);
+                          setStudentQuery(u.email || u.name || u.id);
+                          setManualForm({ ...manualForm, userId: u.id });
+                          setStudentMatches([]);
+                        }}
+                        className="w-full text-left px-3 py-2 hover:bg-indigo-50 border-b border-slate-100 last:border-b-0"
+                      >
+                        <div className="font-bold text-slate-900">{u.name || 'Student'}</div>
+                        <div className="text-[11px] text-slate-500">{u.email}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

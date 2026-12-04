@@ -1038,8 +1038,35 @@ router.post('/payments/:id/flag', requirePermission('view_payments'), async (req
 // Record Manual / Offline Payment (Requires approve_payments)
 router.post('/payments/manual', requirePermission('approve_payments'), async (req, res) => {
   try {
-    const { userId, amount = 49, transactionId, validityDays = 90, reason = 'Offline / Manual Admin Payment' } = req.body;
-    if (!userId) return res.status(400).json({ error: 'User ID is required' });
+    const {
+      userId: rawUserId,
+      email: rawEmail,
+      amount = 49,
+      transactionId,
+      validityDays = 90,
+      reason = 'Offline / Manual Admin Payment',
+    } = req.body;
+
+    const identifier = String(rawUserId || rawEmail || '').trim();
+    if (!identifier) {
+      return res.status(400).json({ error: 'Student Email, Name, or User ID is required' });
+    }
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
+    let userId = isUuid ? identifier : null;
+
+    if (!userId) {
+      const { data: matched, error: lookupErr } = await supabaseAdmin
+        .from('profiles')
+        .select('id, email, name')
+        .or(`email.ilike.${identifier},name.ilike.${identifier}`)
+        .limit(1);
+      if (lookupErr) throw lookupErr;
+      if (!matched || matched.length === 0) {
+        return res.status(404).json({ error: `No registered student found matching "${identifier}". Please check the student email.` });
+      }
+      userId = matched[0].id;
+    }
 
     const ref = 'MANUAL_' + crypto.randomBytes(3).toString('hex').toUpperCase();
     const cleanTxn = (transactionId && String(transactionId).trim()) || ref;
