@@ -251,20 +251,61 @@ export default function DrugReferencePage() {
     <div className={styles.page}>
       <Navbar />
       <div className={styles.container}>
-        {/* Header */}
-        <div className={styles.header}>
-          <div className={styles.headerIcon}><Pill size={24} color="#fff" /></div>
-          <div>
-            <h1 className={styles.title}>Drug Reference</h1>
-            <p className={styles.subtitle}>Comprehensive MBBS Pharmacology Database • Mechanisms, ADME, Dosages &amp; Exam Pearls</p>
-          </div>
-        </div>
+        {/* Hero Banner + Compact Clinical Disclaimer */}
+        <section className={styles.headerHero}>
+          <div className={styles.heroGridOverlay} />
+          <div className={styles.heroFlex}>
+            <div className={styles.heroLeft}>
+              {/* Glowing 3D Cyan & Silver Medical Capsule + Receptor Hybrid */}
+              <div className={styles.hero3dCapsule} aria-hidden="true">
+                <svg width="76" height="76" viewBox="0 0 96 96" fill="none">
+                  <defs>
+                    <linearGradient id="drCapTop" x1="15%" y1="10%" x2="85%" y2="85%">
+                      <stop offset="0%" stopColor="#67E8F9" />
+                      <stop offset="50%" stopColor="#0EA5E9" />
+                      <stop offset="100%" stopColor="#0D9488" />
+                    </linearGradient>
+                    <linearGradient id="drCapBottom" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FFFFFF" />
+                      <stop offset="55%" stopColor="#E2E8F0" />
+                      <stop offset="100%" stopColor="#94A3B8" />
+                    </linearGradient>
+                    <filter id="drGlow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#22D3EE" floodOpacity="0.4" />
+                    </filter>
+                  </defs>
+                  <g filter="url(#drGlow)">
+                    {/* Molecular Receptor Orbit Ring */}
+                    <ellipse cx="48" cy="50" rx="34" ry="15" transform="rotate(-24 48 50)" stroke="#67E8F9" strokeOpacity="0.55" strokeWidth="2.2" />
+                    <circle cx="17" cy="63" r="4.2" fill="#22D3EE" />
+                    <circle cx="79" cy="37" r="4.2" fill="#FDE68A" />
+                    {/* 3D Rotated Glossy Capsule */}
+                    <g transform="rotate(-38 48 48)">
+                      <path d="M35 20 C35 12.8 40.8 7 48 7 C55.2 7 61 12.8 61 20 V48 H35 V20 Z" fill="url(#drCapTop)" />
+                      <path d="M35 48 H61 V76 C61 83.2 55.2 89 48 89 C40.8 89 35 83.2 35 76 V48 Z" fill="url(#drCapBottom)" />
+                      <line x1="35" y1="48" x2="61" y2="48" stroke="#99F6E4" strokeWidth="1.8" />
+                      <rect x="40" y="15" width="4.5" height="22" rx="2.2" fill="#FFFFFF" opacity="0.52" />
+                    </g>
+                  </g>
+                </svg>
+              </div>
+              <div>
+                <h1 className={styles.title}>Drug Reference</h1>
+                <p className={styles.subtitle}>
+                  Comprehensive MBBS Pharmacology Database • Mechanisms, ADME, Dosages &amp; Exam Pearls
+                </p>
+              </div>
+            </div>
 
-        {/* Medical Disclaimer */}
-        <div className={styles.disclaimerBanner}>
-          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{DISCLAIMER_TEXT}</span>
-        </div>
+            <div className={styles.disclaimerCompact}>
+              <div className={styles.disclaimerTitle}>
+                <AlertTriangle size={14} color="#FCD34D" />
+                <span>Clinical Disclaimer</span>
+              </div>
+              <p className={styles.disclaimerCopy}>{DISCLAIMER_TEXT}</p>
+            </div>
+          </div>
+        </section>
 
         {/* Top Mode Tabs */}
         <div className={styles.modeTabs}>
@@ -386,44 +427,45 @@ export default function DrugReferencePage() {
               ))}
             </div>
 
-            {/* Secondary Filters + A-Z */}
+            {/* Secondary Filters + Inline A-Z Index */}
             <div className={styles.subFilterBar}>
-              <select className={styles.selectFilter} value={selectedRoute} onChange={(e) => setSelectedRoute(e.target.value)}>
-                <option value="All">All Routes</option>
-                <option value="Oral">Oral</option>
-                <option value="IV">IV / Parenteral</option>
-                <option value="Inhaled">Inhaled</option>
-                <option value="Topical">Topical / Ophthalmic</option>
-              </select>
-              <select className={styles.selectFilter} value={selectedRx} onChange={(e) => setSelectedRx(e.target.value)}>
-                <option value="All">All Rx / OTC</option>
-                <option value="Prescription">Prescription Only</option>
-                <option value="OTC">OTC Available</option>
-              </select>
-              {selectedClassFilter && (
-                <button className={styles.clearFilterBtn} onClick={() => setSelectedClassFilter('')}>
-                  Clear class filter <X size={13} />
-                </button>
-              )}
-            </div>
+              <div className={styles.selectGroup}>
+                <select className={styles.selectFilter} value={selectedRoute} onChange={(e) => setSelectedRoute(e.target.value)}>
+                  <option value="All">All Routes</option>
+                  <option value="Oral">Oral</option>
+                  <option value="IV">IV / Parenteral</option>
+                  <option value="Inhaled">Inhaled</option>
+                  <option value="Topical">Topical / Ophthalmic</option>
+                </select>
+                <select className={styles.selectFilter} value={selectedRx} onChange={(e) => setSelectedRx(e.target.value)}>
+                  <option value="All">All Rx / OTC</option>
+                  <option value="Prescription">Prescription Only</option>
+                  <option value="OTC">OTC Available</option>
+                </select>
+                {selectedClassFilter && (
+                  <button className={styles.clearFilterBtn} onClick={() => setSelectedClassFilter('')}>
+                    Clear class filter <X size={13} />
+                  </button>
+                )}
+              </div>
 
-            {/* A-Z Index */}
-            <div className={styles.azBar}>
-              <button
-                className={`${styles.azBtn} ${selectedLetter === '' ? styles.azActive : ''}`}
-                onClick={() => setSelectedLetter('')}
-              >
-                All
-              </button>
-              {ALPHABET.map((l) => (
+              <div className={styles.azBar}>
                 <button
-                  key={l}
-                  className={`${styles.azBtn} ${selectedLetter === l ? styles.azActive : ''}`}
-                  onClick={() => setSelectedLetter(l === selectedLetter ? '' : l)}
+                  className={`${styles.azBtn} ${selectedLetter === '' ? styles.azActive : ''}`}
+                  onClick={() => setSelectedLetter('')}
                 >
-                  {l}
+                  All
                 </button>
-              ))}
+                {ALPHABET.map((l) => (
+                  <button
+                    key={l}
+                    className={`${styles.azBtn} ${selectedLetter === l ? styles.azActive : ''}`}
+                    onClick={() => setSelectedLetter(l === selectedLetter ? '' : l)}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className={styles.resultsCount}>
@@ -443,37 +485,52 @@ export default function DrugReferencePage() {
               </div>
             )}
 
-            <div className={styles.list}>
+            <div className={styles.cardsGrid2Col}>
               {drugsList.map((drug) => {
                 const brands = Array.isArray(drug.brandNames) ? drug.brandNames.join(', ') : (drug.brand || '');
-                const shortMoa = drug.shortMoa || (drug.moa ? `${drug.moa.slice(0, 140)}…` : '');
+                const shortMoa = drug.shortMoa || (drug.moa ? `${drug.moa.slice(0, 145)}…` : '');
                 const uses = drug.indicationsSummary || drug.indications?.conditions || [];
                 return (
                   <div key={drug.id} className={styles.drugCard}>
                     <div className={styles.drugCardTop} onClick={() => openDrugDetail(drug)} style={{ cursor: 'pointer' }}>
-                      <div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
                         <h3 className={styles.drugName}>{drug.genericName || drug.name}</h3>
                         <p className={styles.drugGeneric}>Brands: {brands || 'Generic'}</p>
                       </div>
-                      <button
-                        className={styles.iconMiniBtn}
-                        onClick={(e) => { e.stopPropagation(); toggleSave(drug.id); }}
-                        title="Save to favourites"
-                      >
-                        <Bookmark size={17} color={isSaved(drug.id) ? '#F59E0B' : 'var(--text-muted)'} fill={isSaved(drug.id) ? '#F59E0B' : 'none'} />
-                      </button>
+                      <div className={styles.cardTopRight}>
+                        <span className={styles.tagClassSky}>
+                          {drug.pharmacologicalClass || drug.class}
+                        </span>
+                        <button
+                          className={styles.iconMiniBtn}
+                          onClick={(e) => { e.stopPropagation(); toggleSave(drug.id); }}
+                          title="Save to favourites"
+                        >
+                          <Bookmark size={16} color={isSaved(drug.id) ? '#F59E0B' : '#94A3B8'} fill={isSaved(drug.id) ? '#F59E0B' : 'none'} />
+                        </button>
+                      </div>
                     </div>
 
-                    <div className={styles.drugTags}>
-                      <span className={styles.tagPrimary}>{drug.pharmacologicalClass || drug.class}</span>
-                      {uses.slice(0, 2).map((u, idx) => (
-                        <span key={idx} className={styles.tagSoft}>{u}</span>
-                      ))}
-                    </div>
+                    {uses.length > 0 && (
+                      <div className={styles.drugTags}>
+                        {uses.slice(0, 3).map((u, idx) => {
+                          const isDoc = /\bDOC\b|drug of choice|first[- ]line/i.test(String(u));
+                          return (
+                            <span
+                              key={idx}
+                              className={isDoc ? styles.tagDoc : styles.tagSoft}
+                            >
+                              {u}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
 
-                    <p className={styles.drugMoaPreview}>
-                      <strong>MOA:</strong> {shortMoa}
-                    </p>
+                    <div className={styles.drugMoaBox}>
+                      <strong className={styles.moaPrefix}>MOA:</strong>{' '}
+                      <span>{shortMoa}</span>
+                    </div>
 
                     <div className={styles.cardFooter}>
                       <button
@@ -491,7 +548,7 @@ export default function DrugReferencePage() {
               })}
 
               {drugsList.length === 0 && (
-                <div className={styles.emptyState}>
+                <div className={styles.emptyState} style={{ gridColumn: '1 / -1' }}>
                   <Search size={40} color="var(--text-muted)" />
                   <p>No medicines matched your search or filters.</p>
                   <button
