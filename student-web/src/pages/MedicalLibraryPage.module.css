@@ -1,25 +1,44 @@
 .page {
   min-height: 100vh;
-  background: var(--bg-page, #F8FAFC);
+  background: #F4F7FA;
   padding-bottom: 92px;
 }
 
+:global(html.dark) .page {
+  background: #081221;
+}
+
 .container {
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 22px 18px 40px;
+  padding: clamp(16px, 2.2vw, 24px) clamp(14px, 2.5vw, 28px) 44px;
 }
 
 .hero {
-  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #0284C7 100%);
-  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0D3B66 0%, #0E6BA8 48%, #0D9488 100%);
+  border-radius: 24px;
   padding: 24px 26px;
   color: #FFFFFF;
-  box-shadow: 0 14px 32px rgba(30, 58, 138, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 35px -12px rgba(12, 74, 110, 0.28);
   margin-bottom: 20px;
 }
 
+.heroGridOverlay {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+
 .heroTop {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -32,13 +51,21 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 7px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF !important;
   font-size: 12.5px;
   font-weight: 700;
   text-decoration: none;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, transform 0.15s;
+}
+
+.backBtn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
 }
 
 .modeSwitch {
@@ -66,16 +93,14 @@
 }
 
 .heroTitleRow {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
-.heroIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: 15px;
-  background: rgba(255, 255, 255, 0.16);
+.hero3dIcon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -84,20 +109,22 @@
 
 .heroTitle {
   margin: 0;
-  font-size: 25px;
-  font-weight: 800;
+  font-size: 27px;
+  font-weight: 900;
+  color: #FFFFFF !important;
   letter-spacing: -0.02em;
 }
 
 .heroSub {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 14px;
-  color: #BAE6FD;
+  color: #E0F2FE !important;
   font-weight: 500;
 }
 
 .searchBarWrap {
   position: relative;
+  z-index: 2;
   margin-top: 16px;
 }
 
@@ -132,9 +159,29 @@
   margin-bottom: 10px;
 }
 
+.resumeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.resumePanel {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.05);
+}
+
+:global(html.dark) .resumePanel {
+  background: #0F1E33;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
 .sectionTitle {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   color: #0F172A;
   display: flex;
@@ -142,35 +189,184 @@
   gap: 7px;
 }
 
+:global(html.dark) .sectionTitle {
+  color: #F1F5F9;
+}
+
 .hScroll {
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
 }
 
 .continueCard {
-  min-width: 260px;
-  max-width: 280px;
-  background: #FFFFFF;
-  border: 1.5px solid #BFDBFE;
-  border-radius: 15px;
-  padding: 13px;
+  min-width: 265px;
+  flex: 1;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 14px;
   cursor: pointer;
-  flex-shrink: 0;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.continueCard:hover {
+  transform: translateY(-2px);
+  border-color: #14B8A6;
+  box-shadow: 0 10px 22px -6px rgba(13, 148, 136, 0.14);
+}
+
+:global(html.dark) .continueCard {
+  background: #132640;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.continueTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.continueProvider {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0369A1;
+}
+
+:global(html.dark) .continueProvider {
+  color: #38BDF8;
+}
+
+.resumeTimeBadge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.12);
+  color: #E11D48;
+}
+
+:global(html.dark) .resumeTimeBadge {
+  background: rgba(244, 63, 94, 0.22);
+  color: #FDA4AF;
+}
+
+.continueTitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0F172A;
+  margin-top: 6px;
+}
+
+:global(html.dark) .continueTitle {
+  color: #F1F5F9;
 }
 
 .progressTrack {
-  height: 5px;
+  height: 6px;
   background: #E2E8F0;
   border-radius: 999px;
   overflow: hidden;
-  margin-top: 8px;
+  margin-top: 10px;
+}
+
+:global(html.dark) .progressTrack {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .progressFill {
   height: 100%;
-  background: #2563EB;
+  background: linear-gradient(90deg, #0D9488 0%, #0EA5E9 100%);
+}
+
+.recentList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recentItemCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.recentItemCard:hover {
+  transform: translateX(2px);
+  border-color: #14B8A6;
+}
+
+:global(html.dark) .recentItemCard {
+  background: #132640;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.recentTypeVideo {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #E0F2FE;
+  color: #0369A1;
+  flex-shrink: 0;
+}
+
+.recentTypePdf {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #FFE4E6;
+  color: #BE123C;
+  flex-shrink: 0;
+}
+
+.recentInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.recentTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F172A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:global(html.dark) .recentTitle {
+  color: #F1F5F9;
+}
+
+.recentDate {
+  font-size: 11px;
+  color: #64748B;
+}
+
+:global(html.dark) .recentDate {
+  color: #94A3B8;
+}
+
+.recentArrowBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #E0F2FE;
+  color: #0284C7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .filterRow {

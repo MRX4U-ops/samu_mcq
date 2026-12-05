@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft, Search, PlayCircle, BookOpen, FileText, Clock,
-  Sparkles, Lock, Film, Layers
+  Sparkles, Lock, ChevronRight
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import BottomNav from '../components/BottomNav';
@@ -133,6 +133,7 @@ export default function MedicalLibraryPage() {
       <Navbar />
       <main className={styles.container}>
         <section className={styles.hero}>
+          <div className={styles.heroGridOverlay} />
           <div className={styles.heroTop}>
             <Link to="/home" className={styles.backBtn}>
               <ChevronLeft size={15} /> Back to Dashboard
@@ -140,8 +141,44 @@ export default function MedicalLibraryPage() {
           </div>
 
           <div className={styles.heroTitleRow}>
-            <div className={styles.heroIcon}>
-              <Film size={27} />
+            {/* Glowing 3D Open-Book & Media Player/Folders Hybrid SVG */}
+            <div className={styles.hero3dIcon} aria-hidden="true">
+              <svg width="78" height="78" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="libFolderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#38BDF8" />
+                    <stop offset="100%" stopColor="#0284C7" />
+                  </linearGradient>
+                  <linearGradient id="libBookLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#FFFFFF" />
+                    <stop offset="100%" stopColor="#CBD5E1" />
+                  </linearGradient>
+                  <linearGradient id="libBookRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#F8FAFC" />
+                    <stop offset="100%" stopColor="#94A3B8" />
+                  </linearGradient>
+                  <linearGradient id="libPlayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#22D3EE" />
+                    <stop offset="100%" stopColor="#0D9488" />
+                  </linearGradient>
+                  <filter id="libCyanShadow" x="-25%" y="-25%" width="150%" height="150%">
+                    <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#22D3EE" floodOpacity="0.4" />
+                  </filter>
+                </defs>
+                <g filter="url(#libCyanShadow)">
+                  {/* Back 3D Folder */}
+                  <path d="M18 24 C18 20, 21 17, 25 17 H40 L46 23 H72 C76 23, 79 26, 79 30 V58 C79 62, 76 65, 72 65 H25 C21 65, 18 62, 18 58 Z" fill="url(#libFolderGrad)" opacity="0.9" />
+                  {/* Open Book Pages */}
+                  <path d="M16 36 C26 32, 39 34, 48 40 V74 C39 68, 26 67, 16 70 Z" fill="url(#libBookLeft)" stroke="#BAE6FD" strokeWidth="1.2" />
+                  <path d="M80 36 C70 32, 57 34, 48 40 V74 C57 68, 70 67, 80 70 Z" fill="url(#libBookRight)" stroke="#BAE6FD" strokeWidth="1.2" />
+                  {/* Book Spine */}
+                  <path d="M46 39 H50 V75 H46 Z" fill="#0E6BA8" />
+                  {/* Glossy Floating Media Player Badge */}
+                  <rect x="44" y="42" width="38" height="28" rx="9" fill="#0A3154" stroke="#67E8F9" strokeWidth="1.8" />
+                  <circle cx="63" cy="56" r="9.5" fill="url(#libPlayGrad)" />
+                  <path d="M60.5 51.5 L68 56 L60.5 60.5 Z" fill="#FFFFFF" />
+                </g>
+              </svg>
             </div>
             <div>
               <h1 className={styles.heroTitle}>Medical Learning Library</h1>
@@ -163,69 +200,84 @@ export default function MedicalLibraryPage() {
           )}
         </section>
 
-        {/* Continue Learning */}
-        {continueLearning.length > 0 && (
-          <section className={styles.sectionBlock}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>
-                <PlayCircle size={18} color="#2563EB" /> Continue Learning
-              </h2>
-            </div>
-            <div className={styles.hScroll}>
-              {continueLearning.map((p) => {
-                const pct = p.totalDuration > 0
-                  ? Math.min(100, Math.round((p.lastPosition / p.totalDuration) * 100))
-                  : 15;
-                return (
-                  <div
-                    key={p.resourceId}
-                    className={styles.continueCard}
-                    onClick={() => openResource(p, p.lastPosition)}
-                  >
-                    <div style={{ fontSize: 11.5, fontWeight: 700, color: '#1D4ED8' }}>
-                      {p.provider || 'Lecture'} {p.subjectName ? `· ${p.subjectName}` : ''}
-                    </div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: '#0F172A', marginTop: 3 }}>
-                      {p.title || 'Resume Lecture'}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
-                      Resume at {Math.floor((p.lastPosition || 0) / 60)}m {Math.floor((p.lastPosition || 0) % 60)}s
-                    </div>
-                    <div className={styles.progressTrack}>
-                      <div className={styles.progressFill} style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* Recently Watched */}
-        {recentlyWatched.length > 0 && (
-          <section className={styles.sectionBlock}>
-            <div className={styles.sectionHeader}>
-              <h2 className={styles.sectionTitle}>
-                <Clock size={17} color="#0D9488" /> Recently Watched &amp; Opened
-              </h2>
-            </div>
-            <div className={styles.hScroll}>
-              {recentlyWatched.slice(0, 6).map((p) => (
-                <div
-                  key={`rw-${p.resourceId}`}
-                  className={styles.continueCard}
-                  style={{ borderColor: '#E2E8F0' }}
-                  onClick={() => openResource(p, p.lastPosition)}
-                >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B' }}>
-                    {String(p.resourceType || 'video').toUpperCase()} · {new Date(p.lastAccessedAt).toLocaleDateString()}
-                  </div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A', marginTop: 3 }}>
-                    {p.title}
-                  </div>
+        {/* Continue Learning & Recently Watched */}
+        {(continueLearning.length > 0 || recentlyWatched.length > 0) && (
+          <section className={styles.resumeGrid}>
+            {continueLearning.length > 0 && (
+              <div className={styles.resumePanel}>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>
+                    <PlayCircle size={18} color="#0D9488" /> Continue Learning
+                  </h2>
                 </div>
-              ))}
-            </div>
+                <div className={styles.hScroll}>
+                  {continueLearning.map((p) => {
+                    const pct = p.totalDuration > 0
+                      ? Math.min(100, Math.round((p.lastPosition / p.totalDuration) * 100))
+                      : 40;
+                    const mins = Math.floor((p.lastPosition || 0) / 60);
+                    const secs = Math.floor((p.lastPosition || 0) % 60);
+                    return (
+                      <div
+                        key={p.resourceId}
+                        className={styles.continueCard}
+                        onClick={() => openResource(p, p.lastPosition)}
+                      >
+                        <div className={styles.continueTopRow}>
+                          <span className={styles.continueProvider}>
+                            {p.provider || 'Lecture'} {p.subjectName ? `· ${p.subjectName}` : ''}
+                          </span>
+                          <span className={styles.resumeTimeBadge}>
+                            Resume at {mins}m {secs}s
+                          </span>
+                        </div>
+                        <div className={styles.continueTitle}>
+                          {p.title || 'Resume Lecture'}
+                        </div>
+                        <div className={styles.progressTrack}>
+                          <div className={styles.progressFill} style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {recentlyWatched.length > 0 && (
+              <div className={styles.resumePanel}>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>
+                    <Clock size={17} color="#0284C7" /> Recently Watched &amp; Opened
+                  </h2>
+                </div>
+                <div className={styles.recentList}>
+                  {recentlyWatched.slice(0, 4).map((p) => {
+                    const isPdf = String(p.resourceType || '').toLowerCase() === 'pdf' || String(p.title || '').toLowerCase().endsWith('.pdf');
+                    return (
+                      <div
+                        key={`rw-${p.resourceId}`}
+                        className={styles.recentItemCard}
+                        onClick={() => openResource(p, p.lastPosition)}
+                      >
+                        <span className={isPdf ? styles.recentTypePdf : styles.recentTypeVideo}>
+                          {isPdf ? 'PDF' : 'VIDEO'}
+                        </span>
+                        <div className={styles.recentInfo}>
+                          <div className={styles.recentTitle}>{p.title}</div>
+                          <div className={styles.recentDate}>
+                            {new Date(p.lastAccessedAt).toLocaleDateString()}
+                          </div>
+                        </div>
+                        <span className={styles.recentArrowBtn}>
+                          <ChevronRight size={15} />
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </section>
         )}
 

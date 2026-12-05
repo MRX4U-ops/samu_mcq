@@ -289,11 +289,18 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
 
   return (
     <section className={styles.wrapper}>
+      <div className={styles.wrapperPlayDecor} aria-hidden="true">
+        <svg width="160" height="160" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="48" stroke="#0D9488" strokeOpacity="0.08" strokeWidth="10" />
+          <path d="M50 42 L80 60 L50 78 Z" fill="#0284C7" fillOpacity="0.07" />
+        </svg>
+      </div>
+
       {/* Section Header */}
       <div className={styles.headerRow}>
         <div className={styles.headerLeft}>
           <div className={styles.headerBadge}>
-            <Film size={16} />
+            <Film size={16} color="#0D9488" />
             <span>{groupTitle} • LIVE LECTURES &amp; PDFs</span>
           </div>
           <p className={styles.headerSub}>
@@ -323,7 +330,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         </div>
       </div>
 
-      {/* Year-Wise Filter Tabs (1st Year - 5th Year CRMI) */}
+      {/* Year-Wise Filter Tabs (Row 1) */}
       <div className={styles.yearTabsWrap}>
         <div className={styles.yearTabsRow}>
           {YEAR_FILTERS.map((y) => (
@@ -351,13 +358,13 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         )}
       </div>
 
-      {/* Left Sidebar (Subjects in rows) + Right Media Content */}
+      {/* Left Sidebar (1/4 span) + Right Media Content (3/4 span) */}
       <div className={styles.workspaceLayout}>
         {topics.length > 0 && (
           <aside className={styles.topicsSidebar}>
             <div className={styles.topicsHeaderRow}>
               <span className={styles.topicsCount}>
-                {selectedYear === 'all' ? `All Subjects (${visibleTopics.length})` : `${activeYearObj.label} (${visibleTopics.length})`}
+                {selectedYear === 'all' ? `ALL SUBJECTS (${visibleTopics.length})` : `${activeYearObj.label} (${visibleTopics.length})`}
               </span>
             </div>
             <div className={styles.topicsSidebarList}>
@@ -377,6 +384,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   onClick={() => setSelectedTopicId(t.id)}
                 >
                   <span className={styles.topicRowLabel}>{t.title}</span>
+                  {t.count > 0 && <span className={styles.topicRowBadge}>{t.count}</span>}
                 </button>
               ))}
             </div>
@@ -384,7 +392,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         )}
 
         <div className={styles.mediaMain}>
-          {/* Filter & Search */}
+          {/* Media Type Filter Row (Row 2) + Inline Search Bar (magnifying glass on right) */}
           <div className={styles.controls}>
             <div className={styles.filterTabs}>
               <button
@@ -429,7 +437,6 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
             </div>
 
         <div className={styles.searchBox}>
-          <Search size={15} className={styles.searchIcon} />
           <input
             type="text"
             placeholder="Filter lectures, PDFs..."
@@ -437,10 +444,12 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
             onChange={(e) => setSearch(e.target.value)}
             className={styles.searchInput}
           />
-          {search && (
+          {search ? (
             <button type="button" className={styles.clearSearch} onClick={() => setSearch('')}>
               <X size={13} />
             </button>
+          ) : (
+            <Search size={15} className={styles.searchIcon} />
           )}
         </div>
       </div>
@@ -535,6 +544,9 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                           <Play size={20} fill="currentColor" />
                         </div>
                       </div>
+                      {item.topicTitle && (
+                        <span className={styles.thumbSubjectChip}>{item.topicTitle}</span>
+                      )}
                       {item.duration > 0 && (
                         <span className={styles.durationBadge}>
                           {formatDuration(item.duration)}
@@ -560,7 +572,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   ) : (
                     <div className={styles.pdfPlaceholder}>
                       <FileText size={34} />
-                      <span className={styles.pdfBadge}>
+                      <span className={item.type === 'pdf' ? styles.pdfStampRed : styles.pdfBadge}>
                         {item.ext || (item.type === 'pdf' ? 'PDF' : 'FILE')}
                       </span>
                     </div>
@@ -572,6 +584,11 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   {item.caption && item.caption !== item.title && (
                     <p className={styles.cardCaption}>{item.caption}</p>
                   )}
+
+                  <div className={styles.cardRelatedRow}>
+                    <span className={styles.relatedTag}>Related MCQ Bank</span>
+                    <span className={styles.relatedTag}>Reference Books</span>
+                  </div>
 
                   <div className={styles.cardMeta}>
                     {item.size > 0 && (
