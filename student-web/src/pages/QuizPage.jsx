@@ -201,14 +201,33 @@ export default function QuizPage() {
       // NOTE: Backend already shuffles options and returns the correct correctIndex.
       // We must NOT re-shuffle here — just clean option text and use correctIndex as-is.
       try {
-        const { data: { session } } = await supabase.auth.getSession();
-        const token = session?.access_token;
-        const { res, error: fetchErr } = await fetchMcqsWithRetry(
-          `https://samu-mcqs.onrender.com/api/mcqs?topicId=${encodeURIComponent(targetTopicId)}&taskType=${encodeURIComponent(taskType)}`,
+        let { data: { session } } = await supabase.auth.getSession();
+        const expiresSoon = session?.expires_at && (session.expires_at * 1000 - Date.now() < 30000);
+        if (!session?.access_token || expiresSoon) {
+          const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({ data: null }));
+          if (refreshed?.session?.access_token) session = refreshed.session;
+        }
+        let token = session?.access_token;
+        const mcqUrl = `https://samu-mcqs.onrender.com/api/mcqs?topicId=${encodeURIComponent(targetTopicId)}&taskType=${encodeURIComponent(taskType)}`;
+        let { res } = await fetchMcqsWithRetry(
+          mcqUrl,
           token ? { Authorization: `Bearer ${token}` } : {}
         );
-        if (res && (res.status === 401 || res.status === 403)) {
-          setError('Active subscription required to access MCQs.');
+        if (res && res.status === 401) {
+          const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({ data: null }));
+          if (refreshed?.session?.access_token) {
+            token = refreshed.session.access_token;
+            ({ res } = await fetchMcqsWithRetry(mcqUrl, { Authorization: `Bearer ${token}` }));
+          }
+        }
+        if (res && res.status === 401) {
+          setError('Your session expired. Please refresh or sign in again.');
+          setLoading(false);
+          return;
+        }
+        if (res && res.status === 403) {
+          const errBody = await res.json().catch(() => ({}));
+          setError(errBody.error || 'Active subscription required to access MCQs.');
           setLoading(false);
           return;
         }

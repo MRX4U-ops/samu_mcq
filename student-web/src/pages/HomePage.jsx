@@ -571,11 +571,16 @@ export default function HomePage() {
       }]);
     } catch (err) {
       console.error(err);
-      if (err.status === 401 || err.status === 403) {
+      if (err.status === 403) {
         setChatMessages(prev => [...prev, {
           role: 'assistant',
           content: err.message || 'Active subscription required to use SAMU AI Tutor.',
           requiresUpgrade: true
+        }]);
+      } else if (err.status === 401) {
+        setChatMessages(prev => [...prev, {
+          role: 'assistant',
+          content: 'Your session expired. Please refresh the page or sign in again.'
         }]);
       } else {
         setChatMessages(prev => [...prev, {

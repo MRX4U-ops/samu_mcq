@@ -64,11 +64,25 @@ export async function requestAI({ question, language = 'English', history = [], 
     ? { imageBase64, prompt, language }
     : { question, language, history };
 
-  const response = await fetchWithColdStartRetry(endpoint, {
+  let response = await fetchWithColdStartRetry(endpoint, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload),
   });
+
+  if (response.status === 401) {
+    try {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      const freshToken = refreshed?.session?.access_token;
+      if (freshToken) {
+        response = await fetchWithColdStartRetry(endpoint, {
+          method: 'POST',
+          headers: { ...headers, Authorization: `Bearer ${freshToken}` },
+          body: JSON.stringify(payload),
+        });
+      }
+    } catch {}
+  }
 
   let data = {};
   try {
