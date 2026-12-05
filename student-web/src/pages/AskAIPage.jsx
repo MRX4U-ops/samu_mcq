@@ -7,6 +7,7 @@ import BookmarkButton from '../components/BookmarkButton';
 import { useAuth } from '../context/AuthContext';
 import { formatAIResponse } from '../utils/formatAIResponse';
 import { requestAI } from '../utils/aiClient';
+import aiMascotImg from '../assets/ai-mascot.png';
 import styles from './AskAIPage.module.css';
 
 const INITIAL_PAGE_MSG = {
@@ -208,7 +209,19 @@ export default function AskAIPage() {
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <BrainCircuit size={32} color="#fbbf24" />
+            <img
+              src={aiMascotImg}
+              alt="SAMU AI Tutor"
+              style={{
+                width: 48,
+                height: 48,
+                objectFit: 'contain',
+                borderRadius: 14,
+                background: 'rgba(255, 255, 255, 0.14)',
+                padding: 3,
+                flexShrink: 0,
+              }}
+            />
             <div>
               <h1 className={styles.headerTitle}>SAMU AI Tutor</h1>
               <p className={styles.headerSub}>Your personal MBBS medical AI assistant — text Q&A & MCQ image solver.</p>

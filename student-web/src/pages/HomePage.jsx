@@ -16,6 +16,7 @@ import {
 import { formatAIResponse } from '../utils/formatAIResponse';
 import { requestAI } from '../utils/aiClient';
 import samdtuLogo from '../assets/samdtu-logo.jpg';
+import aiMascotImg from '../assets/ai-mascot.png';
 import styles from './HomePage.module.css';
 
 /* ── Constants ───────────────────────────────────────── */
@@ -1385,8 +1386,8 @@ export default function HomePage() {
 
         {/* ═══ AI INSIGHTS ════════════════════════════════ */}
         <div className={styles.aiInsightCard}>
-          <div className={styles.aiIconWrap}>
-            <Brain size={24} color="#fff" />
+          <div className={styles.aiMascotBadge}>
+            <img src={aiMascotImg} alt="SAMU AI Assistant" className={styles.aiMascotImg} />
           </div>
           <div className={styles.aiContent}>
             <div className={styles.aiTitle}>
@@ -1729,15 +1730,20 @@ export default function HomePage() {
       <Footer />
 
       {/* ── Chatbot FAB & Panel ── */}
-      <button className={styles.chatFab} onClick={() => setIsChatOpen(!isChatOpen)}>
-        <MessageCircle size={24} />
+      <button
+        className={styles.chatFab}
+        onClick={() => setIsChatOpen(!isChatOpen)}
+        title="Ask SAMU AI Tutor"
+        aria-label="Ask SAMU AI Tutor"
+      >
+        <img src={aiMascotImg} alt="SAMU AI Tutor" className={styles.chatFabMascot} />
       </button>
 
       {isChatOpen && (
         <div className={styles.chatPanel}>
           <div className={styles.chatHeader}>
             <div className={styles.chatHeaderLeft}>
-              <Brain size={18} color="#fbbf24" />
+              <img src={aiMascotImg} alt="SAMU AI" className={styles.chatHeaderMascot} />
               <div>
                 <div className={styles.chatHeaderTitle}>SAMU AI Tutor</div>
                 <div className={styles.chatHeaderSub}>High-Yield MBBS Assistant</div>
