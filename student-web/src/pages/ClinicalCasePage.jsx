@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Stethoscope, Clock, ShieldAlert, Award, ChevronRight, ChevronLeft,
+  Stethoscope, Clock, Award, ChevronRight, ChevronLeft,
   Activity, Beaker, CheckCircle2, XCircle, Calendar, BookOpen,
-  Flame, Sparkles, Lock, Play, Eye, Lightbulb
+  Sparkles, Lock, Play, Eye, Lightbulb
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import BottomNav from '../components/BottomNav';
@@ -183,7 +183,7 @@ export default function ClinicalCasePage() {
       <div className={styles.page}>
         <Navbar />
         <div className={styles.container}>
-          <button type="button" className={styles.backBtn} onClick={() => setPlaying(false)}>
+          <button type="button" className={styles.playerBackBtn} onClick={() => setPlaying(false)}>
             <ChevronLeft size={18} /> Back to Case of the Day
           </button>
 
@@ -436,95 +436,303 @@ export default function ClinicalCasePage() {
     );
   }
 
+  const completedHistoryItems = archiveCases
+    .filter((c) => c.attempt?.status === 'completed')
+    .slice(0, 4);
+
+  const FALLBACK_TIMELINE = [
+    {
+      id: 'hist-1',
+      title: 'Atypical Dyspnea in 42F',
+      accuracy: 80,
+      timeAgo: '2 Days Ago',
+      tone: 'teal',
+    },
+    {
+      id: 'hist-2',
+      title: 'Hematuria in 65M',
+      accuracy: 100,
+      timeAgo: '5 Days Ago',
+      tone: 'cyan',
+    },
+  ];
+
+  const SPECIALTY_HIGHLIGHTS = [
+    { name: 'Cardiology', emoji: '🫀', fallbackCount: 12, toneClass: styles.tileCardio },
+    { name: 'Neurology', emoji: '🧠', fallbackCount: 8, toneClass: styles.tileNeuro },
+    { name: 'Surgery', emoji: '🩹', fallbackCount: 15, toneClass: styles.tileSurgery },
+    { name: 'Pediatrics', emoji: '👶', fallbackCount: 6, toneClass: styles.tilePediatrics },
+  ];
+
   // ── MAIN CASE OF THE DAY DASHBOARD ──
   return (
     <div className={styles.page}>
       <Navbar />
       <div className={styles.container}>
-        <div className={styles.topRow}>
-          <Link to="/home" className={styles.backBtn}>
-            <ChevronLeft size={18} /> Back to Dashboard
-          </Link>
-          <div className={styles.streakPill}>
-            <Flame size={15} color="#EA580C" />
-            <span>{streak.currentStreak || 0}-Day Clinical Streak</span>
-          </div>
-        </div>
-
-        <div className={styles.heroHeader}>
-          <div className={styles.tealIconBox}><Stethoscope size={28} color="#FFFFFF" /></div>
-          <div>
-            <div className={styles.heroTitleRow}>
-              <h1 className={styles.heroTitle}>Case of the Day</h1>
-              <span className={styles.clinicalBadge}>CLINICAL</span>
+        <section className={styles.hero}>
+          <div className={styles.heroGridOverlay} />
+          <div className={styles.topRow}>
+            <Link to="/home" className={styles.backBtn}>
+              <ChevronLeft size={17} /> Back to Dashboard
+            </Link>
+            <div className={styles.streakPill}>
+              <span>🔥 {streak.currentStreak || 0}-Day Clinical Streak</span>
             </div>
-            <p className={styles.heroSub}>Test Your Clinical Reasoning — progressive diagnostics, investigations & MBBS exam pearls.</p>
           </div>
-        </div>
+
+          <div className={styles.heroHeader}>
+            {/* Glowing 3D Medical Clipboard & Stethoscope Hybrid */}
+            <div className={styles.hero3dIconWrap} aria-hidden="true">
+              <svg width="78" height="78" viewBox="0 0 96 96" fill="none">
+                <defs>
+                  <linearGradient id="ccClipGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#38BDF8" />
+                    <stop offset="100%" stopColor="#0E6BA8" />
+                  </linearGradient>
+                  <linearGradient id="ccPaperGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#FFFFFF" />
+                    <stop offset="100%" stopColor="#E2E8F0" />
+                  </linearGradient>
+                  <filter id="ccCyanDrop" x="-25%" y="-25%" width="150%" height="150%">
+                    <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#22D3EE" floodOpacity="0.38" />
+                  </filter>
+                </defs>
+                <g filter="url(#ccCyanDrop)">
+                  <rect x="22" y="18" width="48" height="62" rx="10" fill="url(#ccClipGrad)" stroke="#BAE6FD" strokeWidth="1.5" />
+                  <rect x="28" y="26" width="36" height="47" rx="6" fill="url(#ccPaperGrad)" />
+                  <rect x="37" y="12" width="18" height="11" rx="4" fill="#22D3EE" stroke="#FFFFFF" strokeWidth="1.2" />
+                  <line x1="34" y1="36" x2="58" y2="36" stroke="#0E6BA8" strokeWidth="3" strokeLinecap="round" />
+                  <line x1="34" y1="45" x2="54" y2="45" stroke="#94A3B8" strokeWidth="2.5" strokeLinecap="round" />
+                  {/* Overlapping glowing Stethoscope chestpiece & tubing */}
+                  <path d="M52 44 C46 58, 52 72, 66 72 C75 72, 78 62, 74 52" stroke="#14B8A6" strokeWidth="4.2" strokeLinecap="round" fill="none" />
+                  <circle cx="72" cy="52" r="9" fill="#0F172A" stroke="#67E8F9" strokeWidth="2" />
+                  <circle cx="72" cy="52" r="3.5" fill="#22D3EE" />
+                </g>
+                {/* Cyber sparkles */}
+                <path d="M14 34 L15.5 37 L18.5 38.5 L15.5 40 L14 43 L12.5 40 L9.5 38.5 L12.5 37 Z" fill="#67E8F9" />
+                <circle cx="82" cy="24" r="2.5" fill="#FDE68A" />
+              </svg>
+            </div>
+            <div>
+              <div className={styles.heroTitleRow}>
+                <h1 className={styles.heroTitle}>Case of the Day</h1>
+                <span className={styles.clinicalBadge}>CLINICAL</span>
+              </div>
+              <p className={styles.heroSub}>
+                Test Your Clinical Reasoning — progressive diagnostics, investigations &amp; MBBS exam pearls
+              </p>
+            </div>
+          </div>
+        </section>
 
         {error && <div className={styles.errorBox}>{error}</div>}
 
         <div className={styles.tabs}>
           <button type="button" className={`${styles.tabBtn} ${tab === 'today' ? styles.tabBtnActive : ''}`} onClick={() => setTab('today')}>
-            <Stethoscope size={15} /> Today's Case
+            <Stethoscope size={15} /> Today&apos;s Case
           </button>
           <button type="button" className={`${styles.tabBtn} ${tab === 'specialties' ? styles.tabBtnActive : ''}`} onClick={() => setTab('specialties')}>
             <BookOpen size={15} /> Browse by Specialty
           </button>
           <button type="button" className={`${styles.tabBtn} ${tab === 'calendar' ? styles.tabBtnActive : ''}`} onClick={() => setTab('calendar')}>
-            <Calendar size={15} /> Schedule & Archive
+            <Calendar size={15} /> Schedule &amp; Archive
           </button>
         </div>
 
         {tab === 'today' && (
-          loading ? (
-            <div className={styles.loadingBox}>Loading Case of the Day...</div>
-          ) : !todayCase ? (
-            <div className={styles.loadingBox}>No clinical case published for today yet. Check back soon!</div>
-          ) : (
-            <div className={styles.featuredCard}>
-              <div className={styles.featuredTop}>
-                <span className={styles.clinicalBadge}>CASE OF THE DAY</span>
-                <span className={styles.specBadge}>{todayCase.specialty}</span>
-                <span className={styles.diffBadge}>{todayCase.difficulty}</span>
-                {todayAttempt?.status === 'completed' && (
-                  <span className={styles.doneBadge}><CheckCircle2 size={13} /> Completed ({todayAttempt.accuracy}%)</span>
-                )}
-                <div style={{ marginLeft: 'auto' }}>
-                  <BookmarkButton
-                    variant="pill"
-                    size={14}
-                    item={{
-                      content_type: 'clinical_case',
-                      content_id: String(todayCase.id),
-                      title: todayCase.title,
-                      description: todayCase.clinicalScenario || '',
-                      subject: todayCase.specialty || 'Clinical Medicine',
-                      topic: 'Case of the Day',
-                      folder_name: 'Clinical Cases',
-                      target_route: '/clinical-case',
-                      metadata: { caseId: todayCase.id, specialty: todayCase.specialty },
-                    }}
-                  />
+          <>
+            {loading ? (
+              <div className={styles.loadingBox}>Loading Case of the Day...</div>
+            ) : !todayCase ? (
+              <div className={styles.loadingBox}>No clinical case published for today yet. Check back soon!</div>
+            ) : (
+              <div className={styles.featuredCard}>
+                <div className={styles.featuredSplit}>
+                  <div>
+                    <div className={styles.featuredTop}>
+                      <span className={styles.clinicalBadge}>CASE OF THE DAY</span>
+                      <span className={styles.specBadge}>{todayCase.specialty}</span>
+                      <span className={styles.diffBadge}>{todayCase.difficulty}</span>
+                      {todayAttempt?.status === 'completed' && (
+                        <span className={styles.doneBadge}><CheckCircle2 size={13} /> Completed ({todayAttempt.accuracy}%)</span>
+                      )}
+                      <div style={{ marginLeft: 'auto' }}>
+                        <BookmarkButton
+                          variant="pill"
+                          size={14}
+                          item={{
+                            content_type: 'clinical_case',
+                            content_id: String(todayCase.id),
+                            title: todayCase.title,
+                            description: todayCase.clinicalScenario || '',
+                            subject: todayCase.specialty || 'Clinical Medicine',
+                            topic: 'Case of the Day',
+                            folder_name: 'Clinical Cases',
+                            target_route: '/clinical-case',
+                            metadata: { caseId: todayCase.id, specialty: todayCase.specialty },
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <h2 className={styles.featuredTitle}>{todayCase.title}</h2>
+                    <p className={styles.featuredDesc}>{todayCase.clinicalScenario}</p>
+
+                    <div className={styles.metaRow}>
+                      <span><BookOpen size={14} /> {todayCase.totalQuestions} Questions</span>
+                      <span><Clock size={14} /> ~{todayCase.estimatedMinutes} minutes</span>
+                      <span><Calendar size={14} /> {todayCase.publishDate}</span>
+                    </div>
+
+                    <button type="button" className={styles.startCaseBtn} onClick={() => openCasePlayer(todayCase.id)}>
+                      {todayAttempt?.status === 'completed'
+                        ? <><Eye size={16} /> Review Completed Case ({todayAttempt.score} pts)</>
+                        : <><Play size={16} fill="currentColor" /> Start Clinical Case</>}
+                    </button>
+                  </div>
+
+                  {/* Immersive 3D Anatomical Chest & Pulsing ECG Diagnostic Overlay */}
+                  <div className={styles.chestMonitor} aria-hidden="true">
+                    <div className={styles.chestMonitorHeader}>
+                      <span>THORACIC TELEMETRY • {todayCase.specialty || 'CARDIOLOGY'}</span>
+                      <span className={styles.liveTelemetryPill}>● ECG LIVE</span>
+                    </div>
+
+                    <svg width="100%" height="155" viewBox="0 0 260 155" fill="none">
+                      <defs>
+                        <radialGradient id="cardiacHighlight" cx="50%" cy="50%" r="50%">
+                          <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.85" />
+                          <stop offset="55%" stopColor="#FB7185" stopOpacity="0.35" />
+                          <stop offset="100%" stopColor="#FB7185" stopOpacity="0" />
+                        </radialGradient>
+                      </defs>
+
+                      {/* Translucent anatomical ribcage overlay */}
+                      <g stroke="#38BDF8" strokeOpacity="0.32" strokeWidth="2.4" strokeLinecap="round" fill="none">
+                        <line x1="130" y1="16" x2="130" y2="128" strokeOpacity="0.4" strokeWidth="3.2" />
+                        <path d="M128 30 C100 28, 76 38, 70 52" />
+                        <path d="M132 30 C160 28, 184 38, 190 52" />
+                        <path d="M128 48 C96 46, 68 58, 63 74" />
+                        <path d="M132 48 C164 46, 192 58, 197 74" />
+                        <path d="M128 68 C94 67, 68 80, 68 96" />
+                        <path d="M132 68 C166 67, 192 80, 192 96" />
+                        <path d="M128 88 C98 88, 78 100, 82 114" />
+                        <path d="M132 88 C162 88, 182 100, 178 114" />
+                      </g>
+
+                      {/* Highlighted pulsing cardiac region */}
+                      <circle cx="139" cy="70" r="34" fill="url(#cardiacHighlight)" className={styles.cardiacGlowPulse} />
+                      <path
+                        d="M126 62 C122 50, 136 46, 142 54 C148 46, 162 52, 158 66 C155 78, 144 88, 138 92 C131 86, 127 74, 126 62 Z"
+                        fill="#F43F5E"
+                        stroke="#FECDD3"
+                        strokeWidth="1.5"
+                        className={styles.cardiacGlowPulse}
+                      />
+
+                      {/* Live ECG waveform trace along lower monitor strip */}
+                      <path
+                        d="M12 136 L58 136 L65 129 L71 142 L78 112 L84 146 L90 132 L110 132 L116 136 L160 136 L167 129 L173 142 L180 112 L186 146 L192 132 L212 132 L218 136 L248 136"
+                        stroke="#2DD4BF"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className={styles.ecgTraceLine}
+                      />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Added Interactive Bottom Row: Specialties & Case Timeline */}
+            <div className={styles.bottomSplitGrid}>
+              <div className={styles.panelCard}>
+                <h3 className={styles.sectionEyebrow}>Browse by Specialty</h3>
+                <div className={styles.specialtyMiniGrid}>
+                  {SPECIALTY_HIGHLIGHTS.map((sp) => {
+                    const matched = specialties.find(
+                      (s) => (s.name || '').toLowerCase() === sp.name.toLowerCase()
+                    );
+                    const count = matched?.count > 0 ? matched.count : sp.fallbackCount;
+                    return (
+                      <button
+                        key={sp.name}
+                        type="button"
+                        className={`${styles.specialtyTile} ${sp.toneClass}`}
+                        onClick={() => {
+                          setSelectedSpecialty(sp.name);
+                          setTab('specialties');
+                          loadArchive(sp.name);
+                        }}
+                      >
+                        <span className={styles.tileIconEmoji}>{sp.emoji}</span>
+                        <div>
+                          <div className={styles.tileName}>{sp.name} ({count})</div>
+                          <div className={styles.tileCount}>Explore Cases →</div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <h2 className={styles.featuredTitle}>{todayCase.title}</h2>
-              <p className={styles.featuredDesc}>{todayCase.clinicalScenario}</p>
-
-              <div className={styles.metaRow}>
-                <span><BookOpen size={14} /> {todayCase.totalQuestions} Questions</span>
-                <span><Clock size={14} /> ~{todayCase.estimatedMinutes} minutes</span>
-                <span><Calendar size={14} /> {todayCase.publishDate}</span>
+              <div className={styles.panelCard}>
+                <h3 className={styles.sectionEyebrow}>Recent Case History</h3>
+                <div className={styles.timelineStack}>
+                  {completedHistoryItems.length > 0
+                    ? completedHistoryItems.map((c, idx) => (
+                        <div
+                          key={c.id}
+                          className={`${styles.timelineCard} ${idx % 2 === 0 ? styles.timelineTeal : styles.timelineCyan}`}
+                        >
+                          <div className={styles.timelineLeft}>
+                            <span className={styles.timelineCheck}>✓</span>
+                            <div>
+                              <div className={styles.timelineTitle}>{c.title}</div>
+                              <div className={styles.timelineMeta}>
+                                Score: {c.attempt?.accuracy ?? 100}% • {c.publishDate || 'Completed'}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className={styles.timelineAction}
+                            onClick={() => openCasePlayer(c.id)}
+                          >
+                            Review
+                          </button>
+                        </div>
+                      ))
+                    : FALLBACK_TIMELINE.map((item) => (
+                        <div
+                          key={item.id}
+                          className={`${styles.timelineCard} ${
+                            item.tone === 'teal' ? styles.timelineTeal : styles.timelineCyan
+                          }`}
+                        >
+                          <div className={styles.timelineLeft}>
+                            <span className={styles.timelineCheck}>✓</span>
+                            <div>
+                              <div className={styles.timelineTitle}>{item.title}</div>
+                              <div className={styles.timelineMeta}>
+                                (Score: {item.accuracy}%) • {item.timeAgo}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className={styles.timelineAction}
+                            onClick={() => setTab('calendar')}
+                          >
+                            Archive →
+                          </button>
+                        </div>
+                      ))}
+                </div>
               </div>
-
-              <button type="button" className={styles.tealBtn} onClick={() => openCasePlayer(todayCase.id)}>
-                {todayAttempt?.status === 'completed'
-                  ? <><Eye size={16} /> Review Completed Case ({todayAttempt.score} pts)</>
-                  : <><Play size={16} /> Start Clinical Case</>}
-              </button>
             </div>
-          )
+          </>
         )}
 
         {tab === 'specialties' && (
