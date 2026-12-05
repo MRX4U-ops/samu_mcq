@@ -91,6 +91,13 @@ export default function ClinicalCasePage() {
       loadToday();
       loadArchive('all');
     }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && user?.id) {
+        loadToday();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [user?.id, loadToday, loadArchive]);
 
   const openCasePlayer = async (caseId) => {
