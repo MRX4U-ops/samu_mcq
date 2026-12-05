@@ -16,7 +16,7 @@ import {
 import { formatAIResponse } from '../utils/formatAIResponse';
 import { requestAI } from '../utils/aiClient';
 import samdtuLogo from '../assets/samdtu-logo.jpg';
-import aiMascotImg from '../assets/ai-mascot.png';
+import MedicalBot3D from '../components/MedicalBot3D';
 import styles from './HomePage.module.css';
 
 /* ── Constants ───────────────────────────────────────── */
@@ -486,8 +486,18 @@ export default function HomePage() {
     return [INITIAL_CHAT_MSG];
   });
   const [chatLoading, setChatLoading] = useState(false);
+  const [chatReplyPulse, setChatReplyPulse] = useState(false);
   const chatMessagesEndRef = useRef(null);
   const chatFileInputRef = useRef(null);
+
+  useEffect(() => {
+    const last = chatMessages[chatMessages.length - 1];
+    if (chatMessages.length > 1 && last?.role === 'assistant' && !chatLoading) {
+      setChatReplyPulse(true);
+      const t = setTimeout(() => setChatReplyPulse(false), 2400);
+      return () => clearTimeout(t);
+    }
+  }, [chatMessages, chatLoading]);
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
 
@@ -1387,7 +1397,7 @@ export default function HomePage() {
         {/* ═══ AI INSIGHTS ════════════════════════════════ */}
         <div className={styles.aiInsightCard}>
           <div className={styles.aiMascotBadge}>
-            <img src={aiMascotImg} alt="SAMU AI Assistant" className={styles.aiMascotImg} />
+            <MedicalBot3D size={58} expression="clinical" interactive title="Tap SAMU AI to switch expression" />
           </div>
           <div className={styles.aiContent}>
             <div className={styles.aiTitle}>
@@ -1736,14 +1746,29 @@ export default function HomePage() {
         title="Ask SAMU AI Tutor"
         aria-label="Ask SAMU AI Tutor"
       >
-        <img src={aiMascotImg} alt="SAMU AI Tutor" className={styles.chatFabMascot} />
+        <MedicalBot3D
+          size={52}
+          expression={chatLoading ? 'thinking' : isChatOpen ? 'speaking' : 'happy'}
+          interactive={false}
+          showShadow={false}
+          showSparkles={false}
+        />
       </button>
 
       {isChatOpen && (
         <div className={styles.chatPanel}>
           <div className={styles.chatHeader}>
             <div className={styles.chatHeaderLeft}>
-              <img src={aiMascotImg} alt="SAMU AI" className={styles.chatHeaderMascot} />
+              <div className={styles.chatHeaderMascotWrap}>
+                <MedicalBot3D
+                  size={38}
+                  expression={chatLoading ? 'thinking' : chatReplyPulse ? 'speaking' : 'happy'}
+                  interactive
+                  showShadow={false}
+                  showSparkles={false}
+                  title="Tap AI Bot to change expression"
+                />
+              </div>
               <div>
                 <div className={styles.chatHeaderTitle}>SAMU AI Tutor</div>
                 <div className={styles.chatHeaderSub}>High-Yield MBBS Assistant</div>

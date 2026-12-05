@@ -7,7 +7,7 @@ import BookmarkButton from '../components/BookmarkButton';
 import { useAuth } from '../context/AuthContext';
 import { formatAIResponse } from '../utils/formatAIResponse';
 import { requestAI } from '../utils/aiClient';
-import aiMascotImg from '../assets/ai-mascot.png';
+import MedicalBot3D, { BOT_EXPRESSIONS } from '../components/MedicalBot3D';
 import styles from './AskAIPage.module.css';
 
 const INITIAL_PAGE_MSG = {
@@ -41,10 +41,21 @@ export default function AskAIPage() {
   const [language, setLanguage] = useState('English');
   const [selectedImage, setSelectedImage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [botExpr, setBotExpr] = useState('happy');
   const [copiedIdx, setCopiedIdx] = useState(null);
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const hasMountedRef = useRef(false);
+
+  // Sync AI bot expression when replies arrive
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (messages.length > 1 && last?.role === 'assistant' && !isLoading) {
+      setBotExpr('speaking');
+      const timer = setTimeout(() => setBotExpr('happy'), 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [messages, isLoading]);
 
   const scrollToBottom = () => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -208,23 +219,56 @@ export default function AskAIPage() {
               </button>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <img
-              src={aiMascotImg}
-              alt="SAMU AI Tutor"
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <div
               style={{
-                width: 48,
-                height: 48,
-                objectFit: 'contain',
-                borderRadius: 14,
-                background: 'rgba(255, 255, 255, 0.14)',
-                padding: 3,
+                width: 72,
+                height: 72,
+                borderRadius: 18,
+                background: 'rgba(255, 255, 255, 0.12)',
+                border: '1px solid rgba(103, 232, 249, 0.35)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 flexShrink: 0,
               }}
-            />
-            <div>
+            >
+              <MedicalBot3D
+                size={66}
+                expression={isLoading ? 'thinking' : botExpr}
+                onExpressionChange={setBotExpr}
+                showShadow={false}
+                title="Move pointer for 3D tilt or tap to switch expression"
+              />
+            </div>
+            <div style={{ flex: 1, minWidth: 200 }}>
               <h1 className={styles.headerTitle}>SAMU AI Tutor</h1>
               <p className={styles.headerSub}>Your personal MBBS medical AI assistant — text Q&A & MCQ image solver.</p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                {BOT_EXPRESSIONS.map((expr) => {
+                  const active = (isLoading ? 'thinking' : botExpr) === expr;
+                  return (
+                    <button
+                      key={expr}
+                      type="button"
+                      onClick={() => setBotExpr(expr)}
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        textTransform: 'capitalize',
+                        padding: '3px 9px',
+                        borderRadius: 999,
+                        border: active ? '1px solid #67E8F9' : '1px solid rgba(255, 255, 255, 0.22)',
+                        background: active ? 'rgba(34, 211, 238, 0.28)' : 'rgba(255, 255, 255, 0.1)',
+                        color: active ? '#A5F3FC' : 'rgba(255, 255, 255, 0.85)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {expr}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
