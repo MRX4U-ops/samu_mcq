@@ -8,7 +8,7 @@ import { recordAttempt } from '../lib/revisionEngine';
 import Navbar from '../components/Navbar';
 import BookmarkButton from '../components/BookmarkButton';
 import McqAIExplanationPanel from '../components/McqAIExplanationPanel';
-import { ArrowLeft, ArrowRight, Clock, CheckCircle2, XCircle, Trophy, RotateCcw, Home, Sparkles, Copy, Check, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, CheckCircle2, XCircle, Trophy, RotateCcw, Home, Sparkles, Copy, Check, Zap, Flag } from 'lucide-react';
 import styles from './QuizPage.module.css';
 
 function shuffle(arr) {
@@ -45,6 +45,7 @@ export default function QuizPage() {
   const [quizDone, setQuizDone] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'correct' | 'skipped'
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [flaggedMap, setFlaggedMap] = useState({});
   const [timeLeft, setTimeLeft] = useState(30 * 60);
   const timerRef = useRef(null);
   const quizFinishedRef = useRef(false);
@@ -773,157 +774,195 @@ export default function QuizPage() {
     );
   }
 
-  // ─── QUIZ ─────────────────────────────────────
+  // ─── QUIZ (Moodle / SAMMU Exam Layout) ──────────────────────
   const q = questions[currentIdx];
-  const progress = ((currentIdx + 1) / questions.length) * 100;
-  const timerColor = timeLeft < 60 ? '#EF4444' : timeLeft < 300 ? '#F59E0B' : 'var(--text-secondary)';
-  const answeredCount = questions.filter((_, i) => userAnswers[i] && !userAnswers[i].skipped && userAnswers[i].selected !== null && userAnswers[i].selected !== undefined).length;
-  const unansweredCount = questions.length - answeredCount;
-  const nextUnansweredIdx = questions.findIndex((_, i) => i !== currentIdx && (!userAnswers[i] || userAnswers[i].skipped || userAnswers[i].selected === null || userAnswers[i].selected === undefined));
+  const curAns = userAnswers[currentIdx];
+  const isCurAnswered = Boolean(curAns && !curAns.skipped && curAns.selected !== null && curAns.selected !== undefined);
+  const isCurFlagged = Boolean(flaggedMap[currentIdx]);
+
+  const toggleFlagCurrent = () => {
+    setFlaggedMap((prev) => ({ ...prev, [currentIdx]: !prev[currentIdx] }));
+  };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.moodlePage}>
       <Navbar />
-      <div className={styles.quizContainer}>
-        {/* Header */}
-        <div className={styles.quizHeader}>
-          <button className={styles.qBackBtn} onClick={() => navigate(-1)}>
-            <ArrowLeft size={18} />
-          </button>
-          <div className={styles.quizMeta}>
-            <span className={styles.quizTitle}>{title}</span>
-            <span className={styles.quizMode}>{modeLabel}</span>
-          </div>
-          <div className={styles.timer} style={{ color: timerColor }}>
-            <Clock size={15} />
-            {formatTime(timeLeft)}
-          </div>
-        </div>
 
-        {/* Progress */}
-        <div className={styles.progressWrap}>
-          <div className="progress-bar" style={{ flex: 1 }}>
-            <div className="progress-fill" style={{ width: `${progress}%` }} />
-          </div>
-          <span className={styles.qCounter}>{currentIdx + 1}/{questions.length}</span>
-        </div>
-
-        {/* Question */}
-        <div className={styles.questionCard} style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-          <p className={styles.questionText} style={{ flex: 1 }}>{q?.question}</p>
-          {q && (
-            <BookmarkButton
-              item={{
-                content_type: mode === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
-                content_id: String(q._id || q.id || `${topicId}_${currentIdx}`),
-                title: q.question,
-                description: q.options?.[q.correctIndex] ? `Answer: ${q.options[q.correctIndex]}` : '',
-                subject: state?.subjectTitle || '',
-                topic: title || '',
-                folder_name: 'Important MCQs',
-                target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(mode || 'test')}`,
-                metadata: { topicId, mode, questionId: q._id || q.id, subjectTitle: state?.subjectTitle || '', topicTitle: title || '' },
-              }}
-            />
-          )}
-        </div>
-
-        <div className={styles.optionsList}>
-          {q?.options?.map((opt, i) => {
-            let cls = styles.option;
-            if (submitted) {
-              if (i === q.correctIndex) cls += ' ' + styles.optionCorrect;
-              else if (i === selected) cls += ' ' + styles.optionWrong;
-              else cls += ' ' + styles.optionDimmed;
-            } else if (i === selected) {
-              cls += ' ' + styles.optionSelected;
-            }
-            return (
-              <button key={i} className={cls} onClick={() => handleSelect(i)} disabled={submitted}>
-                <span className={styles.optionLetter}>{String.fromCharCode(65 + i)}</span>
-                <span className={styles.optionText}>{opt}</span>
-                {submitted && i === q.correctIndex && <CheckCircle2 size={18} color="#10B981" style={{ flexShrink: 0 }} />}
-                {submitted && i === selected && i !== q.correctIndex && <XCircle size={18} color="#EF4444" style={{ flexShrink: 0 }} />}
-              </button>
-            );
-          })}
-        </div>
-
-        {submitted && q && (
-          <McqAIExplanationPanel
-            question={q.question}
-            options={q.options || []}
-            correctIndex={q.correctIndex ?? 0}
-            topicId={topicDbId || topicId || ''}
-            subjectName={state?.subjectTitle || title || ''}
-          />
-        )}
-
-        {/* Actions */}
-        <div className={styles.quizActions}>
-          <button className="btn btn-ghost" onClick={handlePrev} disabled={currentIdx === 0}>
-            <ArrowLeft size={16} /> Prev
-          </button>
-
-          {!submitted ? (
-            <button className="btn btn-ghost" onClick={handleSkip} style={{ color: '#f59e0b', border: '1px solid rgba(245,158,11,0.3)', background: 'rgba(245,158,11,0.05)' }}>
-              Skip Question <ArrowRight size={16} />
+      {/* Top Royal-Blue Subject Banner */}
+      <div className={styles.moodleBanner}>
+        <div className={styles.moodleBannerInner}>
+          <div className={styles.moodleBannerLeft}>
+            <button type="button" className={styles.moodleBackBtn} onClick={() => navigate(-1)} title="Go Back">
+              <ArrowLeft size={17} />
             </button>
-          ) : (
-            <button className="btn btn-primary" onClick={handleNext}>
-              {currentIdx < questions.length - 1 ? 'Next' : 'Finish'} <ArrowRight size={16} />
-            </button>
-          )}
-        </div>
-
-        {/* Finish early */}
-        {!submitted && (
-          <div style={{ textAlign: 'center', marginTop: 12 }}>
-            <button className="btn btn-ghost" style={{ fontSize: 13, padding: '8px 16px' }} onClick={finishQuiz}>
-              Finish Quiz Early
-            </button>
-          </div>
-        )}
-
-        {/* All Question Numbers Strip (Bottom) */}
-        <div className={styles.qNavCard} style={{ marginTop: 18 }}>
-          <div className={styles.qNavLegendRow}>
-            <div className={styles.qNavLegend}>
-              <span><i style={{ background: '#10B981' }} /> Answered ({answeredCount})</span>
-              <span><i style={{ background: '#CBD5E1' }} /> Not Answered ({unansweredCount})</span>
+            <div>
+              <h1 className={styles.moodleBannerTitle}>{state?.subjectTitle || title}</h1>
+              <div className={styles.moodleBannerSub}>{title} · {modeLabel}</div>
             </div>
-            {nextUnansweredIdx !== -1 && (
+          </div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: '#FFFFFF' }}>
+            Question {currentIdx + 1} of {questions.length}
+          </div>
+        </div>
+      </div>
+
+      {/* Main 2-column Moodle Attempt + Quiz Navigation */}
+      <div className={styles.moodleMainWrap}>
+        <div className={styles.moodleAttemptCard}>
+          <div className={styles.moodleAttemptGrid}>
+            {/* Left Question Info Box */}
+            <div className={styles.moodleInfoBox}>
+              <div className={styles.moodleInfoQNum}>
+                Question <strong>{currentIdx + 1}</strong>
+              </div>
+              <div>
+                {submitted
+                  ? (selected === q?.correctIndex ? 'Correct' : 'Incorrect')
+                  : isCurAnswered
+                    ? 'Answered'
+                    : 'Not yet answered'}
+              </div>
               <button
                 type="button"
-                className={styles.nextUnansweredBtn}
-                onClick={() => jumpToQuestion(nextUnansweredIdx)}
+                className={`${styles.moodleFlagBtn} ${isCurFlagged ? styles.moodleFlagBtnActive : ''}`}
+                onClick={toggleFlagCurrent}
               >
-                Jump to Unanswered #{nextUnansweredIdx + 1} →
+                <Flag size={12} />
+                <span>{isCurFlagged ? 'Remove flag' : 'Flag question'}</span>
               </button>
-            )}
+            </div>
+
+            {/* Center Ice-Blue Question Box */}
+            <div>
+              <div className={styles.moodleQuestionBox}>
+                <div className={styles.moodleStemRow}>
+                  <p className={styles.moodleStemText}>{q?.question}</p>
+                  {q && (
+                    <BookmarkButton
+                      item={{
+                        content_type: mode === 'situational' ? 'situational_task' : (String(topicId || '').startsWith('master-') ? 'master_topic' : 'mcq'),
+                        content_id: String(q._id || q.id || `${topicId}_${currentIdx}`),
+                        title: q.question,
+                        description: q.options?.[q.correctIndex] ? `Answer: ${q.options[q.correctIndex]}` : '',
+                        subject: state?.subjectTitle || '',
+                        topic: title || '',
+                        folder_name: 'Important MCQs',
+                        target_route: `/quiz?topicId=${encodeURIComponent(topicId || '')}&taskType=${encodeURIComponent(mode || 'test')}`,
+                        metadata: { topicId, mode, questionId: q._id || q.id, subjectTitle: state?.subjectTitle || '', topicTitle: title || '' },
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div className={styles.moodleSelectLabel}>Select one:</div>
+
+                <div className={styles.moodleOptionsList}>
+                  {q?.options?.map((opt, i) => {
+                    const letter = String.fromCharCode(97 + i); // a, b, c, d
+                    let cls = styles.moodleOption;
+                    if (submitted) {
+                      if (i === q.correctIndex) cls += ` ${styles.moodleOptionCorrect}`;
+                      else if (i === selected) cls += ` ${styles.moodleOptionWrong}`;
+                    } else if (i === selected) {
+                      cls += ` ${styles.moodleOptionSelected}`;
+                    }
+                    const isChecked = selected === i;
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        className={cls}
+                        onClick={() => handleSelect(i)}
+                        disabled={submitted}
+                      >
+                        <span className={`${styles.moodleRadio} ${isChecked ? styles.moodleRadioChecked : ''}`}>
+                          {isChecked && <span className={styles.moodleRadioDot} />}
+                        </span>
+                        <span>{letter}. {opt}</span>
+                        {submitted && i === q.correctIndex && <CheckCircle2 size={16} color="#16A34A" style={{ marginLeft: 'auto', flexShrink: 0 }} />}
+                        {submitted && i === selected && i !== q.correctIndex && <XCircle size={16} color="#DC2626" style={{ marginLeft: 'auto', flexShrink: 0 }} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {submitted && q && (
+                <div style={{ marginTop: 14 }}>
+                  <McqAIExplanationPanel
+                    question={q.question}
+                    options={q.options || []}
+                    correctIndex={q.correctIndex ?? 0}
+                    topicId={topicDbId || topicId || ''}
+                    subjectName={state?.subjectTitle || title || ''}
+                  />
+                </div>
+              )}
+
+              <div className={styles.moodleActionsRow}>
+                <button
+                  type="button"
+                  className={styles.moodlePrevBtn}
+                  onClick={handlePrev}
+                  disabled={currentIdx === 0}
+                >
+                  Previous page
+                </button>
+
+                {!submitted ? (
+                  <button type="button" className={styles.moodleNextBtn} onClick={handleSkip}>
+                    {currentIdx < questions.length - 1 ? 'Next page' : 'Finish attempt'}
+                  </button>
+                ) : (
+                  <button type="button" className={styles.moodleNextBtn} onClick={handleNext}>
+                    {currentIdx < questions.length - 1 ? 'Next page' : 'Finish attempt'}
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-          <div className={styles.qNavStrip}>
+        </div>
+
+        {/* Right QUIZ NAVIGATION Sidebar */}
+        <aside className={styles.moodleNavBox}>
+          <h3 className={styles.moodleNavTitle}>QUIZ NAVIGATION</h3>
+          <div className={styles.moodleNavGrid}>
             {questions.map((item, idx) => {
               const ans = userAnswers[idx];
               const isAnswered = Boolean(ans && !ans.skipped && ans.selected !== null && ans.selected !== undefined);
-              const isSkipped = Boolean(ans && ans.skipped);
+              const isCorrectAns = Boolean(isAnswered && ans.selected === item.correctIndex);
               const isCurrent = idx === currentIdx;
+              const isFlagged = Boolean(flaggedMap[idx]);
+              let tileCls = styles.moodleNavTile;
+              if (isCurrent) tileCls += ` ${styles.moodleNavTileCurrent}`;
+              if (isAnswered) {
+                tileCls += ` ${isCorrectAns ? styles.moodleNavTileCorrect : styles.moodleNavTileWrong}`;
+              } else if (ans?.skipped) {
+                tileCls += ` ${styles.moodleNavTileAnswered}`;
+              }
               return (
                 <button
                   key={item._id || idx}
                   type="button"
                   onClick={() => jumpToQuestion(idx)}
-                  title={isAnswered ? `Q${idx + 1}: Answered` : isSkipped ? `Q${idx + 1}: Skipped` : `Q${idx + 1}: Not Answered`}
-                  className={`${styles.qNavBtn} ${
-                    isAnswered ? styles.qNavBtnAnswered : isSkipped ? styles.qNavBtnSkipped : styles.qNavBtnUnanswered
-                  } ${isCurrent ? styles.qNavBtnCurrent : ''}`}
+                  className={tileCls}
+                  title={`Question ${idx + 1}`}
                 >
-                  {idx + 1}
+                  {isFlagged && <span className={styles.moodleNavFlagDot} />}
+                  <span>{idx + 1}</span>
                 </button>
               );
             })}
           </div>
-        </div>
+
+          <button type="button" className={styles.moodleFinishLink} onClick={finishQuiz}>
+            Finish attempt ...
+          </button>
+
+          <div className={styles.moodleTimeLeft}>
+            Time left <strong>{formatTime(timeLeft)}</strong>
+          </div>
+        </aside>
       </div>
     </div>
   );

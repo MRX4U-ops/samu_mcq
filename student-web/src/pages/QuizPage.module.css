@@ -569,3 +569,390 @@
   .statsRow { gap: 8px; }
   .statBox { padding: 12px 16px; }
 }
+
+/* ── Moodle / SAMMU Exam Attempt Theme ── */
+.moodlePage {
+  min-height: 100vh;
+  background: #F4F5F7;
+}
+
+.moodleBanner {
+  background: #2864F6;
+  color: #FFFFFF;
+  padding: 18px clamp(16px, 4vw, 36px);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.moodleBannerInner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.moodleBannerLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.moodleBackBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.moodleBannerTitle {
+  margin: 0;
+  font-size: clamp(18px, 2.5vw, 24px);
+  font-weight: 600;
+  color: #FFFFFF;
+  line-height: 1.25;
+}
+
+.moodleBannerSub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+}
+
+.moodleMainWrap {
+  max-width: 1280px;
+  margin: 22px auto 64px;
+  padding: 0 clamp(12px, 3vw, 24px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 295px;
+  gap: 20px;
+  align-items: start;
+}
+
+.moodleAttemptCard {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  padding: 18px;
+}
+
+.moodleAttemptGrid {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.moodleInfoBox {
+  background: #F3F4F6;
+  border: 1px solid #D1D5DB;
+  border-radius: 3px;
+  padding: 12px 10px;
+  font-size: 12.5px;
+  color: #374151;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.moodleInfoQNum {
+  font-size: 13px;
+  color: #111827;
+}
+
+.moodleInfoQNum strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.moodleFlagBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4B5563;
+  cursor: pointer;
+  text-align: left;
+}
+
+.moodleFlagBtnActive {
+  color: #DC2626;
+  font-weight: 700;
+}
+
+.moodleQuestionBox {
+  background: #DCF0FA;
+  border: 1px solid #B6DCEB;
+  border-radius: 3px;
+  padding: 18px 20px;
+  color: #004C7A;
+}
+
+.moodleStemRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.moodleStemText {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #004C7A;
+}
+
+.moodleSelectLabel {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #004C7A;
+  margin-bottom: 10px;
+}
+
+.moodleOptionsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.moodleOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 14px;
+  color: #004C7A;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.moodleOption:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(0, 76, 122, 0.2);
+}
+
+.moodleOptionSelected {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: #2864F6;
+  font-weight: 600;
+}
+
+.moodleOptionCorrect {
+  background: #DCFCE7 !important;
+  border-color: #16A34A !important;
+  color: #14532D !important;
+  font-weight: 700;
+}
+
+.moodleOptionWrong {
+  background: #FEE2E2 !important;
+  border-color: #DC2626 !important;
+  color: #7F1D1D !important;
+  font-weight: 700;
+}
+
+.moodleRadio {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid #4B5563;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.moodleRadioChecked {
+  border-color: #2864F6;
+}
+
+.moodleRadioDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2864F6;
+}
+
+.moodleActionsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.moodlePrevBtn {
+  padding: 8px 14px;
+  border-radius: 4px;
+  border: 1px solid #D1D5DB;
+  background: #FFFFFF;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.moodlePrevBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.moodleNextBtn {
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: none;
+  background: #2864F6;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.moodleNextBtn:hover {
+  background: #1D4ED8;
+}
+
+.moodleNavBox {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.moodleNavTitle {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #1F2937;
+  text-transform: uppercase;
+}
+
+.moodleNavGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.moodleNavTile {
+  position: relative;
+  height: 36px;
+  border-radius: 3px;
+  border: 1px solid #4B5563;
+  background: #FFFFFF;
+  color: #1F2937;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 3px;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.moodleNavTileCurrent {
+  border: 2.5px solid #111827;
+  font-weight: 800;
+}
+
+.moodleNavTileAnswered::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44%;
+  background: #CBD5E1;
+}
+
+.moodleNavTileCorrect::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44%;
+  background: #86EFAC;
+}
+
+.moodleNavTileWrong::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44%;
+  background: #FCA5A5;
+}
+
+.moodleNavFlagDot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 9px 9px 0;
+  border-color: transparent #DC2626 transparent transparent;
+}
+
+.moodleFinishLink {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #1F2937;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 10px;
+  display: inline-block;
+}
+
+.moodleFinishLink:hover {
+  text-decoration: underline;
+}
+
+.moodleTimeLeft {
+  font-size: 13px;
+  color: #111827;
+}
+
+@media (max-width: 920px) {
+  .moodleMainWrap {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .moodleAttemptGrid {
+    grid-template-columns: 1fr;
+  }
+  .moodleNavGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
