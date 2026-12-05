@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  perspective: 480px;
+  perspective: 540px;
   transform-style: preserve-3d;
   user-select: none;
   flex-shrink: 0;
@@ -18,7 +18,7 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -31,180 +31,179 @@
 }
 
 .exprExcited {
-  animation: botBounce 1.15s ease-in-out infinite;
+  animation: botBounce 1.1s ease-in-out infinite;
 }
 
 .exprThinking {
   animation: botThinkTilt 2.6s ease-in-out infinite;
 }
 
+.exprWink {
+  animation: botWinkTilt 1.8s ease-in-out infinite;
+}
+
 @keyframes botFloat {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-5px); }
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-5px) scale(1.015); }
 }
 
 @keyframes botBounce {
   0%, 100% { transform: translateY(0px) scale(1); }
-  45% { transform: translateY(-7px) scale(1.03); }
+  45% { transform: translateY(-7px) scale(1.045); }
 }
 
 @keyframes botThinkTilt {
-  0%, 100% { transform: translateY(-1px) rotateZ(-4deg); }
-  50% { transform: translateY(-4px) rotateZ(4deg); }
+  0%, 100% { transform: translateY(-1px) rotateZ(-4.5deg); }
+  50% { transform: translateY(-4px) rotateZ(4.5deg); }
 }
 
+@keyframes botWinkTilt {
+  0%, 100% { transform: translateY(0px) rotateZ(-2deg); }
+  50% { transform: translateY(-4px) rotateZ(3deg); }
+}
+
+/* Soft levitation shadow plane */
 .shadowLayer {
   position: absolute;
-  left: 24%;
-  right: 24%;
-  bottom: 4%;
+  left: 22%;
+  right: 22%;
+  bottom: 2%;
   height: 9%;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(10, 49, 84, 0.32) 0%, rgba(10, 49, 84, 0) 72%);
-  transform: translateZ(-22px);
+  background: radial-gradient(ellipse at center, rgba(10, 49, 84, 0.34) 0%, rgba(10, 49, 84, 0) 72%);
+  transform: translateZ(-24px);
   animation: shadowBreath 3.4s ease-in-out infinite;
   pointer-events: none;
 }
 
 @keyframes shadowBreath {
-  0%, 100% { transform: translateZ(-22px) scale(1); opacity: 0.72; }
-  50% { transform: translateZ(-22px) scale(0.84); opacity: 0.45; }
+  0%, 100% { transform: translateZ(-24px) scale(1); opacity: 0.72; }
+  50% { transform: translateZ(-24px) scale(0.84); opacity: 0.42; }
 }
 
-.layerBody {
+/* Volumetric cyan/teal aura behind the 3D bot */
+.auraHalo {
   position: absolute;
-  inset: 0;
-  transform: translateZ(10px);
-  transform-style: preserve-3d;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.24) 0%, rgba(13, 148, 136, 0.08) 48%, transparent 72%);
+  transform: translateZ(-10px);
+  filter: blur(4px);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Main 3D studio-rendered clay & glass mascot sprite */
+.modelBase {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: translateZ(14px);
+  filter: drop-shadow(0 8px 16px rgba(10, 49, 84, 0.24));
+  pointer-events: none;
+  display: block;
+}
+
+/* Precision visor overlay seated directly inside the mascot's curved obsidian screen */
+.visorScreenMask {
+  position: absolute;
+  left: 34.2%;
+  top: 25.8%;
+  width: 31.6%;
+  height: 21.2%;
+  border-radius: 46% / 48%;
+  transform: translateZ(26px);
+  background: radial-gradient(ellipse at 38% 30%, #102B3F 0%, #091B2C 60%, #05111E 100%);
+  -webkit-mask-image: radial-gradient(ellipse 96% 94% at center, black 76%, transparent 100%);
+  mask-image: radial-gradient(ellipse 96% 94% at center, black 76%, transparent 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.layerArms {
+.visorGlare {
   position: absolute;
-  inset: 0;
-  transform: translateZ(16px);
-  transform-style: preserve-3d;
+  top: 6%;
+  left: 10%;
+  width: 48%;
+  height: 28%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 72%);
+  transform: rotate(-14deg);
   pointer-events: none;
 }
 
-.layerHead {
+.visorSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Antenna glowing tips aligned right over ai-mascot's two sensor antennae */
+.antennaHaloLeft,
+.antennaHaloRight {
   position: absolute;
-  inset: 0;
-  transform: translateZ(24px);
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-
-.layerVisor {
-  position: absolute;
-  inset: 0;
-  transform: translateZ(34px);
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-
-.layerSparkles {
-  position: absolute;
-  inset: 0;
-  transform: translateZ(42px);
-  pointer-events: none;
-}
-
-/* Arm kinematics */
-.armLeft {
-  transform-origin: 26% 62%;
-  animation: armIdleL 3.2s ease-in-out infinite;
-}
-
-.armRight {
-  transform-origin: 74% 62%;
-  animation: armIdleR 3.2s ease-in-out infinite;
-}
-
-.exprExcited .armLeft {
-  animation: armCheerL 0.7s ease-in-out infinite;
-}
-
-.exprExcited .armRight {
-  animation: armCheerR 0.7s ease-in-out infinite;
-}
-
-.exprWink .armRight {
-  animation: armWaveHi 1.1s ease-in-out infinite;
-}
-
-@keyframes armIdleL {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(4deg); }
-}
-
-@keyframes armIdleR {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-4deg); }
-}
-
-@keyframes armCheerL {
-  0%, 100% { transform: rotate(12deg) translateY(-3px); }
-  50% { transform: rotate(28deg) translateY(-7px); }
-}
-
-@keyframes armCheerR {
-  0%, 100% { transform: rotate(-12deg) translateY(-3px); }
-  50% { transform: rotate(-28deg) translateY(-7px); }
-}
-
-@keyframes armWaveHi {
-  0%, 100% { transform: rotate(-16deg) translateY(-4px); }
-  50% { transform: rotate(-36deg) translateY(-7px); }
-}
-
-/* Antenna sensor tip glow */
-.antennaPulse {
+  top: 12.2%;
+  width: 7%;
+  height: 7%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(165, 243, 252, 0.95) 0%, rgba(34, 211, 238, 0.4) 55%, transparent 75%);
+  transform: translateZ(28px);
   animation: antennaGlow 2s ease-in-out infinite;
+  pointer-events: none;
 }
 
-.exprThinking .antennaPulse,
-.exprSpeaking .antennaPulse {
-  animation: antennaFast 0.7s ease-in-out infinite;
+.antennaHaloLeft { left: 32.5%; }
+.antennaHaloRight { right: 32.2%; animation-delay: 0.4s; }
+
+.exprThinking .antennaHaloLeft,
+.exprThinking .antennaHaloRight,
+.exprSpeaking .antennaHaloLeft,
+.exprSpeaking .antennaHaloRight {
+  animation: antennaFast 0.65s ease-in-out infinite;
 }
 
 @keyframes antennaGlow {
-  0%, 100% { opacity: 0.78; filter: drop-shadow(0 0 3px #22D3EE); }
-  50% { opacity: 1; filter: drop-shadow(0 0 8px #67E8F9); }
+  0%, 100% { opacity: 0.45; transform: translateZ(28px) scale(0.9); }
+  50% { opacity: 1; transform: translateZ(28px) scale(1.25); }
 }
 
 @keyframes antennaFast {
-  0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 2px #22D3EE); }
-  50% { opacity: 1; filter: drop-shadow(0 0 11px #67E8F9); }
+  0%, 100% { opacity: 0.35; transform: translateZ(28px) scale(0.85); }
+  50% { opacity: 1; transform: translateZ(28px) scale(1.4); }
 }
 
-/* Natural eye blink for happy/idle state */
-.eyeGroup {
-  transform-origin: 100px 76px;
+/* Heartbeat pulse glow on stethoscope diaphragm in clinical mode */
+.stethPulse {
+  position: absolute;
+  left: 58.2%;
+  top: 61.5%;
+  width: 9%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.8) 0%, rgba(34, 211, 238, 0) 72%);
+  transform: translateZ(30px);
+  animation: heartPing 1.1s ease-out infinite;
+  pointer-events: none;
 }
 
-.blinkActive {
-  animation: eyeBlink 0.2s ease-in-out;
+@keyframes heartPing {
+  0% { transform: translateZ(30px) scale(0.7); opacity: 0.95; }
+  100% { transform: translateZ(30px) scale(2); opacity: 0; }
 }
 
-@keyframes eyeBlink {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(0.12); }
+/* Ambient floating cyan sparkles */
+.sparkleLayer {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(34px);
+  pointer-events: none;
 }
 
-/* Speaking mouth sound bars */
-.speakBar1 { animation: speakEq 0.48s ease-in-out infinite alternate; transform-origin: 88px 92px; }
-.speakBar2 { animation: speakEq 0.36s ease-in-out 0.1s infinite alternate; transform-origin: 96px 92px; }
-.speakBar3 { animation: speakEq 0.44s ease-in-out 0.2s infinite alternate; transform-origin: 104px 92px; }
-.speakBar4 { animation: speakEq 0.34s ease-in-out 0.05s infinite alternate; transform-origin: 112px 92px; }
-
-@keyframes speakEq {
-  from { transform: scaleY(0.45); opacity: 0.72; }
-  to { transform: scaleY(1.25); opacity: 1; }
-}
-
-/* Sparkle drift */
-.sparkleTwinkle {
+.sparkleItem {
   animation: twinkle 2.4s ease-in-out infinite;
 }
 
@@ -213,25 +212,36 @@
   50% { opacity: 1; transform: scale(1.15); }
 }
 
-/* Thinking orbiting dot */
-.thinkDots {
-  animation: thinkBounce 1.1s ease-in-out infinite;
+/* Speaking equalizer bars */
+.speakBar1 { animation: speakEq 0.46s ease-in-out infinite alternate; transform-origin: 36px 50px; }
+.speakBar2 { animation: speakEq 0.34s ease-in-out 0.1s infinite alternate; transform-origin: 45px 50px; }
+.speakBar3 { animation: speakEq 0.42s ease-in-out 0.2s infinite alternate; transform-origin: 55px 50px; }
+.speakBar4 { animation: speakEq 0.32s ease-in-out 0.06s infinite alternate; transform-origin: 64px 50px; }
+
+@keyframes speakEq {
+  from { transform: scaleY(0.42); opacity: 0.72; }
+  to { transform: scaleY(1.25); opacity: 1; }
 }
 
-@keyframes thinkBounce {
-  0%, 100% { opacity: 0.5; transform: translateY(0px); }
-  50% { opacity: 1; transform: translateY(-2px); }
+/* Thinking scanning dots */
+.thinkDot1 { animation: thinkDot 1s ease-in-out 0s infinite; }
+.thinkDot2 { animation: thinkDot 1s ease-in-out 0.2s infinite; }
+.thinkDot3 { animation: thinkDot 1s ease-in-out 0.4s infinite; }
+
+@keyframes thinkDot {
+  0%, 100% { opacity: 0.45; transform: translateY(0px); }
+  50% { opacity: 1; transform: translateY(-2.5px); }
 }
 
-/* Clinical ECG pulse */
+/* Clinical ECG waveform trace */
 .ecgLine {
-  stroke-dasharray: 85;
-  stroke-dashoffset: 85;
-  animation: ecgTrace 1.8s linear infinite;
+  stroke-dasharray: 96;
+  stroke-dashoffset: 96;
+  animation: ecgTrace 1.7s linear infinite;
 }
 
 @keyframes ecgTrace {
-  0% { stroke-dashoffset: 85; opacity: 0.95; }
+  0% { stroke-dashoffset: 96; opacity: 0.95; }
   75% { stroke-dashoffset: 0; opacity: 1; }
-  100% { stroke-dashoffset: -85; opacity: 0.4; }
+  100% { stroke-dashoffset: -96; opacity: 0.45; }
 }

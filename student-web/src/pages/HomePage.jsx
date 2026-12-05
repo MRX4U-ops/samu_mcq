@@ -1397,7 +1397,7 @@ export default function HomePage() {
         {/* ═══ AI INSIGHTS ════════════════════════════════ */}
         <div className={styles.aiInsightCard}>
           <div className={styles.aiMascotBadge}>
-            <MedicalBot3D size={58} expression="clinical" interactive title="Tap SAMU AI to switch expression" />
+            <MedicalBot3D size={78} expression="clinical" interactive title="Tap SAMU AI to switch expression" />
           </div>
           <div className={styles.aiContent}>
             <div className={styles.aiTitle}>
@@ -1747,7 +1747,7 @@ export default function HomePage() {
         aria-label="Ask SAMU AI Tutor"
       >
         <MedicalBot3D
-          size={52}
+          size={68}
           expression={chatLoading ? 'thinking' : isChatOpen ? 'speaking' : 'happy'}
           interactive={false}
           showShadow={false}
@@ -1761,7 +1761,7 @@ export default function HomePage() {
             <div className={styles.chatHeaderLeft}>
               <div className={styles.chatHeaderMascotWrap}>
                 <MedicalBot3D
-                  size={38}
+                  size={48}
                   expression={chatLoading ? 'thinking' : chatReplyPulse ? 'speaking' : 'happy'}
                   interactive
                   showShadow={false}

@@ -219,14 +219,14 @@ export default function AskAIPage() {
               </button>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <div
               style={{
-                width: 72,
-                height: 72,
-                borderRadius: 18,
+                width: 108,
+                height: 108,
+                borderRadius: 24,
                 background: 'rgba(255, 255, 255, 0.12)',
-                border: '1px solid rgba(103, 232, 249, 0.35)',
+                border: '1.5px solid rgba(103, 232, 249, 0.4)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -234,7 +234,7 @@ export default function AskAIPage() {
               }}
             >
               <MedicalBot3D
-                size={66}
+                size={98}
                 expression={isLoading ? 'thinking' : botExpr}
                 onExpressionChange={setBotExpr}
                 showShadow={false}
