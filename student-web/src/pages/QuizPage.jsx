@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { MCQ_REPOSITORY } from '../data/index.js';
@@ -31,9 +31,16 @@ const cleanOption = (opt) => {
 
 export default function QuizPage() {
   const { state } = useLocation();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, isSubscribed } = useAuth();
-  const { topicId, topicDbId, subjectId, title = 'Quiz', mode = 'test' } = state || {};
+  const queryTopicId = searchParams.get('topicId');
+  const queryTaskType = searchParams.get('taskType');
+  const topicId = state?.topicId || queryTopicId || '';
+  const topicDbId = state?.topicDbId || '';
+  const subjectId = state?.subjectId || '';
+  const title = state?.title || searchParams.get('title') || 'Practice Quiz';
+  const mode = state?.mode || (queryTaskType === 'situational_task' || queryTaskType === 'situational' ? 'situational' : 'test');
 
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -50,12 +57,12 @@ export default function QuizPage() {
   const timerRef = useRef(null);
   const quizFinishedRef = useRef(false);
 
-  // Load questions
+  // Load questions (supports direct URL / bookmark / page refresh via query params)
   useEffect(() => {
-    if (!state) { navigate('/home'); return; }
+    if (!topicId && !topicDbId) { navigate('/home'); return; }
     if (!isSubscribed) { navigate('/subscribe'); return; }
     loadQuestions();
-  }, [isSubscribed]);
+  }, [isSubscribed, topicId, topicDbId]);
 
   // Timer
   useEffect(() => {

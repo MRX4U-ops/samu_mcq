@@ -204,7 +204,8 @@ const Payments = () => {
       setSearchingStudents(true);
       try {
         const { data } = await axiosInstance.get(`/admin/users?search=${encodeURIComponent(q)}`);
-        setStudentMatches(Array.isArray(data) ? data.slice(0, 8) : []);
+        const list = Array.isArray(data) ? data : (Array.isArray(data?.users) ? data.users : []);
+        setStudentMatches(list.slice(0, 8));
       } catch {
         setStudentMatches([]);
       } finally {

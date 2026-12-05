@@ -70,30 +70,22 @@ const BookmarksPage     = lazyWithRetry(() => import('./pages/BookmarksPage'));
 const LearningHubPage   = lazyWithRetry(() => import('./pages/LearningHubPage'));
 const AdminPage         = lazyWithRetry(() => import('./pages/AdminPage'));
 
-// ── Prefetch all page chunks in the background after first render ─────────────
-// This silently downloads all chunks while the user reads the landing page,
-// so every tab click & login feel instant (chunk already in browser cache).
+// ── Prefetch lightweight core page shells in background (skip heavy data chunks & Data Saver) ──
 function usePrefetchAllPages() {
   useEffect(() => {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
+      return;
+    }
     const prefetch = () => {
       import('./pages/LoginPage');
       import('./pages/HomePage');
       import('./pages/CoursePage');
-      import('./pages/SubjectPage');
-      import('./pages/QuizPage');
-      import('./pages/BattlePage');
-      import('./pages/LeaderboardPage');
-      import('./pages/AskAIPage');
-      import('./pages/GuidancePage');
       import('./pages/ProfilePage');
       import('./pages/SubscribePage');
-      import('./pages/DrugReferencePage');
-      import('./pages/ClinicalCasePage');
-      import('./pages/HelpDeskPage');
-      import('./pages/ExamResultPage');
-      import('./pages/RevisionEnginePage');
-      import('./pages/CommunityHubPage');
+      import('./pages/MedicalLibraryPage');
       import('./pages/BookmarksPage');
+      import('./pages/LeaderboardPage');
     };
     // Use requestIdleCallback so prefetch never blocks main thread
     if ('requestIdleCallback' in window) {

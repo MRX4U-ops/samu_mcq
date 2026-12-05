@@ -36,7 +36,7 @@ export default function AskAIPage() {
     return [INITIAL_PAGE_MSG];
   });
   const location = useLocation();
-  const [input, setInput] = useState(() => location.state?.prefill || '');
+  const [input, setInput] = useState(() => location.state?.prefill || location.state?.initialPrompt || '');
   const [language, setLanguage] = useState('English');
   const [selectedImage, setSelectedImage] = useState(null);
   const [isLoading, setIsLoading] = useState(false);

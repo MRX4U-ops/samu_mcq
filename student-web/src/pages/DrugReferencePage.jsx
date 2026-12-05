@@ -242,7 +242,7 @@ export default function DrugReferencePage() {
           setSelectedDrug(null);
           setActiveTab('compare');
         }}
-        onAskAI={() => navigate('/ai', { state: { prefill: `Explain the pharmacology, MOA, and high-yield MBBS exam points for ${selectedDrug.genericName}` } })}
+        onAskAI={() => navigate('/ask-ai', { state: { prefill: `Explain the pharmacology, MOA, and high-yield MBBS exam points for ${selectedDrug.genericName}` } })}
       />
     );
   }

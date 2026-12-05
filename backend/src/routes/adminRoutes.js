@@ -1194,27 +1194,277 @@ router.get('/academic/courses', async (req, res) => {
     const { data: courses, error } = await supabaseAdmin
       .from('courses')
       .select('*, subjects(id, title, topics(id, title))')
-      .order('id', { ascending: true });
+      .order('created_at', { ascending: true });
     if (error) throw error;
-    res.json(courses || []);
+    res.json((courses || []).map((c) => ({ ...c, name: c.name || c.title })));
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve courses' });
   }
 });
 
+router.get('/academic/hierarchy', async (req, res) => {
+  try {
+    const [coursesRes, subjectsRes, topicsP1, topicsP2] = await Promise.all([
+      supabaseAdmin.from('courses').select('*').order('created_at', { ascending: true }),
+      supabaseAdmin.from('subjects').select('*').order('created_at', { ascending: true }),
+      supabaseAdmin.from('topics').select('*').range(0, 999).order('created_at', { ascending: true }),
+      supabaseAdmin.from('topics').select('*').range(1000, 2499).order('created_at', { ascending: true }),
+    ]);
+
+    const courses = coursesRes.data || [];
+    const subjects = (subjectsRes.data || []).filter((s) => !((s.title || s.name || '').startsWith('[BIN]')));
+    const topics = [...(topicsP1.data || []), ...(topicsP2.data || [])].filter((t) => !((t.title || t.name || '').startsWith('[BIN]')));
+
+    const topicsBySub = {};
+    topics.forEach((t) => {
+      if (!topicsBySub[t.subject_id]) topicsBySub[t.subject_id] = [];
+      topicsBySub[t.subject_id].push({ ...t, name: t.name || t.title });
+    });
+
+    const subsByCourse = {};
+    subjects.forEach((s) => {
+      if (!subsByCourse[s.course_id]) subsByCourse[s.course_id] = [];
+      subsByCourse[s.course_id].push({
+        ...s,
+        name: s.name || s.title,
+        topics: topicsBySub[s.id] || [],
+      });
+    });
+
+    res.json(
+      courses.map((c) => ({
+        ...c,
+        name: c.name || c.title,
+        subjects: subsByCourse[c.id] || [],
+      }))
+    );
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve academic hierarchy' });
+  }
+});
+
+router.get('/academic/subjects', async (req, res) => {
+  try {
+    let query = supabaseAdmin.from('subjects').select('*').not('title', 'ilike', '[BIN]%').order('created_at', { ascending: true });
+    if (req.query.courseId) query = query.eq('course_id', req.query.courseId);
+    const { data, error } = await query;
+    if (error) throw error;
+    res.json(data || []);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve subjects' });
+  }
+});
+
+router.post('/academic/subjects', async (req, res) => {
+  try {
+    const cleanTitle = String(req.body?.title || '').trim();
+    const courseId = req.body?.courseId;
+    if (!cleanTitle || !courseId) return res.status(400).json({ error: 'courseId and title are required' });
+    const { data, error } = await supabaseAdmin
+      .from('subjects')
+      .insert([{ course_id: courseId, title: cleanTitle }])
+      .select()
+      .single();
+    if (error) throw error;
+    res.status(201).json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to create subject' });
+  }
+});
+
+router.put('/academic/subjects/:id', async (req, res) => {
+  try {
+    const payload = {};
+    if (req.body?.title !== undefined) payload.title = String(req.body.title).trim();
+    if (req.body?.courseId !== undefined) payload.course_id = req.body.courseId;
+    const { data, error } = await supabaseAdmin
+      .from('subjects')
+      .update(payload)
+      .eq('id', req.params.id)
+      .select()
+      .single();
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to update subject' });
+  }
+});
+
+router.delete('/academic/subjects/:id', async (req, res) => {
+  try {
+    const { error } = await supabaseAdmin.from('subjects').delete().eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to delete subject' });
+  }
+});
+
+router.get('/academic/topics', async (req, res) => {
+  try {
+    let query = supabaseAdmin.from('topics').select('*').not('title', 'ilike', '[BIN]%').order('created_at', { ascending: true });
+    if (req.query.subjectId) query = query.eq('subject_id', req.query.subjectId);
+    const { data, error } = await query;
+    if (error) throw error;
+    res.json(data || []);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve topics' });
+  }
+});
+
+router.post('/academic/topics', async (req, res) => {
+  try {
+    const cleanTitle = String(req.body?.title || '').trim();
+    const subjectId = req.body?.subjectId;
+    if (!cleanTitle || !subjectId) return res.status(400).json({ error: 'subjectId and title are required' });
+    const { data, error } = await supabaseAdmin
+      .from('topics')
+      .insert([{ subject_id: subjectId, title: cleanTitle }])
+      .select()
+      .single();
+    if (error) throw error;
+    res.status(201).json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to create topic' });
+  }
+});
+
+router.put('/academic/topics/:id', async (req, res) => {
+  try {
+    const payload = {};
+    if (req.body?.title !== undefined) payload.title = String(req.body.title).trim();
+    if (req.body?.subjectId !== undefined) payload.subject_id = req.body.subjectId;
+    const { data, error } = await supabaseAdmin
+      .from('topics')
+      .update(payload)
+      .eq('id', req.params.id)
+      .select()
+      .single();
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to update topic' });
+  }
+});
+
+router.delete('/academic/topics/:id', async (req, res) => {
+  try {
+    const { error } = await supabaseAdmin.from('topics').delete().eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to delete topic' });
+  }
+});
+
+router.get('/academic/bin', async (req, res) => {
+  try {
+    const [subjectsRes, topicsRes, coursesRes] = await Promise.all([
+      supabaseAdmin.from('subjects').select('id, title, course_id, created_at').ilike('title', '[BIN]%'),
+      supabaseAdmin.from('topics').select('id, title, subject_id, created_at').ilike('title', '[BIN]%'),
+      supabaseAdmin.from('courses').select('id, title'),
+    ]);
+    const coursesMap = {};
+    (coursesRes.data || []).forEach((c) => { coursesMap[c.id] = c.title; });
+    const deletedSubjects = (subjectsRes.data || []).map((s) => ({
+      ...s,
+      itemType: 'subject',
+      cleanTitle: s.title.replace(/^\[BIN\]\s*/, ''),
+      parentName: coursesMap[s.course_id] || 'Course',
+    }));
+    const deletedTopics = (topicsRes.data || []).map((t) => ({
+      ...t,
+      itemType: 'topic',
+      cleanTitle: t.title.replace(/^\[BIN\]\s*/, ''),
+      parentName: 'Subject',
+    }));
+    res.json([...deletedSubjects, ...deletedTopics]);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve recycle bin' });
+  }
+});
+
+// Coupons & Promo Codes CRUD
+router.get('/coupons', async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('promo_codes')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json(data || []);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to load coupons' });
+  }
+});
+
+router.post('/coupons', async (req, res) => {
+  try {
+    const { code, type, value, usageLimit = 100, isActive = true } = req.body || {};
+    const cleanCode = String(code || '').toUpperCase().trim().replace(/\s+/g, '');
+    if (!cleanCode) return res.status(400).json({ error: 'Coupon code is required.' });
+    const { data: existing } = await supabaseAdmin.from('promo_codes').select('id').eq('code', cleanCode).maybeSingle();
+    if (existing) return res.status(400).json({ error: `Coupon code '${cleanCode}' already exists.` });
+    const numValue = Number(value);
+    if (isNaN(numValue) || numValue <= 0) return res.status(400).json({ error: 'Valid positive coupon value required.' });
+    const discount_percentage = type === 'days' ? -Math.abs(numValue) : Math.min(100, Math.abs(numValue));
+    const limit = Number(usageLimit) > 0 ? Number(usageLimit) : 100;
+    const { data, error } = await supabaseAdmin
+      .from('promo_codes')
+      .insert([{ code: cleanCode, discount_percentage, usage_limit: limit, current_usage: 0, is_active: isActive !== false }])
+      .select()
+      .single();
+    if (error) throw error;
+    res.status(201).json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to create coupon' });
+  }
+});
+
+router.put('/coupons/:id', async (req, res) => {
+  try {
+    const payload = {};
+    if (typeof req.body?.is_active === 'boolean') payload.is_active = req.body.is_active;
+    if (req.body?.usage_limit !== undefined) payload.usage_limit = Number(req.body.usage_limit);
+    if (req.body?.discount_percentage !== undefined) payload.discount_percentage = Number(req.body.discount_percentage);
+    const { data, error } = await supabaseAdmin.from('promo_codes').update(payload).eq('id', req.params.id).select().single();
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to update coupon' });
+  }
+});
+
+router.delete('/coupons/:id', async (req, res) => {
+  try {
+    await supabaseAdmin.from('payment_requests').update({ promo_code_id: null }).eq('promo_code_id', req.params.id);
+    const { error } = await supabaseAdmin.from('promo_codes').delete().eq('id', req.params.id);
+    if (error) throw error;
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message || 'Failed to delete coupon' });
+  }
+});
+
 router.get('/academic/mcqs', async (req, res) => {
   try {
-    const { topicId, taskType = 'test_question', search } = req.query;
+    const { topicId, topicIds, taskType, search } = req.query;
     const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limitNum = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const limitNum = Math.min(1000, Math.max(1, parseInt(req.query.limit, 10) || 100));
     let query = supabaseAdmin
       .from('mcqs')
       .select('*', { count: 'exact' })
       .order('created_at', { ascending: true })
       .range((pageNum - 1) * limitNum, pageNum * limitNum - 1);
 
-    if (topicId) query = query.eq('topic_id', topicId);
-    if (taskType) query = query.eq('task_type', taskType);
+    if (topicIds) {
+      const idList = String(topicIds).split(',').map((s) => s.trim()).filter(Boolean);
+      if (idList.length === 0) return res.json({ mcqs: [], total: 0 });
+      query = query.in('topic_id', idList);
+    } else if (topicId && topicId !== 'all') {
+      query = query.eq('topic_id', topicId);
+    }
+    if (taskType && taskType !== 'all') query = query.eq('task_type', taskType);
     if (search) query = query.ilike('question', `%${search}%`);
 
     const { data: mcqs, count, error } = await query;
