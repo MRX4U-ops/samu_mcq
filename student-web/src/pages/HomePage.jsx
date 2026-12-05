@@ -809,10 +809,227 @@ export default function HomePage() {
           <div className={styles.heroBg} />
           <div className={styles.heroOrb1} />
           <div className={styles.heroOrb2} />
+
+          {/* Right-side 3D anatomical heart + glowing cyan/coral DNA helix layer */}
+          <div className={styles.heroVisualsLayer} aria-hidden="true">
+            <svg
+              className={styles.heroDnaHelix}
+              viewBox="0 0 440 320"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <linearGradient id="dnaCyanStrand" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.95" />
+                  <stop offset="50%" stopColor="#22D3EE" stopOpacity="0.82" />
+                  <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.35" />
+                </linearGradient>
+                <linearGradient id="dnaCoralStrand" x1="100%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.95" />
+                  <stop offset="50%" stopColor="#FB7185" stopOpacity="0.82" />
+                  <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.35" />
+                </linearGradient>
+                <linearGradient id="dnaRungGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.85" />
+                  <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.55" />
+                  <stop offset="100%" stopColor="#FDA4AF" stopOpacity="0.85" />
+                </linearGradient>
+                <filter id="dnaGlow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feGaussianBlur stdDeviation="5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              {/* Soft ambient diagonal glow */}
+              <ellipse cx="260" cy="165" rx="160" ry="70" transform="rotate(-24 260 165)" fill="url(#dnaCyanStrand)" opacity="0.16" filter="url(#dnaGlow)" />
+
+              <g transform="rotate(-24 230 160)" filter="url(#dnaGlow)">
+                {/* Glowing base-pair rungs */}
+                {[
+                  { x: 45, y1: 120, y2: 200 },
+                  { x: 82, y1: 132, y2: 188 },
+                  { x: 145, y1: 188, y2: 132 },
+                  { x: 182, y1: 204, y2: 116 },
+                  { x: 220, y1: 188, y2: 132 },
+                  { x: 282, y1: 132, y2: 188 },
+                  { x: 320, y1: 116, y2: 204 },
+                  { x: 358, y1: 130, y2: 190 },
+                ].map((r, idx) => (
+                  <g key={idx}>
+                    <line x1={r.x} y1={r.y1} x2={r.x} y2={r.y2} stroke="url(#dnaRungGrad)" strokeWidth="4" strokeLinecap="round" opacity="0.72" />
+                    <circle cx={r.x} cy={r.y1} r="4.5" fill="#A5F3FC" />
+                    <circle cx={r.x} cy={r.y2} r="4.5" fill="#FECDD3" />
+                  </g>
+                ))}
+
+                {/* Back strand (Coral) */}
+                <path
+                  d="M20 120 C 70 120, 90 205, 150 205 C 210 205, 230 115, 290 115 C 350 115, 370 200, 425 200"
+                  stroke="url(#dnaCoralStrand)"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  opacity="0.82"
+                />
+                <path
+                  d="M20 120 C 70 120, 90 205, 150 205 C 210 205, 230 115, 290 115 C 350 115, 370 200, 425 200"
+                  stroke="#FFF1F2"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  opacity="0.5"
+                />
+
+                {/* Front strand (Cyan) */}
+                <path
+                  d="M20 200 C 70 200, 90 115, 150 115 C 210 115, 230 205, 290 205 C 350 205, 370 120, 425 120"
+                  stroke="url(#dnaCyanStrand)"
+                  strokeWidth="13"
+                  strokeLinecap="round"
+                  opacity="0.92"
+                />
+                <path
+                  d="M20 200 C 70 200, 90 115, 150 115 C 210 115, 230 205, 290 205 C 350 205, 370 120, 425 120"
+                  stroke="#ECFEFF"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  opacity="0.65"
+                />
+              </g>
+            </svg>
+
+            {/* Glossy 3D anatomical heart render on upper-right */}
+            <svg
+              className={styles.heroHeart3d}
+              viewBox="0 0 220 220"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <radialGradient id="heartBodyGrad" cx="36%" cy="32%" r="68%">
+                  <stop offset="0%" stopColor="#FDA4AF" />
+                  <stop offset="28%" stopColor="#F43F5E" />
+                  <stop offset="68%" stopColor="#BE123C" />
+                  <stop offset="100%" stopColor="#4C0519" />
+                </radialGradient>
+                <radialGradient id="heartAtriumGrad" cx="35%" cy="30%" r="65%">
+                  <stop offset="0%" stopColor="#FB7185" />
+                  <stop offset="55%" stopColor="#E11D48" />
+                  <stop offset="100%" stopColor="#881337" />
+                </radialGradient>
+                <linearGradient id="aortaGrad" x1="20%" y1="0%" x2="90%" y2="100%">
+                  <stop offset="0%" stopColor="#FDA4AF" />
+                  <stop offset="45%" stopColor="#E11D48" />
+                  <stop offset="100%" stopColor="#881337" />
+                </linearGradient>
+                <linearGradient id="venaCavaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#7DD3FC" />
+                  <stop offset="50%" stopColor="#0284C7" />
+                  <stop offset="100%" stopColor="#0C4A6E" />
+                </linearGradient>
+                <linearGradient id="pulmonaryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#67E8F9" />
+                  <stop offset="55%" stopColor="#0EA5E9" />
+                  <stop offset="100%" stopColor="#0369A1" />
+                </linearGradient>
+                <linearGradient id="glossHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.82" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
+                <filter id="heartShadow" x="-20%" y="-20%" width="145%" height="145%">
+                  <feDropShadow dx="0" dy="14" stdDeviation="12" floodColor="#020617" floodOpacity="0.42" />
+                </filter>
+              </defs>
+
+              <g filter="url(#heartShadow)">
+                {/* Superior Vena Cava */}
+                <path
+                  d="M66 36 C64 56, 65 78, 70 92 L90 90 C86 74, 86 52, 87 36 Z"
+                  fill="url(#venaCavaGrad)"
+                />
+                <ellipse cx="76.5" cy="36" rx="10.5" ry="4.5" fill="#0369A1" stroke="#7DD3FC" strokeWidth="1.2" />
+
+                {/* Ascending Aorta & Arch + Trunks */}
+                <path
+                  d="M95 92 C92 52, 114 28, 144 36 C158 40, 165 56, 160 76 L142 74 C144 62, 140 53, 130 52 C117 51, 112 66, 114 92 Z"
+                  fill="url(#aortaGrad)"
+                />
+                {/* Brachiocephalic / Carotid / Subclavian branches */}
+                <rect x="108" y="24" width="9" height="19" rx="4.5" transform="rotate(-12 108 24)" fill="url(#aortaGrad)" />
+                <rect x="124" y="18" width="8.5" height="20" rx="4.2" fill="url(#aortaGrad)" />
+                <rect x="140" y="21" width="8.5" height="19" rx="4.2" transform="rotate(14 140 21)" fill="url(#aortaGrad)" />
+
+                {/* Pulmonary Artery Trunk */}
+                <path
+                  d="M110 102 C108 78, 128 64, 162 66 L160 83 C139 81, 128 88, 128 106 Z"
+                  fill="url(#pulmonaryGrad)"
+                />
+                <path
+                  d="M113 78 C126 70, 142 69, 155 71"
+                  stroke="#E0F2FE"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+
+                {/* Right Atrium bulge */}
+                <path
+                  d="M54 114 C46 92, 66 76, 86 84 C98 89, 102 108, 94 128 Z"
+                  fill="url(#heartAtriumGrad)"
+                />
+
+                {/* Main Myocardium / Ventricles (glossy anatomical silhouette) */}
+                <path
+                  d="M58 110 C48 134, 64 166, 104 190 C115 196, 128 197, 138 190 C166 172, 178 138, 169 108 C162 86, 140 78, 118 88 C100 96, 70 84, 58 110 Z"
+                  fill="url(#heartBodyGrad)"
+                />
+
+                {/* Coronary Sulcus & LAD Vessel */}
+                <path
+                  d="M112 94 C112 122, 120 150, 125 184"
+                  stroke="#FDA4AF"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  opacity="0.82"
+                />
+                <path
+                  d="M115 126 C132 134, 145 148, 152 162 M119 148 C102 156, 92 166, 86 174"
+                  stroke="#FECDD3"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  opacity="0.72"
+                />
+
+                {/* Glossy 3D specular highlights */}
+                <path
+                  d="M72 114 C82 102, 102 104, 106 118 C102 126, 82 128, 72 114 Z"
+                  fill="url(#glossHighlight)"
+                />
+                <ellipse
+                  cx="144"
+                  cy="118"
+                  rx="11"
+                  ry="24"
+                  transform="rotate(-14 144 118)"
+                  fill="url(#glossHighlight)"
+                  opacity="0.6"
+                />
+                <path
+                  d="M116 48 C124 38, 138 38, 145 45"
+                  stroke="#FFFFFF"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  opacity="0.72"
+                />
+              </g>
+            </svg>
+          </div>
+
           <div className={styles.heroTopFlex}>
             <div className={styles.heroContent} style={{ marginBottom: 0 }}>
               <div className={styles.heroGreeting}>
-                <Sparkles size={13} color="#FBBF24" />
+                <Sparkles size={13} color="#FDE68A" />
                 <span>{greeting}, {name}!</span>
               </div>
               <h1 className={styles.heroTitle}>Your Medical Study Command Center</h1>

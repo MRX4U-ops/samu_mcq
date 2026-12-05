@@ -27,7 +27,7 @@
 
 .heroTopFlex {
   position: relative;
-  z-index: 1;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -36,6 +36,8 @@
 }
 
 .heroCtaGroup {
+  position: relative;
+  z-index: 10;
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -58,14 +60,16 @@
 .heroCtaPrimary {
   background: #FFFFFF;
   color: #0A3154 !important;
-  box-shadow: 0 8px 20px rgba(10, 49, 84, 0.22);
+  box-shadow: 0 10px 24px rgba(10, 49, 84, 0.28);
 }
 
 .heroCtaSecondary {
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
   color: #FFFFFF !important;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.16);
 }
 
 .heroCtaPrimary:hover,
@@ -183,7 +187,63 @@
   bottom: -60px; left: -40px; border-radius: 50%; pointer-events: none;
 }
 
-.heroContent { position: relative; z-index: 1; margin-bottom: 24px; }
+.heroVisualsLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.heroDnaHelix {
+  position: absolute;
+  right: -20px;
+  top: -18px;
+  width: 440px;
+  height: 310px;
+  opacity: 0.78;
+  animation: heroFloatHelix 7.5s ease-in-out infinite;
+}
+
+.heroHeart3d {
+  position: absolute;
+  right: 18px;
+  top: -8px;
+  width: 175px;
+  height: 175px;
+  opacity: 0.92;
+  animation: heroFloatHeart 5.5s ease-in-out infinite;
+}
+
+@keyframes heroFloatHeart {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-9px) rotate(2.5deg); }
+}
+
+@keyframes heroFloatHelix {
+  0%, 100% { transform: translateY(0px) translateX(0px); }
+  50% { transform: translateY(6px) translateX(-6px); }
+}
+
+@media (max-width: 768px) {
+  .heroDnaHelix {
+    right: -85px;
+    top: 10px;
+    width: 320px;
+    height: 230px;
+    opacity: 0.42;
+  }
+  .heroHeart3d {
+    right: -12px;
+    top: -4px;
+    width: 120px;
+    height: 120px;
+    opacity: 0.48;
+  }
+}
+
+.heroContent { position: relative; z-index: 10; margin-bottom: 24px; }
 
 .heroGreeting {
   display: inline-flex;
@@ -220,7 +280,7 @@
 
 .heroBadges {
   position: relative;
-  z-index: 1;
+  z-index: 10;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
@@ -248,12 +308,12 @@
 }
 
 .heroBadgeRank {
-  background: linear-gradient(135deg, #FBBF24 0%, #FDE047 100%);
+  background: linear-gradient(135deg, #FBBF24 0%, #EAB308 100%);
   border-color: rgba(255, 255, 255, 0.45);
 }
 
 .heroBadgePoints {
-  background: linear-gradient(135deg, #38BDF8 0%, #22D3EE 100%);
+  background: linear-gradient(135deg, #38BDF8 0%, #06B6D4 100%);
   border-color: rgba(255, 255, 255, 0.45);
 }
 
