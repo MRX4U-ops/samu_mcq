@@ -33,6 +33,28 @@ const QUICK_DISEASE_QUERIES = [
 const DISCLAIMER_TEXT =
   'This database is intended for medical education and reference purposes. It is not a substitute for professional clinical judgement, patient-specific assessment, approved prescribing information or institutional protocols. Drug doses and recommendations may vary by patient, indication and country. Always verify current prescribing information before clinical use.';
 
+const KEY_PHARM_RE = /\b(beta-1|beta-2|alpha-1|AT1|RAAS|ACEi?|ARBs?|β1|β2|α1|antagonists?|agonists?|inhibitors?|negative chronotropy|negative inotropy|chronotropy|inotropy|vasodilation|renin)\b/gi;
+
+function renderHighlightedPharmText(text) {
+  if (!text) return null;
+  const parts = String(text).split(KEY_PHARM_RE);
+  return parts.map((part, idx) =>
+    idx % 2 === 1 ? (
+      <strong key={idx} className={styles.pharmTermHighlight}>{part}</strong>
+    ) : (
+      <span key={idx}>{part}</span>
+    )
+  );
+}
+
+function getSubclassTone(name, index) {
+  const n = String(name || '');
+  if (/non-selective|1st|first/i.test(n)) return 'rose';
+  if (/cardioselective|beta-1|2nd|second/i.test(n)) return 'sky';
+  if (/alpha|3rd|third|vasodilat/i.test(n)) return 'emerald';
+  return ['rose', 'sky', 'emerald'][index % 3];
+}
+
 export default function DrugReferencePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -290,6 +312,13 @@ export default function DrugReferencePage() {
                 </svg>
               </div>
               <div>
+                <button
+                  type="button"
+                  className={styles.heroBackBtn}
+                  onClick={() => navigate('/home')}
+                >
+                  <ChevronLeft size={14} /> Back to Dashboard
+                </button>
                 <h1 className={styles.title}>Drug Reference</h1>
                 <p className={styles.subtitle}>
                   Comprehensive MBBS Pharmacology Database • Mechanisms, ADME, Dosages &amp; Exam Pearls
@@ -573,92 +602,278 @@ export default function DrugReferencePage() {
         {/* ─── TAB 2: CLASSIFICATIONS ─── */}
         {activeTab === 'classes' && (
           <div className={styles.classSection}>
-            {selectedClassification ? (
-              <div className={styles.classDetailCard}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                  <button className={styles.backBtnInline} onClick={() => setSelectedClassification(null)}>
-                    <ChevronLeft size={16} /> All Classifications
-                  </button>
-                  <BookmarkButton
-                    variant="pill"
-                    size={14}
-                    item={{
-                      content_type: 'drug_classification',
-                      content_id: String(selectedClassification.id || selectedClassification.name),
-                      title: selectedClassification.name,
-                      description: selectedClassification.definition || selectedClassification.mechanism || '',
-                      subject: 'Pharmacology',
-                      topic: `${selectedClassification.category || 'Classification'} • ${selectedClassification.system || ''}`,
-                      folder_name: 'Pharmacology',
-                      target_route: '/drugs',
-                      metadata: { classificationId: selectedClassification.id, classificationName: selectedClassification.name },
-                    }}
-                  />
-                </div>
-                <h2 className={styles.classDetailTitle}>{selectedClassification.name}</h2>
-                <p className={styles.classDetailCat}>{selectedClassification.category} • {selectedClassification.system}</p>
+            {selectedClassification ? (() => {
+              const findDrugByName = (rawName) => {
+                const needle = String(rawName || '').toLowerCase().trim();
+                if (!needle) return null;
+                return DRUG_DATABASE.find(
+                  (d) =>
+                    (d.genericName || '').toLowerCase() === needle ||
+                    (d.genericName || '').toLowerCase().startsWith(`${needle} `) ||
+                    (d.id || '').toLowerCase() === needle.replace(/\s+/g, '-')
+                ) || null;
+              };
 
-                <div className={styles.classGrid}>
-                  <div className={styles.sectionCard}>
-                    <h4 className={styles.secHeading}>Definition</h4>
-                    <p className={styles.secText}>{selectedClassification.definition}</p>
+              const handleSubclassDrugClick = (drugName) => {
+                const matched = findDrugByName(drugName);
+                if (matched) {
+                  openDrugDetail(matched);
+                } else {
+                  setQuery(drugName);
+                  setSelectedClassification(null);
+                  setActiveTab('browse');
+                }
+              };
+
+              const handleStudyFlashcards = () => {
+                const firstId = (selectedClassification.drugIds || [])[0];
+                const foundIdx = firstId ? DRUG_DATABASE.findIndex((d) => d.id === firstId) : 0;
+                setFlashIdx(foundIdx >= 0 ? foundIdx : 0);
+                setFlashFlipped(false);
+                setSelectedClassification(null);
+                setActiveTab('flashcards');
+              };
+
+              const handlePracticeClassMcqs = () => {
+                navigate('/ask-ai', {
+                  state: {
+                    prefill: `Generate 5 high-yield MBBS clinical vignette MCQs with answers, distractor explanations, and exam pearls for ${selectedClassification.name} (${selectedClassification.category}).`,
+                  },
+                });
+              };
+
+              return (
+                <div className={styles.classDetailCard}>
+                  {/* Header Action Bar */}
+                  <div className={styles.classHeaderActionBar}>
+                    <button
+                      type="button"
+                      className={styles.backBtnInline}
+                      onClick={() => setSelectedClassification(null)}
+                    >
+                      <ChevronLeft size={16} /> All Classifications
+                    </button>
+                    <BookmarkButton
+                      variant="pill"
+                      size={14}
+                      item={{
+                        content_type: 'drug_classification',
+                        content_id: String(selectedClassification.id || selectedClassification.name),
+                        title: selectedClassification.name,
+                        description: selectedClassification.definition || selectedClassification.mechanism || '',
+                        subject: 'Pharmacology',
+                        topic: `${selectedClassification.category || 'Classification'} • ${selectedClassification.system || ''}`,
+                        folder_name: 'Pharmacology',
+                        target_route: '/drugs',
+                        metadata: { classificationId: selectedClassification.id, classificationName: selectedClassification.name },
+                      }}
+                    />
                   </div>
-                  <div className={styles.sectionCard}>
-                    <h4 className={styles.secHeading}>Class Mechanism of Action</h4>
-                    <p className={styles.secText}>{selectedClassification.mechanism}</p>
+
+                  {/* Title & System Breadcrumb Pill */}
+                  <div className={styles.classTitleRow}>
+                    <h2 className={styles.classDetailTitle}>{selectedClassification.name}</h2>
+                    <span className={styles.classCatBadge}>
+                      {selectedClassification.category} • {selectedClassification.system}
+                    </span>
                   </div>
-                  <div className={styles.sectionCard}>
-                    <h4 className={styles.secHeading}>Subclassifications</h4>
-                    {(selectedClassification.subclasses || []).map((sc, i) => (
-                      <div key={i} className={styles.subclassRow}>
-                        <strong>{sc.name}:</strong> {(sc.drugs || []).join(', ')}
+
+                  {/* TOP 2-COLUMN OVERVIEW PANEL */}
+                  <div className={styles.classTopGrid2}>
+                    {/* Card A: Definition & Class Mechanism of Action */}
+                    <div className={styles.classOverviewSkyCard}>
+                      <div className={styles.classOverviewArt} aria-hidden="true">
+                        <svg width="86" height="86" viewBox="0 0 96 96" fill="none">
+                          <defs>
+                            <linearGradient id="cdHeart" x1="15%" y1="10%" x2="85%" y2="90%">
+                              <stop offset="0%" stopColor="#38BDF8" />
+                              <stop offset="100%" stopColor="#0284C7" />
+                            </linearGradient>
+                          </defs>
+                          <circle cx="52" cy="46" r="34" fill="#0EA5E9" fillOpacity="0.1" />
+                          <ellipse cx="48" cy="48" rx="34" ry="13" transform="rotate(-28 48 48)" stroke="#0284C7" strokeOpacity="0.24" strokeWidth="1.8" />
+                          <circle cx="20" cy="61" r="3.5" fill="#0EA5E9" fillOpacity="0.45" />
+                          <circle cx="76" cy="34" r="3.5" fill="#0D9488" fillOpacity="0.45" />
+                          <path
+                            d="M48 64 C48 64 31 53.5 31 41.5 C31 36 35.3 32 40.5 32 C43.8 32 46.6 33.8 48 36.3 C49.4 33.8 52.2 32 55.5 32 C60.7 32 65 36 65 41.5 C65 53.5 48 64 48 64 Z"
+                            fill="url(#cdHeart)"
+                            fillOpacity="0.88"
+                          />
+                          <path
+                            d="M36 47 H42 L45 41 L49 53 L52 46 H60"
+                            stroke="#FFFFFF"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
                       </div>
-                    ))}
-                  </div>
-                  <div className={styles.sectionCard}>
-                    <h4 className={styles.secHeading}>Therapeutic Uses</h4>
-                    <ul className={styles.bulletList}>
-                      {(selectedClassification.therapeuticUses || []).map((u, i) => <li key={i}>{u}</li>)}
-                    </ul>
-                  </div>
-                  <div className={styles.sectionCard}>
-                    <h4 className={styles.secHeading}>Contraindications &amp; Adverse Effects</h4>
-                    <ul className={styles.bulletList}>
-                      {(selectedClassification.contraindications || []).map((c, i) => <li key={`c-${i}`}><strong>CI:</strong> {c}</li>)}
-                      {(selectedClassification.adverseEffects || []).map((a, i) => <li key={`a-${i}`}><strong>AE:</strong> {a}</li>)}
-                    </ul>
-                  </div>
-                  <div className={styles.sectionCard}>
-                    <h4 className={styles.secHeading}>Key Drug Differences &amp; MBBS Exam Points</h4>
-                    <p className={styles.secText}>{selectedClassification.keyDifferences}</p>
-                    <ul className={styles.bulletList} style={{ marginTop: 8 }}>
-                      {(selectedClassification.mbbsPoints || []).map((p, i) => <li key={i}>{p}</li>)}
-                    </ul>
-                  </div>
-                </div>
+                      <div className={styles.classSkyContent}>
+                        <div className={styles.classSkyBlock}>
+                          <h4 className={styles.classSkyHeading}>Definition</h4>
+                          <p className={styles.classOverviewText}>
+                            {renderHighlightedPharmText(selectedClassification.definition)}
+                          </p>
+                        </div>
+                        <div className={styles.classSkyDivider} />
+                        <div className={styles.classSkyBlock}>
+                          <h4 className={styles.classSkyHeading}>Class Mechanism of Action</h4>
+                          <p className={styles.classOverviewText}>
+                            {renderHighlightedPharmText(selectedClassification.mechanism)}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
 
-                <div className={styles.sectionCard} style={{ marginTop: 14 }}>
-                  <h4 className={styles.secHeading}>Drugs in this Classification</h4>
-                  <div className={styles.linkedDrugsWrap}>
-                    {(selectedClassification.drugIds || []).map((did) => {
-                      const dObj = DRUG_DATABASE.find((x) => x.id === did);
-                      if (!dObj) return null;
-                      return (
-                        <button key={did} className={styles.linkedDrugBtn} onClick={() => openDrugDetail(dObj)}>
-                          <Pill size={14} /> {dObj.genericName} <ArrowRight size={13} />
-                        </button>
-                      );
-                    })}
+                    {/* Card B: Subclassifications & Therapeutic Uses */}
+                    <div className={styles.classOverviewTealCard}>
+                      <div className={styles.classTealSection}>
+                        <h4 className={styles.classTealHeading}>Subclassifications</h4>
+                        <div className={styles.subclassListWrap}>
+                          {(selectedClassification.subclasses || []).map((sc, i) => {
+                            const tone = getSubclassTone(sc.name, i);
+                            const badgeCls =
+                              tone === 'rose'
+                                ? styles.subclassBadgeRose
+                                : tone === 'sky'
+                                  ? styles.subclassBadgeSky
+                                  : styles.subclassBadgeEmerald;
+                            const dotEmoji = tone === 'rose' ? '🔴' : tone === 'sky' ? '🔵' : '🟢';
+                            return (
+                              <div key={i} className={styles.subclassGroup}>
+                                <span className={badgeCls}>
+                                  <span aria-hidden="true">{dotEmoji}</span> {sc.name}
+                                </span>
+                                <div className={styles.subclassChipsRow}>
+                                  {(sc.drugs || []).map((drugName) => (
+                                    <button
+                                      key={drugName}
+                                      type="button"
+                                      className={styles.subclassDrugChip}
+                                      onClick={() => handleSubclassDrugClick(drugName)}
+                                      title={`Open ${drugName} monograph`}
+                                    >
+                                      {drugName}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className={styles.classTealDivider} />
+
+                      <div className={styles.classTealSection}>
+                        <h4 className={styles.classTealHeading}>Therapeutic Uses</h4>
+                        <ul className={styles.therapeuticChecklist}>
+                          {(selectedClassification.therapeuticUses || []).map((u, i) => (
+                            <li key={i} className={styles.therapeuticItem}>
+                              <Check size={14} className={styles.therapeuticCheckIcon} />
+                              <span>{u}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* MIDDLE 2-COLUMN CLINICAL SAFETY & EXAM GRID */}
+                  <div className={styles.classMidGrid2}>
+                    {/* Card C: Contraindications & Adverse Effects */}
+                    <div className={styles.classSafetyCard}>
+                      <h4 className={styles.classSafetyHeading}>
+                        <ShieldAlert size={16} color="#E11D48" />
+                        <span>Contraindications &amp; Adverse Effects</span>
+                      </h4>
+                      <ul className={styles.safetyBulletList}>
+                        {(selectedClassification.contraindications || []).map((c, i) => (
+                          <li key={`c-${i}`} className={styles.safetyBulletItem}>
+                            <span className={styles.badgeCI}>CI:</span>
+                            <span>{c}</span>
+                          </li>
+                        ))}
+                        {(selectedClassification.adverseEffects || []).map((a, i) => (
+                          <li key={`a-${i}`} className={styles.safetyBulletItem}>
+                            <span className={styles.badgeAE}>AE:</span>
+                            <span>{a}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Card D: Key Drug Differences & MBBS Exam Pearls */}
+                    <div className={styles.classPearlsCard}>
+                      <h4 className={styles.classPearlsHeading}>
+                        <span>⭐ MBBS Exam Pearls</span>
+                        <span className={styles.classPearlsSub}>Key Drug Differences &amp; High-Yield Points</span>
+                      </h4>
+                      {selectedClassification.keyDifferences && (
+                        <p className={styles.classKeyDiffText}>
+                          {renderHighlightedPharmText(selectedClassification.keyDifferences)}
+                        </p>
+                      )}
+                      <ul className={styles.pearlsBulletList}>
+                        {(selectedClassification.mbbsPoints || []).map((p, i) => (
+                          <li key={i} className={styles.pearlsBulletItem}>
+                            <span className={styles.pearlMarker} aria-hidden="true">✦</span>
+                            <span>{p}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* BOTTOM DRUGS & QUICK-QUIZ ACTION BAR */}
+                  <div className={styles.classBottomBar}>
+                    <div className={styles.classBottomLeft}>
+                      <div className={styles.classBottomLabel}>Drugs in this Classification</div>
+                      <div className={styles.linkedDrugsWrap}>
+                        {(selectedClassification.drugIds || []).map((did) => {
+                          const dObj = DRUG_DATABASE.find((x) => x.id === did);
+                          if (!dObj) return null;
+                          return (
+                            <button
+                              key={did}
+                              type="button"
+                              className={styles.linkedDrugBtn}
+                              onClick={() => openDrugDetail(dObj)}
+                            >
+                              <span>{dObj.genericName}</span>
+                              <ArrowRight size={13} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className={styles.classBottomRight}>
+                      <button
+                        type="button"
+                        className={styles.classFlashBtn}
+                        onClick={handleStudyFlashcards}
+                      >
+                        🃏 Flashcards
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.classQuizBtn}
+                        onClick={handlePracticeClassMcqs}
+                      >
+                        ⚡ Practice Class MCQs
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div className={styles.list}>
+              );
+            })() : (
+              <div className={styles.cardsGrid2Col}>
                 {classifications.map((c) => (
                   <button key={c.id} className={styles.drugCard} onClick={() => setSelectedClassification(c)}>
                     <div className={styles.drugCardTop}>
                       <h3 className={styles.drugName}>{c.name}</h3>
-                      <span className={styles.tagPrimary}>{(c.drugIds || []).length} drugs</span>
+                      <span className={styles.tagClassSky}>{(c.drugIds || []).length} drugs</span>
                     </div>
                     <p className={styles.drugGeneric}>{c.category}</p>
                     <p className={styles.drugMoaPreview}>{c.definition}</p>

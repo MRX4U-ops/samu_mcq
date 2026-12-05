@@ -65,6 +65,28 @@
   flex-shrink: 0;
 }
 
+.heroBackBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #E0F2FE !important;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.18s ease;
+}
+
+.heroBackBtn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF !important;
+}
+
 .title {
   font-size: clamp(24px, 3vw, 30px);
   font-weight: 900;
@@ -784,39 +806,672 @@
 
 /* Classifications & Compare & Flashcards */
 .classDetailCard {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(20, 184, 166, 0.16);
+  border-radius: 24px;
+  padding: clamp(18px, 2.5vw, 26px);
+  box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(12px);
 }
+
+:global(html.dark) .classDetailCard {
+  background: #0F1E33;
+  border-color: rgba(45, 212, 191, 0.18);
+  box-shadow: 0 20px 35px -10px rgba(2, 6, 23, 0.45);
+}
+
+.classHeaderActionBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
 .backBtnInline {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   background: none;
   border: none;
-  color: #2563EB;
+  padding: 4px 0;
+  color: #0284C7;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.backBtnInline:hover {
+  color: #0369A1;
+}
+
+:global(html.dark) .backBtnInline {
+  color: #38BDF8;
+}
+
+.classTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.classDetailTitle {
+  font-size: clamp(22px, 2.5vw, 26px);
+  font-weight: 900;
+  color: #0F172A;
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+
+:global(html.dark) .classDetailTitle {
+  color: #F8FAFC;
+}
+
+.classCatBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #F0FDFA;
+  border: 1px solid #99F6E4;
+  color: #0F766E;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+:global(html.dark) .classCatBadge {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(94, 234, 212, 0.3);
+  color: #5EEAD4;
+}
+
+/* Top 2-Column Overview Panel */
+.classTopGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 860px) {
+  .classTopGrid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.classOverviewSkyCard {
+  position: relative;
+  overflow: hidden;
+  background: rgba(240, 249, 255, 0.72);
+  border: 1px solid rgba(186, 230, 253, 0.85);
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+
+:global(html.dark) .classOverviewSkyCard {
+  background: rgba(14, 116, 144, 0.14);
+  border-color: rgba(56, 189, 248, 0.24);
+}
+
+.classOverviewArt {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.classSkyContent {
+  position: relative;
+  z-index: 1;
+  padding-right: 76px;
+}
+
+@media (max-width: 480px) {
+  .classSkyContent {
+    padding-right: 0;
+  }
+  .classOverviewArt {
+    opacity: 0.28;
+  }
+}
+
+.classSkyBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.classSkyHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0D3B66;
+}
+
+:global(html.dark) .classSkyHeading {
+  color: #7DD3FC;
+}
+
+.classOverviewText {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #1E293B;
+}
+
+:global(html.dark) .classOverviewText {
+  color: #CBD5E1;
+}
+
+.pharmTermHighlight {
+  font-weight: 800;
+  color: #0369A1;
+}
+
+:global(html.dark) .pharmTermHighlight {
+  color: #38BDF8;
+}
+
+.classSkyDivider {
+  height: 1px;
+  background: rgba(186, 230, 253, 0.7);
+  margin: 14px 0;
+}
+
+:global(html.dark) .classSkyDivider {
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.classOverviewTealCard {
+  background: rgba(240, 253, 250, 0.56);
+  border: 1px solid rgba(153, 246, 228, 0.85);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+:global(html.dark) .classOverviewTealCard {
+  background: rgba(13, 148, 136, 0.12);
+  border-color: rgba(94, 234, 212, 0.22);
+}
+
+.classTealSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.classTealHeading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0D3B66;
+}
+
+:global(html.dark) .classTealHeading {
+  color: #5EEAD4;
+}
+
+.classTealDivider {
+  height: 1px;
+  background: rgba(153, 246, 228, 0.75);
+  margin: 14px 0;
+}
+
+:global(html.dark) .classTealDivider {
+  background: rgba(94, 234, 212, 0.18);
+}
+
+.subclassListWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subclassGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subclassBadgeRose,
+.subclassBadgeSky,
+.subclassBadgeEmerald {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.subclassBadgeRose {
+  background: #FFF1F2;
+  border: 1px solid #FECDD3;
+  color: #BE123C;
+}
+
+.subclassBadgeSky {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1D4ED8;
+}
+
+.subclassBadgeEmerald {
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  color: #047857;
+}
+
+:global(html.dark) .subclassBadgeRose {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: #FDA4AF;
+}
+
+:global(html.dark) .subclassBadgeSky {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93C5FD;
+}
+
+:global(html.dark) .subclassBadgeEmerald {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6EE7B7;
+}
+
+.subclassChipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.subclassDrugChip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  margin-bottom: 10px;
+  transition: all 0.15s ease;
 }
-.classDetailTitle { font-size: 22px; font-weight: 900; color: var(--text-primary); }
-.classDetailCat { font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; }
-.classGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.subclassRow { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
-.linkedDrugsWrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+.subclassDrugChip:hover {
+  background: #F0FDFA;
+  border-color: #14B8A6;
+  color: #0F766E;
+  transform: translateY(-1px);
+}
+
+:global(html.dark) .subclassDrugChip {
+  background: #0F1E33;
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #E2E8F0;
+}
+
+:global(html.dark) .subclassDrugChip:hover {
+  border-color: #2DD4BF;
+  color: #5EEAD4;
+}
+
+.therapeuticChecklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 7px 12px;
+}
+
+.therapeuticItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0F172A;
+  line-height: 1.4;
+}
+
+:global(html.dark) .therapeuticItem {
+  color: #E2E8F0;
+}
+
+.therapeuticCheckIcon {
+  color: #0D9488;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Middle 2-Column Clinical Safety & Exam Grid */
+.classMidGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+@media (max-width: 960px) {
+  .classMidGrid2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.classSafetyCard {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 18px 20px;
+}
+
+:global(html.dark) .classSafetyCard {
+  background: #132640;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.classSafetyHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0F172A;
+}
+
+:global(html.dark) .classSafetyHeading {
+  color: #F1F5F9;
+}
+
+.safetyBulletList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.safetyBulletItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: #334155;
+}
+
+:global(html.dark) .safetyBulletItem {
+  color: #CBD5E1;
+}
+
+.badgeCI {
+  flex-shrink: 0;
+  background: #FFE4E6;
+  color: #BE123C;
+  border: 1px solid #FECDD3;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+.badgeAE {
+  flex-shrink: 0;
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-top: 1px;
+}
+
+:global(html.dark) .badgeCI {
+  background: rgba(244, 63, 94, 0.2);
+  color: #FDA4AF;
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+:global(html.dark) .badgeAE {
+  background: rgba(245, 158, 11, 0.2);
+  color: #FCD34D;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.classPearlsCard {
+  background: rgba(255, 251, 235, 0.78);
+  border: 1px solid #FDE68A;
+  border-left: 4px solid #FBBF24;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.08);
+}
+
+:global(html.dark) .classPearlsCard {
+  background: rgba(120, 53, 15, 0.18);
+  border-color: rgba(251, 191, 36, 0.32);
+  border-left: 4px solid #F59E0B;
+}
+
+.classPearlsHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #92400E;
+}
+
+:global(html.dark) .classPearlsHeading {
+  color: #FCD34D;
+}
+
+.classPearlsSub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #B45309;
+}
+
+:global(html.dark) .classPearlsSub {
+  color: #FDE68A;
+}
+
+.classKeyDiffText {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(253, 230, 138, 0.8);
+  font-size: 12.8px;
+  line-height: 1.52;
+  color: #1E293B;
+}
+
+:global(html.dark) .classKeyDiffText {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: rgba(251, 191, 36, 0.25);
+  color: #E2E8F0;
+}
+
+.pearlsBulletList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pearlsBulletItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.48;
+  color: #334155;
+}
+
+:global(html.dark) .pearlsBulletItem {
+  color: #F1F5F9;
+}
+
+.pearlMarker {
+  color: #D97706;
+  font-size: 12px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+:global(html.dark) .pearlMarker {
+  color: #FBBF24;
+}
+
+/* Bottom Drugs & Quick-Quiz Action Bar */
+.classBottomBar {
+  border-top: 1px solid #E2E8F0;
+  margin-top: 20px;
+  padding-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+:global(html.dark) .classBottomBar {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+.classBottomLeft {
+  flex: 1;
+  min-width: 260px;
+}
+
+.classBottomLabel {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0F172A;
+  margin-bottom: 8px;
+}
+
+:global(html.dark) .classBottomLabel {
+  color: #F1F5F9;
+}
+
+.linkedDrugsWrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .linkedDrugBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.linkedDrugBtn:hover {
+  background: #F0FDFA;
+  border-color: #2DD4BF;
+  color: #0F766E;
+  transform: translateY(-1px);
+}
+
+:global(html.dark) .linkedDrugBtn {
+  background: #132640;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #E2E8F0;
+}
+
+:global(html.dark) .linkedDrugBtn:hover {
+  border-color: #2DD4BF;
+  color: #5EEAD4;
+}
+
+.classBottomRight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.classFlashBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1px solid #5EEAD4;
+  background: #FFFFFF;
+  color: #0F766E;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.08);
+  transition: all 0.16s ease;
+}
+
+.classFlashBtn:hover {
+  background: #F0FDFA;
+  border-color: #14B8A6;
+}
+
+:global(html.dark) .classFlashBtn {
+  background: #0F1E33;
+  border-color: rgba(45, 212, 191, 0.45);
+  color: #5EEAD4;
+}
+
+.classQuizBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(90deg, #0E6BA8 0%, #0D9488 100%);
+  color: #FFFFFF !important;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -4px rgba(13, 148, 136, 0.35);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.classQuizBtn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.classQuizBtn:active {
+  transform: scale(0.98);
 }
 
 .comparePicker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
