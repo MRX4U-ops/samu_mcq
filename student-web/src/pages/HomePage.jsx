@@ -487,6 +487,10 @@ export default function HomePage() {
   });
   const [chatLoading, setChatLoading] = useState(false);
   const [chatReplyPulse, setChatReplyPulse] = useState(false);
+  const [botGreetingIdx, setBotGreetingIdx] = useState(0);
+  const [showBotBubble, setShowBotBubble] = useState(false);
+  const [botBubbleMuted, setBotBubbleMuted] = useState(false);
+  const [isFabHovered, setIsFabHovered] = useState(false);
   const chatMessagesEndRef = useRef(null);
   const chatFileInputRef = useRef(null);
 
@@ -498,6 +502,45 @@ export default function HomePage() {
       return () => clearTimeout(t);
     }
   }, [chatMessages, chatLoading]);
+
+  const firstName = (name || 'Doctor').split(' ')[0];
+  const BOT_GREETINGS = [
+    { expr: 'excited', text: `👋 Hi ${firstName}! ${greeting}!` },
+    { expr: 'happy', text: '😊 Hello! How are you feeling today?' },
+    { expr: 'wink', text: '💙 Doing great! Ready to practice MCQs?' },
+    { expr: 'clinical', text: '🩺 Let’s master high-yield concepts!' },
+    { expr: 'speaking', text: '✨ Feeling good! Ask me anything!' },
+  ];
+
+  // Expressive visitor welcome & lively mood cycle when chat is closed
+  useEffect(() => {
+    if (isChatOpen || botBubbleMuted) {
+      setShowBotBubble(false);
+      return;
+    }
+    const initTimer = setTimeout(() => {
+      setShowBotBubble(true);
+    }, 650);
+
+    const cycleTimer = setInterval(() => {
+      setBotGreetingIdx((prev) => (prev + 1) % 5);
+      setShowBotBubble(true);
+    }, 5800);
+
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(cycleTimer);
+    };
+  }, [isChatOpen, botBubbleMuted]);
+
+  const activeFabMoment = BOT_GREETINGS[botGreetingIdx % BOT_GREETINGS.length];
+  const fabExpr = chatLoading
+    ? 'thinking'
+    : isChatOpen
+      ? 'speaking'
+      : isFabHovered
+        ? 'excited'
+        : activeFabMoment.expr;
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
 
@@ -1397,7 +1440,7 @@ export default function HomePage() {
         {/* ═══ AI INSIGHTS ════════════════════════════════ */}
         <div className={styles.aiInsightCard}>
           <div className={styles.aiMascotBadge}>
-            <MedicalBot3D size={78} expression="clinical" interactive title="Tap SAMU AI to switch expression" />
+            <MedicalBot3D size={92} expression="clinical" interactive title="Tap SAMU AI to switch expression" />
           </div>
           <div className={styles.aiContent}>
             <div className={styles.aiTitle}>
@@ -1739,19 +1782,48 @@ export default function HomePage() {
 
       <Footer />
 
-      {/* ── Chatbot FAB & Panel ── */}
+      {/* ── Chatbot Floating 3D Robot & Speech Bubble ── */}
+      {!isChatOpen && (showBotBubble || isFabHovered) && (
+        <div
+          className={styles.botSpeechBubble}
+          onClick={() => setIsChatOpen(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setIsChatOpen(true); }}
+        >
+          <span className={styles.botSpeechText}>
+            {isFabHovered ? `👋 Hello ${firstName}! Tap to chat!` : activeFabMoment.text}
+          </span>
+          <button
+            type="button"
+            className={styles.botSpeechClose}
+            onClick={(e) => {
+              e.stopPropagation();
+              setBotBubbleMuted(true);
+              setShowBotBubble(false);
+            }}
+            aria-label="Hide greeting"
+            title="Dismiss"
+          >
+            <X size={11} />
+          </button>
+        </div>
+      )}
+
       <button
         className={styles.chatFab}
         onClick={() => setIsChatOpen(!isChatOpen)}
+        onMouseEnter={() => setIsFabHovered(true)}
+        onMouseLeave={() => setIsFabHovered(false)}
         title="Ask SAMU AI Tutor"
         aria-label="Ask SAMU AI Tutor"
       >
         <MedicalBot3D
-          size={68}
-          expression={chatLoading ? 'thinking' : isChatOpen ? 'speaking' : 'happy'}
+          size={108}
+          expression={fabExpr}
           interactive={false}
-          showShadow={false}
-          showSparkles={false}
+          showShadow
+          showSparkles
         />
       </button>
 
@@ -1761,7 +1833,7 @@ export default function HomePage() {
             <div className={styles.chatHeaderLeft}>
               <div className={styles.chatHeaderMascotWrap}>
                 <MedicalBot3D
-                  size={48}
+                  size={52}
                   expression={chatLoading ? 'thinking' : chatReplyPulse ? 'speaking' : 'happy'}
                   interactive
                   showShadow={false}

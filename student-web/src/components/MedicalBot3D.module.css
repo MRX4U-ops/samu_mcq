@@ -62,15 +62,15 @@
   50% { transform: translateY(-4px) rotateZ(3deg); }
 }
 
-/* Soft levitation shadow plane */
+/* Soft levitation shadow plane cleanly beneath the floating robot */
 .shadowLayer {
   position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: 2%;
-  height: 9%;
+  left: 24%;
+  right: 24%;
+  bottom: 9%;
+  height: 7%;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(10, 49, 84, 0.34) 0%, rgba(10, 49, 84, 0) 72%);
+  background: radial-gradient(ellipse at center, rgba(10, 49, 84, 0.28) 0%, rgba(10, 49, 84, 0) 72%);
   transform: translateZ(-24px);
   animation: shadowBreath 3.4s ease-in-out infinite;
   pointer-events: none;
@@ -79,18 +79,6 @@
 @keyframes shadowBreath {
   0%, 100% { transform: translateZ(-24px) scale(1); opacity: 0.72; }
   50% { transform: translateZ(-24px) scale(0.84); opacity: 0.42; }
-}
-
-/* Volumetric cyan/teal aura behind the 3D bot */
-.auraHalo {
-  position: absolute;
-  inset: 8%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.24) 0%, rgba(13, 148, 136, 0.08) 48%, transparent 72%);
-  transform: translateZ(-10px);
-  filter: blur(4px);
-  pointer-events: none;
-  transition: opacity 0.3s ease;
 }
 
 /* Main 3D studio-rendered clay & glass mascot sprite */

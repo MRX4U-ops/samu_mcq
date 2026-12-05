@@ -222,11 +222,8 @@ export default function AskAIPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
             <div
               style={{
-                width: 108,
-                height: 108,
-                borderRadius: 24,
-                background: 'rgba(255, 255, 255, 0.12)',
-                border: '1.5px solid rgba(103, 232, 249, 0.4)',
+                width: 114,
+                height: 114,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -234,10 +231,10 @@ export default function AskAIPage() {
               }}
             >
               <MedicalBot3D
-                size={98}
+                size={114}
                 expression={isLoading ? 'thinking' : botExpr}
                 onExpressionChange={setBotExpr}
-                showShadow={false}
+                showShadow
                 title="Move pointer for 3D tilt or tap to switch expression"
               />
             </div>

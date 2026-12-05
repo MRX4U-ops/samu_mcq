@@ -116,7 +116,6 @@ export default function MedicalBot3D({
       >
         <div className={`${styles.floatWrap} ${floatStateClass}`}>
           {showShadow && <div className={styles.shadowLayer} />}
-          <div className={styles.auraHalo} />
 
           {/* Studio 3D clay & glass mascot */}
           <img
