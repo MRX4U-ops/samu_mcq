@@ -503,15 +503,6 @@ export default function HomePage() {
     }
   }, [chatMessages, chatLoading]);
 
-  const firstName = (name || 'Doctor').split(' ')[0];
-  const BOT_GREETINGS = [
-    { expr: 'excited', text: `👋 Hi ${firstName}! ${greeting}!` },
-    { expr: 'happy', text: '😊 Hello! How are you feeling today?' },
-    { expr: 'wink', text: '💙 Doing great! Ready to practice MCQs?' },
-    { expr: 'clinical', text: '🩺 Let’s master high-yield concepts!' },
-    { expr: 'speaking', text: '✨ Feeling good! Ask me anything!' },
-  ];
-
   // Expressive visitor welcome & lively mood cycle when chat is closed
   useEffect(() => {
     if (isChatOpen || botBubbleMuted) {
@@ -532,15 +523,6 @@ export default function HomePage() {
       clearInterval(cycleTimer);
     };
   }, [isChatOpen, botBubbleMuted]);
-
-  const activeFabMoment = BOT_GREETINGS[botGreetingIdx % BOT_GREETINGS.length];
-  const fabExpr = chatLoading
-    ? 'thinking'
-    : isChatOpen
-      ? 'speaking'
-      : isFabHovered
-        ? 'excited'
-        : activeFabMoment.expr;
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
 
@@ -656,6 +638,23 @@ export default function HomePage() {
   const greeting = hour < 5 ? 'Good Night' : hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
   const greetEmoji = hour < 12 ? '☀️' : hour < 17 ? '🌤️' : '🌙';
   const name = user?.user_metadata?.full_name?.split(' ')[0] || profile?.name?.split(' ')[0] || profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Scholar';
+
+  const firstName = (name || 'Doctor').split(' ')[0];
+  const BOT_GREETINGS = [
+    { expr: 'excited', text: `👋 Hi ${firstName}! ${greeting}!` },
+    { expr: 'happy', text: '😊 Hello! How are you feeling today?' },
+    { expr: 'wink', text: '💙 Doing great! Ready to practice MCQs?' },
+    { expr: 'clinical', text: '🩺 Let’s master high-yield concepts!' },
+    { expr: 'speaking', text: '✨ Feeling good! Ask me anything!' },
+  ];
+  const activeFabMoment = BOT_GREETINGS[botGreetingIdx % BOT_GREETINGS.length];
+  const fabExpr = chatLoading
+    ? 'thinking'
+    : isChatOpen
+      ? 'speaking'
+      : isFabHovered
+        ? 'excited'
+        : activeFabMoment.expr;
 
   /* Subscription days left */
   const daysLeft = subscription?.end_date

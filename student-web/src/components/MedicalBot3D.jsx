@@ -25,13 +25,10 @@ export default function MedicalBot3D({
   const stageRef = useRef(null);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
-  const [overrideExpr, setOverrideExpr] = useState(null);
+  const [overrideState, setOverrideState] = useState({ base: expression, expr: null });
 
-  const activeExpr = overrideExpr || expression || 'happy';
-
-  useEffect(() => {
-    setOverrideExpr(null);
-  }, [expression]);
+  const activeExpr =
+    (overrideState.base === expression && overrideState.expr) || expression || 'happy';
 
   // Natural blinking in happy mode
   useEffect(() => {
@@ -66,7 +63,7 @@ export default function MedicalBot3D({
     if (!interactive) return;
     const idx = BOT_EXPRESSIONS.indexOf(activeExpr);
     const next = BOT_EXPRESSIONS[(idx + 1) % BOT_EXPRESSIONS.length];
-    setOverrideExpr(next);
+    setOverrideState({ base: expression, expr: next });
     if (onExpressionChange) onExpressionChange(next);
   };
 
