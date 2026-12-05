@@ -26,21 +26,21 @@
   --color-warning:        #F39C12;   /* Amber (skipped/unanswered indicator) */
   --color-warning-light:  #FEF9E7;   /* Light Amber bg */
 
-  /* Neutral / Background */
-  --color-bg:             #F0F4F8;   /* Page background (cool light gray) */
-  --color-surface:        #FFFFFF;   /* Card/panel background */
-  --color-surface-hover:  #EBF5FB;   /* Card hover state */
-  --color-border:         #D0E3F0;   /* Borders, dividers */
+  /* Neutral / Background (Clinical Slate Light Theme) */
+  --color-bg:             #F4F7FA;   /* Soft clinical slate white */
+  --color-surface:        #FFFFFF;   /* Elevated Card Surface */
+  --color-surface-hover:  #F8FAFC;   /* Card hover state */
+  --color-border:         #E2E8F0;   /* Crisp slate border */
 
   /* Text */
-  --color-text-primary:   #1C2833;   /* Main text (dark charcoal) */
-  --color-text-secondary: #566573;   /* Subtext, hints, descriptions */
-  --color-text-muted:     #AAB7C4;   /* Disabled / placeholder */
+  --color-text-primary:   #0F172A;   /* Primary Text */
+  --color-text-secondary: #64748B;   /* Secondary / Muted Text */
+  --color-text-muted:     #94A3B8;   /* Disabled / placeholder */
   --color-text-inverse:   #FFFFFF;   /* Text on dark/colored backgrounds */
 
   /* Gradient (Hero / Header) */
-  --gradient-header: linear-gradient(135deg, #0F4C75 0%, #1A6FA8 60%, #2980B9 100%);
-  --gradient-card:   linear-gradient(180deg, #FFFFFF 0%, #F0F4F8 100%);
+  --gradient-header: linear-gradient(135deg, #0D3B66 0%, #0E6BA8 48%, #0D9488 100%);
+  --gradient-card:   linear-gradient(180deg, #FFFFFF 0%, #F4F7FA 100%);
 
   /* ═══ MAPPED THEME VARIABLES ═══ */
   --bg-base:       var(--color-bg);
@@ -133,15 +133,41 @@ html, body {
 }
 
 body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(ellipse 80% 60% at 10% 0%, rgba(26, 111, 168, 0.05) 0%, transparent 60%),
-    radial-gradient(ellipse 60% 50% at 90% 10%, rgba(39, 174, 96, 0.03) 0%, transparent 55%);
+    radial-gradient(ellipse 80% 60% at 10% 0%, rgba(14, 107, 168, 0.045) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 90% 10%, rgba(13, 148, 136, 0.035) 0%, transparent 55%);
   background-attachment: fixed;
   color: var(--color-text-primary);
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-bg:             #081221;
+  --color-surface:        #0F1E33;
+  --color-surface-hover:  #142742;
+  --color-border:         rgba(255, 255, 255, 0.08);
+  --color-text-primary:   #F1F5F9;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted:     #64748B;
+  --color-primary-dark:   #F1F5F9;
+  --bg-base:              #081221;
+  --bg-card:              #0F1E33;
+  --bg-card-solid:        #0F1E33;
+  --bg-card-hover:        #142742;
+}
+
+html.dark body {
+  background-color: #081221;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 15% 0%, rgba(20, 184, 166, 0.08) 0%, transparent 58%),
+    radial-gradient(ellipse 60% 50% at 88% 12%, rgba(2, 132, 199, 0.07) 0%, transparent 55%);
+  color: #F1F5F9;
 }
 
 #root {
@@ -391,10 +417,14 @@ img, svg, video, canvas, audio, iframe, embed, object {
 /* ═══ SECTION LABEL ═══ */
 .section-label {
   font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 2px;
-  color: var(--indigo-400);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #0369A1;
   text-transform: uppercase;
+}
+
+html.dark .section-label {
+  color: #38BDF8;
 }
 
 /* ═══ TRANSITION & POLISH ═══ */

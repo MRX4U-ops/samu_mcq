@@ -1,8 +1,8 @@
 .footer {
   width: 100%;
-  background: linear-gradient(135deg, #0b2942 0%, #0f4c75 100%);
-  color: #e2e8f0;
-  border-top: 1px solid rgba(56, 189, 248, 0.2);
+  background: #072540;
+  color: #CBD5E1;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   margin-top: auto;
 }
 
@@ -53,12 +53,12 @@
 .logoBadge {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #22D3EE 0%, #14B8A6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.3);
 }
 
 .brandTitle {
@@ -103,15 +103,15 @@
 
 .colTitle {
   margin: 0 0 4px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: #38bdf8 !important;
+  letter-spacing: 0.08em;
+  color: #22D3EE !important;
 }
 
 .link {
-  color: rgba(241, 245, 249, 0.88) !important;
+  color: #CBD5E1 !important;
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 600;
@@ -119,7 +119,7 @@
 }
 
 .link:hover {
-  color: #ffffff !important;
+  color: #5EEAD4 !important;
   transform: translateX(2px);
 }
 
@@ -142,8 +142,8 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  font-weight: 700;
-  color: #e2e8f0 !important;
+  font-weight: 800;
+  color: #5EEAD4 !important;
 }
 
 .platformBadges {
@@ -159,11 +159,11 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 8px;
-  background: rgba(15, 23, 42, 0.38);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 11.5px;
   font-weight: 600;
-  color: #e2e8f0 !important;
+  color: #CBD5E1 !important;
 }
 
 .highlightsRow {
@@ -192,10 +192,10 @@
   gap: 8px;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(56, 189, 248, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 12.5px;
-  color: rgba(226, 232, 240, 0.92) !important;
+  color: #CBD5E1 !important;
 }
 
 .highlightItem strong {

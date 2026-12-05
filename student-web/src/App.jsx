@@ -114,6 +114,12 @@ const PageLoader = () => (
 
 export default function App() {
   usePrefetchAllPages();
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem('samu_theme');
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+    } catch {}
+  }, []);
   return (
     <AuthProvider>
       <BookmarkProvider>

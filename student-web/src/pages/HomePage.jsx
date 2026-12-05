@@ -124,11 +124,11 @@ const NEW_HUB_ITEMS = [
     tag: 'LLAMA 3.3',
     to: '/ask-ai',
     icon: Bot,
-    iconBg: 'linear-gradient(135deg, #4338CA 0%, #6366F1 50%, #06B6D4 100%)',
-    glowColor: 'rgba(99, 102, 241, 0.45)',
-    border: '#C7D2FE',
-    hoverBorder: '#6366F1',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F5F7FF 100%)',
+    iconBg: 'linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)',
+    glowColor: 'rgba(99, 102, 241, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#EEF2FF',
     tagColor: '#4338CA',
   },
@@ -139,11 +139,11 @@ const NEW_HUB_ITEMS = [
     tag: 'PVP',
     to: '/battle',
     icon: Swords,
-    iconBg: 'linear-gradient(135deg, #C2410C 0%, #EA580C 50%, #F59E0B 100%)',
-    glowColor: 'rgba(234, 88, 12, 0.45)',
-    border: '#FED7AA',
-    hoverBorder: '#F97316',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #FFF9F5 100%)',
+    iconBg: 'linear-gradient(135deg, #F97316 0%, #F59E0B 100%)',
+    glowColor: 'rgba(249, 115, 22, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#FFF7ED',
     tagColor: '#C2410C',
   },
@@ -154,11 +154,11 @@ const NEW_HUB_ITEMS = [
     tag: 'RANK #1',
     to: '/leaderboard',
     icon: Trophy,
-    iconBg: 'linear-gradient(135deg, #047857 0%, #10B981 50%, #FBBF24 100%)',
-    glowColor: 'rgba(16, 185, 129, 0.45)',
-    border: '#A7F3D0',
-    hoverBorder: '#10B981',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F2FDF8 100%)',
+    iconBg: 'linear-gradient(135deg, #10B981 0%, #14B8A6 100%)',
+    glowColor: 'rgba(16, 185, 129, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#ECFDF5',
     tagColor: '#047857',
   },
@@ -169,11 +169,11 @@ const NEW_HUB_ITEMS = [
     tag: 'REPORTS',
     to: '/results',
     icon: BarChart2,
-    iconBg: 'linear-gradient(135deg, #0369A1 0%, #0284C7 50%, #38BDF8 100%)',
-    glowColor: 'rgba(2, 132, 199, 0.45)',
-    border: '#BAE6FD',
-    hoverBorder: '#0284C7',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%)',
+    iconBg: 'linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%)',
+    glowColor: 'rgba(2, 132, 199, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#E0F2FE',
     tagColor: '#0369A1',
   },
@@ -184,11 +184,11 @@ const NEW_HUB_ITEMS = [
     tag: 'CLINICAL',
     to: '/clinical-case',
     icon: Stethoscope,
-    iconBg: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 50%, #2DD4BF 100%)',
-    glowColor: 'rgba(20, 184, 166, 0.45)',
-    border: '#99F6E4',
-    hoverBorder: '#14B8A6',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F0FDFA 100%)',
+    iconBg: 'linear-gradient(135deg, #14B8A6 0%, #06B6D4 100%)',
+    glowColor: 'rgba(20, 184, 166, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#CCFBF1',
     tagColor: '#0F766E',
   },
@@ -199,11 +199,11 @@ const NEW_HUB_ITEMS = [
     tag: 'SAVED',
     to: '/bookmarks',
     icon: Star,
-    iconBg: 'linear-gradient(135deg, #B45309 0%, #D97706 50%, #FBBF24 100%)',
-    glowColor: 'rgba(217, 119, 6, 0.45)',
-    border: '#FDE68A',
-    hoverBorder: '#F59E0B',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDF5 100%)',
+    iconBg: 'linear-gradient(135deg, #F59E0B 0%, #EAB308 100%)',
+    glowColor: 'rgba(245, 158, 11, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#FEF3C7',
     tagColor: '#B45309',
   },
@@ -214,11 +214,11 @@ const NEW_HUB_ITEMS = [
     tag: 'SPECIAL',
     to: '/subscribe',
     icon: Gift,
-    iconBg: 'linear-gradient(135deg, #BE123C 0%, #E11D48 50%, #FB7185 100%)',
-    glowColor: 'rgba(225, 29, 72, 0.45)',
-    border: '#FECDD3',
-    hoverBorder: '#F43F5E',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #FFF5F7 100%)',
+    iconBg: 'linear-gradient(135deg, #F43F5E 0%, #EC4899 100%)',
+    glowColor: 'rgba(244, 63, 94, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#FFE4E6',
     tagColor: '#BE123C',
   },
@@ -231,10 +231,10 @@ const NEW_HUB_ITEMS = [
     icon: BookOpen,
     iconImg: samdtuLogo,
     iconBg: '#FFFFFF',
-    glowColor: 'rgba(37, 99, 235, 0.45)',
-    border: '#BFDBFE',
-    hoverBorder: '#3B82F6',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F4F8FF 100%)',
+    glowColor: 'rgba(37, 99, 235, 0.3)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#DBEAFE',
     tagColor: '#1D4ED8',
   },
@@ -245,11 +245,11 @@ const NEW_HUB_ITEMS = [
     tag: 'CAMPUS',
     href: 'https://mt.sammu.uz/login/index.php',
     icon: Globe,
-    iconBg: 'linear-gradient(135deg, #0F4C75 0%, #1A6FA8 50%, #1E40AF 100%)',
-    glowColor: 'rgba(15, 76, 117, 0.45)',
-    border: '#CBD5E1',
-    hoverBorder: '#0F4C75',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
+    iconBg: 'linear-gradient(135deg, #0F4C75 0%, #1D4ED8 100%)',
+    glowColor: 'rgba(15, 76, 117, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#E2E8F0',
     tagColor: '#0F4C75',
   },
@@ -260,11 +260,11 @@ const NEW_HUB_ITEMS = [
     tag: 'PORTAL',
     href: 'https://my.hemis.uz/',
     icon: GraduationCap,
-    iconBg: 'linear-gradient(135deg, #047857 0%, #059669 50%, #34D399 100%)',
-    glowColor: 'rgba(5, 150, 105, 0.45)',
-    border: '#A7F3D0',
-    hoverBorder: '#059669',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #ECFDF5 100%)',
+    iconBg: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
+    glowColor: 'rgba(5, 150, 105, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#D1FAE5',
     tagColor: '#047857',
   },
@@ -275,11 +275,11 @@ const NEW_HUB_ITEMS = [
     tag: 'COMMUNITY',
     to: '/community',
     icon: Users,
-    iconBg: 'linear-gradient(135deg, #0077B5 0%, #0284C7 50%, #38BDF8 100%)',
-    glowColor: 'rgba(2, 132, 199, 0.45)',
-    border: '#BAE6FD',
-    hoverBorder: '#0284C7',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #F0F9FF 100%)',
+    iconBg: 'linear-gradient(135deg, #0EA5E9 0%, #4F46E5 100%)',
+    glowColor: 'rgba(2, 132, 199, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#E0F2FE',
     tagColor: '#0369A1',
   },
@@ -290,11 +290,11 @@ const NEW_HUB_ITEMS = [
     tag: 'LIBRARY',
     to: '/telegram-media',
     icon: PlayCircle,
-    iconBg: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 50%, #0EA5E9 100%)',
-    glowColor: 'rgba(37, 99, 235, 0.45)',
-    border: '#BFDBFE',
-    hoverBorder: '#2563EB',
-    cardBg: 'linear-gradient(180deg, #FFFFFF 0%, #EFF6FF 100%)',
+    iconBg: 'linear-gradient(135deg, #2563EB 0%, #06B6D4 100%)',
+    glowColor: 'rgba(37, 99, 235, 0.35)',
+    border: '#E2E8F0',
+    hoverBorder: '#99F6E4',
+    cardBg: '#FFFFFF',
     tagBg: '#DBEAFE',
     tagColor: '#1D4ED8',
   },
@@ -788,14 +788,14 @@ export default function HomePage() {
               <div className={styles.tickerContent}>
                 {activeCoupons.map((c, i) => (
                   <span key={i} className={styles.tickerItem}>
-                    🎉 SPECIAL PROMO: Use code <span className={styles.tickerCode}>{c.code}</span> for <strong>{c.benefit}</strong>! (1-time use/account) • Click to Claim Now → &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                    🎉 SPECIAL PROMO: Use code <span className={styles.tickerCode}>{c.code}</span> for <strong>{c.benefit}</strong>! (1-time use/account) • <span className={styles.tickerCta}>Click to Claim Now →</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                   </span>
                 ))}
               </div>
               <div className={styles.tickerContent} aria-hidden="true">
                 {activeCoupons.map((c, i) => (
                   <span key={`dup-${i}`} className={styles.tickerItem}>
-                    🎉 SPECIAL PROMO: Use code <span className={styles.tickerCode}>{c.code}</span> for <strong>{c.benefit}</strong>! (1-time use/account) • Click to Claim Now → &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                    🎉 SPECIAL PROMO: Use code <span className={styles.tickerCode}>{c.code}</span> for <strong>{c.benefit}</strong>! (1-time use/account) • <span className={styles.tickerCta}>Click to Claim Now →</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                   </span>
                 ))}
               </div>
@@ -832,7 +832,7 @@ export default function HomePage() {
 
           <div className={styles.heroBadges} style={{ marginTop: 18 }}>
             <div
-              className={styles.heroBadge}
+              className={`${styles.heroBadge} ${styles.heroBadgeStreak}`}
               role="button"
               tabIndex={0}
               onClick={() => navigate('/learning-hub')}
@@ -842,12 +842,12 @@ export default function HomePage() {
             >
               <span className={styles.heroBadgeIcon}>🔥</span>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{animStreak} {animStreak === 1 ? 'Day' : 'Days'}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700 }}>STUDY STREAK</div>
+                <div className={styles.heroBadgeValLight}>{animStreak} {animStreak === 1 ? 'Day' : 'Days'}</div>
+                <div className={styles.heroBadgeLabelLight}>STUDY STREAK</div>
               </div>
             </div>
             <div
-              className={styles.heroBadge}
+              className={`${styles.heroBadge} ${styles.heroBadgeRank}`}
               role="button"
               tabIndex={0}
               onClick={() => navigate('/leaderboard')}
@@ -857,12 +857,12 @@ export default function HomePage() {
             >
               <span className={styles.heroBadgeIcon}>🏆</span>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{rank ? `#${rank}` : '—'}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700 }}>GLOBAL RANK</div>
+                <div className={styles.heroBadgeValDark}>{rank ? `#${rank}` : '—'}</div>
+                <div className={styles.heroBadgeLabelDark}>GLOBAL RANK</div>
               </div>
             </div>
             <div
-              className={styles.heroBadge}
+              className={`${styles.heroBadge} ${styles.heroBadgePoints}`}
               role="button"
               tabIndex={0}
               onClick={() => navigate('/leaderboard')}
@@ -872,12 +872,12 @@ export default function HomePage() {
             >
               <span className={styles.heroBadgeIcon}>⚡</span>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{animPoints}</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700 }}>TOTAL POINTS</div>
+                <div className={styles.heroBadgeValDark}>{animPoints}</div>
+                <div className={styles.heroBadgeLabelDark}>TOTAL POINTS</div>
               </div>
             </div>
             <div
-              className={styles.heroBadge}
+              className={`${styles.heroBadge} ${styles.heroBadgeAccuracy}`}
               role="button"
               tabIndex={0}
               onClick={() => navigate('/profile')}
@@ -887,8 +887,8 @@ export default function HomePage() {
             >
               <span className={styles.heroBadgeIcon}>🎯</span>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{accuracy}%</div>
-                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: 700 }}>ACCURACY</div>
+                <div className={styles.heroBadgeValLight}>{accuracy}%</div>
+                <div className={styles.heroBadgeLabelLight}>ACCURACY</div>
               </div>
             </div>
           </div>
@@ -1050,11 +1050,11 @@ export default function HomePage() {
                 
                 <div className={styles.courseIconBox} style={{ background: theme.gradient, boxShadow: `0 8px 20px -3px ${theme.glowColor}` }}>
                   <span className={styles.courseEmoji}>{theme.icon}</span>
-                  <div className={styles.courseLockBadge}>
-                    {isSubscribed
-                      ? <Unlock size={10} color="#FFFFFF" strokeWidth={2.8} />
-                      : <Lock size={10} color="rgba(255,255,255,0.9)" strokeWidth={2.8} />}
-                  </div>
+                  {!isSubscribed && (
+                    <div className={styles.courseLockBadge}>
+                      <Lock size={10} color="rgba(255,255,255,0.9)" strokeWidth={2.8} />
+                    </div>
+                  )}
                 </div>
 
                 <div className={styles.courseInfo}>
@@ -1173,7 +1173,7 @@ export default function HomePage() {
           </div>
           <div className={styles.aiContent}>
             <div className={styles.aiTitle}>
-              <Sparkles size={14} color="#0284C7" /> AI Study Insight
+              <Sparkles size={14} color="#0D9488" /> AI Study Insight
             </div>
             <div className={styles.aiText}>
               You're doing great in Anatomy (85% accuracy), but Pharmacology scores have dropped recently. Consider focusing your next session on "Autonomic Nervous System Drugs".
@@ -1190,9 +1190,9 @@ export default function HomePage() {
         </div>
         <div className={styles.masteryCard}>
           {[
-            { label: 'Anatomy', pct: 85, color: '#10B981' },
-            { label: 'Microbiology', pct: 65, color: '#0284C7' },
-            { label: 'Pharmacology', pct: 40, color: '#EF4444' }
+            { label: 'Anatomy', pct: 85, color: '#10B981', grad: 'linear-gradient(90deg, #34D399 0%, #14B8A6 100%)' },
+            { label: 'Microbiology', pct: 65, color: '#0284C7', grad: 'linear-gradient(90deg, #38BDF8 0%, #2563EB 100%)' },
+            { label: 'Pharmacology', pct: 40, color: '#EF4444', grad: 'linear-gradient(90deg, #FB7185 0%, #EF4444 100%)' }
           ].map(m => (
             <div key={m.label} className={styles.masteryItem}>
               <div className={styles.masteryHeader}>
@@ -1200,7 +1200,7 @@ export default function HomePage() {
                 <span className={styles.masteryVal} style={{ color: m.color }}>{m.pct}%</span>
               </div>
               <div className={styles.masteryBarWrap}>
-                <div className={styles.masteryBarFill} style={{ width: `${m.pct}%`, background: m.color }} />
+                <div className={styles.masteryBarFill} style={{ width: `${m.pct}%`, background: m.grad }} />
               </div>
             </div>
           ))}
@@ -1213,9 +1213,9 @@ export default function HomePage() {
               <span className="section-label">UPCOMING</span>
             </div>
             <div className={styles.tasksGrid}>
-              <div className={styles.taskItem}>
+              <div className={`${styles.taskItem} ${styles.taskItemAmber}`}>
                 <div className={styles.taskLeft}>
-                  <div className={styles.taskIcon} style={{ background: '#fef3c7' }}><Clock size={18} color="#d97706" /></div>
+                  <div className={styles.taskIcon} style={{ background: '#FEF3C7' }}><Clock size={18} color="#D97706" /></div>
                   <div>
                     <div className={styles.taskTitle}>Physiology CBT Mock</div>
                     <div className={styles.taskTime}>Tomorrow, 10:00 AM</div>
@@ -1223,15 +1223,15 @@ export default function HomePage() {
                 </div>
                 <button className={styles.taskBtn}>Join</button>
               </div>
-              <div className={styles.taskItem}>
+              <div className={`${styles.taskItem} ${styles.taskItemTeal}`}>
                 <div className={styles.taskLeft}>
-                  <div className={styles.taskIcon} style={{ background: '#E0F2FE' }}><Target size={18} color="#0284C7" /></div>
+                  <div className={styles.taskIcon} style={{ background: '#CCFBF1' }}><Target size={18} color="#0D9488" /></div>
                   <div>
                     <div className={styles.taskTitle}>Daily Goal: 50 MCQs</div>
                     <div className={styles.taskTime}>15 remaining</div>
                   </div>
                 </div>
-                <button className={styles.taskBtn}>Resume</button>
+                <button className={`${styles.taskBtn} ${styles.taskBtnTeal}`}>Resume</button>
               </div>
             </div>
           </div>
@@ -1404,10 +1404,11 @@ export default function HomePage() {
             ) : (
               topThree.map((u, i) => {
                 const medals = ['🥇','🥈','🥉'];
-                const colors = ['#FBBF24','#94A3B8','#CD7F32'];
+                const colors = ['#D97706','#64748B','#EA580C'];
+                const cardClass = i === 0 ? styles.podiumGold : i === 1 ? styles.podiumSilver : styles.podiumBronze;
                 const uname = u.profiles?.full_name || `Player ${i+1}`;
                 return (
-                  <div key={i} className={`${styles.podiumItem} ${i===0 ? styles.podiumFirst : ''}`}>
+                  <div key={i} className={`${styles.podiumItem} ${cardClass} ${i===0 ? styles.podiumFirst : ''}`}>
                     <div className={styles.podiumMedal}>{medals[i]}</div>
                     <div className={styles.podiumAvatar} style={{ background:`${colors[i]}22`, border:`2px solid ${colors[i]}` }}>
                       {uname[0]?.toUpperCase()}
@@ -1482,12 +1483,12 @@ export default function HomePage() {
         </div>
         <div className={styles.pearlsGrid}>
           {[
-            { tag: 'ANATOMY', color: '#2563EB', bg: '#EFF6FF', title: 'Brachial Plexus C5–T1', text: 'Upper trunk injury (Erb-Duchenne) presents with "Waiter’s tip" deformity; lower trunk (Klumpke) causes claw hand.' },
-            { tag: 'PHARMACOLOGY', color: '#059669', bg: '#ECFDF5', title: 'Beta-Blocker Toxicity', text: 'First-line antidote for severe beta-blocker overdose with refractory bradycardia/hypotension is IV Glucagon.' },
-            { tag: 'PATHOLOGY', color: '#D97706', bg: '#FFFBEB', title: 'Reed-Sternberg Cells', text: 'CD15+ and CD30+ bilobed ("owl-eye") giant cells are the hallmark of Classical Hodgkin Lymphoma.' },
-            { tag: 'SURGERY', color: '#DC2626', bg: '#FEF2F2', title: 'Beck’s Triad', text: 'Hypotension, muffled heart sounds, and elevated JVP indicate acute Cardiac Tamponade requiring pericardiocentesis.' },
+            { tag: 'ANATOMY', border: '#3B82F6', color: '#1D4ED8', bg: '#EFF6FF', title: 'Brachial Plexus C5–T1', text: 'Upper trunk injury (Erb-Duchenne) presents with "Waiter’s tip" deformity; lower trunk (Klumpke) causes claw hand.' },
+            { tag: 'PHARMACOLOGY', border: '#10B981', color: '#047857', bg: '#ECFDF5', title: 'Beta-Blocker Toxicity', text: 'First-line antidote for severe beta-blocker overdose with refractory bradycardia/hypotension is IV Glucagon.' },
+            { tag: 'PATHOLOGY', border: '#F59E0B', color: '#B45309', bg: '#FFFBEB', title: 'Reed-Sternberg Cells', text: 'CD15+ and CD30+ bilobed ("owl-eye") giant cells are the hallmark of Classical Hodgkin Lymphoma.' },
+            { tag: 'SURGERY', border: '#F43F5E', color: '#BE123C', bg: '#FFF1F2', title: 'Beck’s Triad', text: 'Hypotension, muffled heart sounds, and elevated JVP indicate acute Cardiac Tamponade requiring pericardiocentesis.' },
           ].map((p) => (
-            <div key={p.title} className={styles.pearlCard}>
+            <div key={p.title} className={styles.pearlCard} style={{ borderTopColor: p.border }}>
               <span className={styles.pearlTag} style={{ color: p.color, background: p.bg }}>{p.tag}</span>
               <h4 className={styles.pearlTitle}>{p.title}</h4>
               <p className={styles.pearlText}>{p.text}</p>

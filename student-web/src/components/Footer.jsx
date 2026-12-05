@@ -106,7 +106,7 @@ export default function Footer() {
             © {new Date().getFullYear()} SAMU MCQs Medical Platform. All rights reserved.
           </span>
           <span className={styles.madeWith}>
-            <HeartPulse size={14} color="#38BDF8" /> Built for Future Doctors
+            <HeartPulse size={14} color="#5EEAD4" /> Built for Future Doctors
           </span>
         </div>
       </div>

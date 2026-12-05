@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import {
-  Stethoscope, Bell, LogOut, Shield, Menu, X, ChevronRight, Gift,
+  Stethoscope, Bell, LogOut, Shield, Menu, X, ChevronRight, Gift, Sun, Moon,
   Check, Trash2, CheckCheck, Megaphone, BookOpen, Crown, Swords, ShieldAlert, Inbox
 } from 'lucide-react';
 import { notificationsApi, groupNotificationsByDate, getCategoryMeta } from '../utils/notificationsApi';
@@ -29,6 +29,19 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isDark, setIsDark] = useState(() => {
+    try { return document.documentElement.classList.contains('dark') || localStorage.getItem('samu_theme') === 'dark'; }
+    catch { return false; }
+  });
+
+  const toggleTheme = () => {
+    setIsDark((prev) => {
+      const next = !prev;
+      document.documentElement.classList.toggle('dark', next);
+      try { localStorage.setItem('samu_theme', next ? 'dark' : 'light'); } catch {}
+      return next;
+    });
+  };
 
   // Notification State
   const [showNotifications, setShowNotifications] = useState(false);
@@ -195,7 +208,15 @@ export default function Navbar() {
             >
               {link.label}
               {link.badge && (
-                <span className={link.badge === 'LIVE' ? styles.badgeLive : styles.badgeNew}>
+                <span
+                  className={
+                    link.badge === 'LIVE'
+                      ? styles.badgeLive
+                      : link.badge === 'AI'
+                        ? styles.badgeAi
+                        : styles.badgeNew
+                  }
+                >
                   {link.badge}
                 </span>
               )}
@@ -205,6 +226,15 @@ export default function Navbar() {
 
         {/* Right Actions */}
         <div className={styles.actions}>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={styles.themeToggleBtn}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
           {user ? (
             <>
               {isSuper && (
