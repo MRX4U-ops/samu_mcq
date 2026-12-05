@@ -4,7 +4,9 @@ const {
   PHARMACOLOGY_CATEGORIES,
   DRUG_CLASSIFICATIONS,
   DRUG_SEED,
+  PHARMACOLOGY_EXAM_BANK,
 } = require('../data/drugCatalogSeed');
+const { applyExamEnrichments } = require('../data/drugCatalogExamEnrichment');
 
 const STATE_BUCKET = 'system-state';
 const DRUGS_FILE = 'drugs/drugs.json';
@@ -80,11 +82,13 @@ async function getAllDrugs(force = false) {
     const existingIds = new Set(stored.map((d) => d.id));
     const additions = DRUG_SEED.filter((d) => d && d.id && !existingIds.has(d.id)).map((d) => ({
       ...d,
-      createdAt: d.createdAt || '2026-12-03T00:00:00.000Z',
-      updatedAt: d.updatedAt || '2026-12-03T00:00:00.000Z',
+      createdAt: d.createdAt || '2026-12-06T00:00:00.000Z',
+      updatedAt: d.updatedAt || '2026-12-06T00:00:00.000Z',
     }));
-    if (additions.length > 0) {
-      stored = [...stored, ...additions];
+    const { drugs: enrichedExisting } = applyExamEnrichments(stored, []);
+    const needsEnrichSync = additions.length > 0 || enrichedExisting.some((d, i) => d !== stored[i]);
+    if (needsEnrichSync) {
+      stored = [...enrichedExisting, ...additions];
       await writeJson(DRUGS_FILE, stored).catch((err) => {
         console.warn('[drugStore] seed drugs merge skipped:', err.message);
       });
@@ -108,8 +112,21 @@ async function getAllClassifications(force = false) {
   } else {
     const existingIds = new Set(stored.map((c) => c.id));
     const additions = DRUG_CLASSIFICATIONS.filter((c) => c && c.id && !existingIds.has(c.id));
-    if (additions.length > 0) {
-      stored = [...stored, ...additions];
+    const seedClassById = new Map(DRUG_CLASSIFICATIONS.map((c) => [c.id, c]));
+    let changed = additions.length > 0;
+    const synced = stored.map((c) => {
+      const seedCls = seedClassById.get(c.id);
+      if (!seedCls) return c;
+      const mergedIds = Array.from(new Set([...(c.drugIds || []), ...(seedCls.drugIds || [])]));
+      const mergedPts = Array.from(new Set([...(c.mbbsPoints || []), ...(seedCls.mbbsPoints || [])]));
+      if (mergedIds.length !== (c.drugIds || []).length || mergedPts.length !== (c.mbbsPoints || []).length) {
+        changed = true;
+        return { ...c, drugIds: mergedIds, mbbsPoints: mergedPts };
+      }
+      return c;
+    });
+    if (changed) {
+      stored = [...synced, ...additions];
       await writeJson(CLASSES_FILE, stored).catch((err) => {
         console.warn('[drugStore] seed classes merge skipped:', err.message);
       });
@@ -570,6 +587,10 @@ async function listRevisionsAdmin(limit = 50) {
   return logs.slice(0, Math.min(200, Math.max(1, parseInt(limit, 10) || 50)));
 }
 
+function getExamBank() {
+  return PHARMACOLOGY_EXAM_BANK;
+}
+
 module.exports = {
   PHARMACOLOGY_CATEGORIES,
   VALID_STATUSES,
@@ -578,6 +599,7 @@ module.exports = {
   comparePublishedDrugs,
   listClassifications,
   getClassificationDetail,
+  getExamBank,
   listAllDrugsAdmin,
   createDrugAdmin,
   updateDrugAdmin,

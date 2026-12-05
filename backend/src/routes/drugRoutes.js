@@ -55,6 +55,16 @@ router.get('/compare', async (req, res) => {
   }
 });
 
+// GET /api/drugs/exam-bank
+router.get('/exam-bank', (req, res) => {
+  try {
+    const examBank = drugStore.getExamBank();
+    res.json({ examBank });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load pharmacology exam & viva bank' });
+  }
+});
+
 // GET /api/drugs/:id
 router.get('/:id', async (req, res) => {
   try {

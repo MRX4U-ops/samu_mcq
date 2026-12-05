@@ -1601,3 +1601,279 @@
   padding: 18px;
   margin-bottom: 14px;
 }
+
+/* ─── Exam Q1-200 & Viva Question Bank Styles ─── */
+.examBankSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.examBankHeaderCard {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.06);
+}
+
+:global(html.dark) .examBankHeaderCard {
+  background: #0F1E33;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.examBankTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #0D3B66;
+}
+
+:global(html.dark) .examBankTitle {
+  color: #7DD3FC;
+}
+
+.examBankSub {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #64748B;
+}
+
+:global(html.dark) .examBankSub {
+  color: #94A3B8;
+}
+
+.selfTestToggle {
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.selfTestActive {
+  background: linear-gradient(90deg, #0E6BA8 0%, #0D9488 100%);
+  color: #FFFFFF;
+  border-color: transparent;
+}
+
+:global(html.dark) .selfTestToggle:not(.selfTestActive) {
+  background: #132640;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #E2E8F0;
+}
+
+.examBankSearchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.examCardsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.examQCard {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.05);
+}
+
+:global(html.dark) .examQCard {
+  background: #0F1E33;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.examQTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.revealAnsBtn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #14B8A6;
+  background: #F0FDFA;
+  color: #0F766E;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+:global(html.dark) .revealAnsBtn {
+  background: rgba(20, 184, 166, 0.18);
+  color: #5EEAD4;
+}
+
+.examQPrompt {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1.45;
+}
+
+:global(html.dark) .examQPrompt {
+  color: #F8FAFC;
+}
+
+.examQAnswerWrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #F1F5F9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+:global(html.dark) .examQAnswerWrap {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+.examAnswerText {
+  white-space: pre-line;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #334155;
+}
+
+:global(html.dark) .examAnswerText {
+  color: #CBD5E1;
+}
+
+.examExplanationBox {
+  background: rgba(14, 165, 233, 0.07);
+  border-left: 3px solid #0E6BA8;
+  border-radius: 0 10px 10px 0;
+  padding: 10px 13px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1E293B;
+}
+
+:global(html.dark) .examExplanationBox {
+  background: rgba(14, 165, 233, 0.14);
+  color: #E2E8F0;
+}
+
+.examRememberBox {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-left: 4px solid #FBBF24;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  color: #92400E;
+  line-height: 1.45;
+}
+
+:global(html.dark) .examRememberBox {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.3);
+  color: #FDE68A;
+}
+
+.moaCols3Grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .moaCols3Grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.moaColCard {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+:global(html.dark) .moaColCard {
+  background: #132640;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.moaColHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #E2E8F0;
+  font-size: 13.5px;
+  color: #0D3B66;
+}
+
+:global(html.dark) .moaColHead {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  color: #7DD3FC;
+}
+
+.moaColOpenBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #99F6E4;
+  background: #F0FDFA;
+  color: #0F766E;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+:global(html.dark) .moaColOpenBtn {
+  background: rgba(20, 184, 166, 0.18);
+  border-color: rgba(94, 234, 212, 0.35);
+  color: #5EEAD4;
+}
+
+.moaColSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: #334155;
+}
+
+:global(html.dark) .moaColSteps {
+  color: #CBD5E1;
+}
+
+.moaColStepRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.moaColArrow {
+  color: #0D9488;
+  font-weight: 900;
+  font-size: 14px;
+  line-height: 1.1;
+}

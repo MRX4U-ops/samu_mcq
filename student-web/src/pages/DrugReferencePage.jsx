@@ -13,6 +13,7 @@ import {
   PHARMACOLOGY_CATEGORIES,
   DRUG_CLASSIFICATIONS,
   DRUG_DATABASE,
+  PHARMACOLOGY_EXAM_BANK,
   searchLocalDrugs,
 } from '../data/drugDatabase';
 import styles from './DrugReferencePage.module.css';
@@ -96,19 +97,36 @@ export default function DrugReferencePage() {
   const [flashIdx, setFlashIdx] = useState(0);
   const [flashFlipped, setFlashFlipped] = useState(false);
 
+  // Exam & Viva Bank state (Q1-200 + Viva 01-08)
+  const [examBank, setExamBank] = useState(PHARMACOLOGY_EXAM_BANK);
+  const [examPartFilter, setExamPartFilter] = useState('ALL'); // 'ALL' | 'A' | 'B' | 'C' | 'D' | 'VIVA'
+  const [vivaTopicFilter, setVivaTopicFilter] = useState('ALL');
+  const [examSearch, setExamSearch] = useState('');
+  const [examSelfTest, setExamSelfTest] = useState(false);
+  const [revealedExamIds, setRevealedExamIds] = useState({});
+
   // Sync ?q= param if navigated from MCQ review
   useEffect(() => {
     const qParam = searchParams.get('q');
     if (qParam) setQuery(qParam);
   }, [searchParams]);
 
-  // Fetch classifications from backend (silent fallback to local)
+  // Fetch classifications & exam bank from backend (silent fallback to local)
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/drugs/classifications`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && Array.isArray(d.classifications) && d.classifications.length > 0) {
           setClassifications(d.classifications);
+        }
+      })
+      .catch(() => {});
+
+    fetch(`${API_BASE_URL}/api/drugs/exam-bank`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.examBank && Array.isArray(d.examBank.examItems) && d.examBank.examItems.length > 0) {
+          setExamBank(d.examBank);
         }
       })
       .catch(() => {});
@@ -250,6 +268,46 @@ export default function DrugReferencePage() {
     [recentDrugs]
   );
 
+  const findDrugByNameLoose = (rawName) => {
+    const clean = String(rawName || '').toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+    if (!clean) return null;
+    return DRUG_DATABASE.find((d) => {
+      const gn = String(d.genericName || '').toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+      return gn === clean || gn.startsWith(`${clean} `) || d.id.toLowerCase() === clean.replace(/\s+/g, '-');
+    }) || null;
+  };
+
+  const allExamBankItems = useMemo(
+    () => [...(examBank?.examItems || []), ...(examBank?.vivaItems || [])],
+    [examBank]
+  );
+
+  const vivaTopicsList = useMemo(
+    () => Array.from(new Set((examBank?.vivaItems || []).map((v) => v.topic).filter(Boolean))),
+    [examBank]
+  );
+
+  const filteredExamBank = useMemo(() => {
+    const q = examSearch.toLowerCase().trim();
+    return allExamBankItems.filter((item) => {
+      if (examPartFilter !== 'ALL' && item.partCode !== examPartFilter) return false;
+      if (examPartFilter === 'VIVA' && vivaTopicFilter !== 'ALL' && item.topic !== vivaTopicFilter) return false;
+      if (!q) return true;
+      const blob = [
+        item.question,
+        item.answer,
+        item.explanation,
+        item.topic,
+        ...(item.remember || []),
+        ...((item.moaColumns || []).flatMap((c) => [c.drugName, ...(c.steps || [])])),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return blob.includes(q);
+    });
+  }, [allExamBankItems, examPartFilter, vivaTopicFilter, examSearch]);
+
   if (selectedDrug) {
     return (
       <DrugDetailView
@@ -349,6 +407,12 @@ export default function DrugReferencePage() {
             onClick={() => setActiveTab('classes')}
           >
             <Layers size={15} /> Classifications ({classifications.length})
+          </button>
+          <button
+            className={`${styles.modeTab} ${activeTab === 'exambank' ? styles.modeTabActive : ''}`}
+            onClick={() => setActiveTab('exambank')}
+          >
+            <BookOpen size={15} /> Exam &amp; Viva Bank ({allExamBankItems.length})
           </button>
           <button
             className={`${styles.modeTab} ${activeTab === 'compare' ? styles.modeTabActive : ''}`}
@@ -1039,6 +1103,179 @@ export default function DrugReferencePage() {
                 <p>No saved medicines yet. Tap the bookmark icon on any drug to save it here.</p>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ─── TAB 6: EXAM Q&A (Q1-200) & VIVA BANK (TOPICS 01-08) ─── */}
+        {activeTab === 'exambank' && (
+          <div className={styles.examBankSection}>
+            <div className={styles.examBankHeaderCard}>
+              <div>
+                <h2 className={styles.examBankTitle}>
+                  {examBank?.title || 'Pharmacology Final Examination (Q1–200) & Viva Bank'}
+                </h2>
+                <p className={styles.examBankSub}>
+                  {examBank?.source || 'Samarkand State Medical University • Complete Q1–200 Model Answers & Oral Viva Topics'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={`${styles.selfTestToggle} ${examSelfTest ? styles.selfTestActive : ''}`}
+                onClick={() => setExamSelfTest((prev) => !prev)}
+              >
+                {examSelfTest ? '👁 Self-Test Mode: Answers Hidden' : '📖 Study Mode: Answers Visible'}
+              </button>
+            </div>
+
+            <div className={styles.filterScroll}>
+              {[
+                { code: 'ALL', label: `All (${allExamBankItems.length})` },
+                { code: 'A', label: `Part A: Classifications (${(examBank?.examItems || []).filter((x) => x.partCode === 'A').length})` },
+                { code: 'B', label: `Part B: Arrow MOAs (${(examBank?.examItems || []).filter((x) => x.partCode === 'B').length})` },
+                { code: 'C', label: `Part C: Drug Groups (${(examBank?.examItems || []).filter((x) => x.partCode === 'C').length})` },
+                { code: 'D', label: `Part D: Clinical Cases (${(examBank?.examItems || []).filter((x) => x.partCode === 'D').length})` },
+                { code: 'VIVA', label: `Viva Bank (${(examBank?.vivaItems || []).length})` },
+              ].map((pf) => (
+                <button
+                  key={pf.code}
+                  type="button"
+                  className={`${styles.filterChip} ${examPartFilter === pf.code ? styles.filterActive : ''}`}
+                  onClick={() => {
+                    setExamPartFilter(pf.code);
+                    if (pf.code !== 'VIVA') setVivaTopicFilter('ALL');
+                  }}
+                >
+                  {pf.label}
+                </button>
+              ))}
+            </div>
+
+            <div className={styles.examBankSearchRow}>
+              <div className={styles.searchWrap} style={{ flex: 1, marginBottom: 0 }}>
+                <Search size={18} className={styles.searchIcon} />
+                <input
+                  type="text"
+                  className={styles.searchInput}
+                  placeholder="Search Q1–200, MOA step, antidote, clinical case, or Viva topic..."
+                  value={examSearch}
+                  onChange={(e) => setExamSearch(e.target.value)}
+                />
+                {examSearch && (
+                  <button
+                    type="button"
+                    className={styles.clearSearchBtn}
+                    onClick={() => setExamSearch('')}
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+
+              {examPartFilter === 'VIVA' && (
+                <select
+                  className={styles.selectFilter}
+                  value={vivaTopicFilter}
+                  onChange={(e) => setVivaTopicFilter(e.target.value)}
+                >
+                  <option value="ALL">All Viva Topics (01–08)</option>
+                  {vivaTopicsList.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div className={styles.resultsCount}>
+              Showing {filteredExamBank.length} {filteredExamBank.length === 1 ? 'question' : 'questions'}
+            </div>
+
+            <div className={styles.examCardsStack}>
+              {filteredExamBank.map((item) => {
+                const showAns = !examSelfTest || Boolean(revealedExamIds[item.id]);
+                const badgeLabel = item.partCode === 'VIVA'
+                  ? `${item.topic} • Q${item.number}`
+                  : `Q${item.number} • Part ${item.partCode}`;
+                return (
+                  <div key={item.id} className={styles.examQCard}>
+                    <div className={styles.examQTop}>
+                      <span className={item.partCode === 'VIVA' ? styles.tagDoc : styles.tagClassSky}>
+                        {badgeLabel}
+                      </span>
+                      {examSelfTest && (
+                        <button
+                          type="button"
+                          className={styles.revealAnsBtn}
+                          onClick={() =>
+                            setRevealedExamIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                          }
+                        >
+                          {showAns ? 'Hide Answer' : 'Reveal Answer'}
+                        </button>
+                      )}
+                    </div>
+
+                    <h3 className={styles.examQPrompt}>{item.question}</h3>
+
+                    {showAns && (
+                      <div className={styles.examQAnswerWrap}>
+                        {Array.isArray(item.moaColumns) && item.moaColumns.length > 0 ? (
+                          <div className={styles.moaCols3Grid}>
+                            {item.moaColumns.map((col, cIdx) => {
+                              const matchedDrug = findDrugByNameLoose(col.drugName);
+                              return (
+                                <div key={cIdx} className={styles.moaColCard}>
+                                  <div className={styles.moaColHead}>
+                                    <strong>{col.drugName}</strong>
+                                    {matchedDrug && (
+                                      <button
+                                        type="button"
+                                        className={styles.moaColOpenBtn}
+                                        onClick={() => openDrugDetail(matchedDrug)}
+                                      >
+                                        Monograph <ArrowRight size={12} />
+                                      </button>
+                                    )}
+                                  </div>
+                                  <div className={styles.moaColSteps}>
+                                    {(col.steps || []).map((st, sIdx) => (
+                                      <div key={sIdx} className={styles.moaColStepRow}>
+                                        <span>{st}</span>
+                                        {sIdx < col.steps.length - 1 && (
+                                          <span className={styles.moaColArrow}>↓</span>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <>
+                            <div className={styles.examAnswerText}>{item.answer}</div>
+                            {item.explanation && (
+                              <div className={styles.examExplanationBox}>
+                                <strong>Explanation:</strong> {item.explanation}
+                              </div>
+                            )}
+                          </>
+                        )}
+
+                        {Array.isArray(item.remember) && item.remember.length > 0 && (
+                          <div className={styles.examRememberBox}>
+                            {item.remember.map((r, rIdx) => (
+                              <div key={rIdx}>
+                                <strong>Remember:</strong> {r}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 

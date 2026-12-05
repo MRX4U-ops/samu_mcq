@@ -3,6 +3,7 @@ import seedData from './drugSeed.json';
 export const PHARMACOLOGY_CATEGORIES = seedData.PHARMACOLOGY_CATEGORIES || [];
 export const DRUG_CLASSIFICATIONS = seedData.DRUG_CLASSIFICATIONS || [];
 export const DRUG_DATABASE = seedData.DRUG_SEED || [];
+export const PHARMACOLOGY_EXAM_BANK = seedData.PHARMACOLOGY_EXAM_BANK || { examItems: [], vivaItems: [] };
 
 function norm(v) {
   return String(v || '').toLowerCase().trim();
