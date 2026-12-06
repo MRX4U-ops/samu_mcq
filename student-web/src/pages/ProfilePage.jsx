@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import { getStats as getRevisionStats, getWeakSubjects } from '../lib/revisionEngine';
@@ -58,6 +58,16 @@ const STATUS_BADGE_MAP = {
 export default function ProfilePage() {
   const { user, profile, subscription, subscriptionState, isSubscribed, signOut, updatePassword, reauthenticateForPassword, updateUserProfile } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSection = searchParams.get('section') || '';
+  const openSection = (id) => {
+    setSearchParams({ section: id });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const closeSection = () => {
+    setSearchParams({});
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const [loggingOut, setLoggingOut] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const fileInputRef = useRef(null);
@@ -484,11 +494,46 @@ export default function ProfilePage() {
     navigate('/login');
   };
 
+  const SECTION_TITLES = {
+    personal: '1. Personal Account Details',
+    subscription: '2. Subscription Status & Expiry',
+    progress: '3. Learning Progress & Quiz Performance',
+    clinical: 'Clinical Case Progress & Achievements',
+    rankings: 'My Rankings',
+    certificates: `Certificates (${certificates.length})`,
+    devices: '4. Device Management',
+    help: '5. Help Desk & Support',
+    notifications: '6. Notifications & Announcements',
+    security: 'Security & Password',
+  };
+
   return (
     <div className={styles.page}>
       <Navbar />
       <div className={styles.container}>
 
+        {activeSection ? (
+          <div className={styles.sectionBackBar}>
+            <button type="button" onClick={closeSection} className={styles.sectionBackBtn}>
+              <ChevronLeft size={16} />
+              <span>Back to My Profile</span>
+            </button>
+            <h1 className={styles.title} style={{ fontSize: 20, margin: 0 }}>
+              {SECTION_TITLES[activeSection] || 'Profile Section'}
+            </h1>
+            <button
+              type="button"
+              onClick={loadFullProfile}
+              disabled={dashboardLoading}
+              style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: '1px solid rgba(99,102,241,0.2)', background: 'rgba(99,102,241,0.06)', color: '#4F46E5', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+              title="Refresh profile data"
+            >
+              <RefreshCw size={14} className={dashboardLoading ? styles.spin : ''} />
+              <span>Sync</span>
+            </button>
+          </div>
+        ) : (
+          <>
         {/* ── Header ── */}
         <div className={styles.header}>
           <Link to="/home" className={styles.backBtn}>
@@ -747,11 +792,188 @@ export default function ProfilePage() {
           </Link>
         </div>
 
+        {/* ── Compact Profile Section Menu ── */}
+        <div className={styles.menuGrid}>
+          {[
+            {
+              id: 'personal',
+              icon: User,
+              iconColor: '#2563EB',
+              iconBg: '#EFF6FF',
+              title: '1. Personal Account Details',
+              sub: `${name} · ${courseYear || 'Set year & HEMIS ID'}`,
+              badge: editingDetails ? 'Editing' : null,
+              badgeBg: '#EEF2FF',
+              badgeColor: '#1E40AF',
+            },
+            {
+              id: 'subscription',
+              icon: Crown,
+              iconColor: '#D97706',
+              iconBg: '#FFFBEB',
+              title: '2. Subscription Status & Expiry',
+              sub: isSuper ? 'Super Admin Lifetime VIP' : (subInfo?.planName || 'Manage plan & billing'),
+              badge: badgeStyle.label,
+              badgeBg: badgeStyle.bg,
+              badgeColor: badgeStyle.color,
+            },
+            {
+              id: 'progress',
+              icon: BarChart2,
+              iconColor: '#7C3AED',
+              iconBg: '#F5F3FF',
+              title: '3. Learning Progress & Quizzes',
+              sub: `${totalAttempted} Attempted · ${accuracyPct}% Accuracy · ${monthlyPoints} pts`,
+            },
+            {
+              id: 'clinical',
+              icon: Stethoscope,
+              iconColor: '#0F766E',
+              iconBg: '#F0FDFA',
+              title: 'Clinical Case Progress',
+              sub: clinicalProgress
+                ? `${clinicalProgress.totalCompleted}/${clinicalProgress.totalAttempted} Cases · ${clinicalProgress.averageAccuracy}% Avg`
+                : 'Case of the Day tracker',
+            },
+            {
+              id: 'rankings',
+              icon: Trophy,
+              iconColor: '#D97706',
+              iconBg: '#FEFCE8',
+              title: 'My Rankings',
+              sub: myRankings?.globalRank ? `Global #${myRankings.globalRank} · ${myRankings.totalPoints || 0} pts` : 'View global & weekly rankings',
+            },
+            {
+              id: 'certificates',
+              icon: Award,
+              iconColor: '#EA580C',
+              iconBg: '#FFF7ED',
+              title: 'Certificates',
+              sub: certificates.length > 0 ? `${certificates.length} Battle Winner Certificate${certificates.length === 1 ? '' : 's'}` : 'Win Rank #1 in Battle Mode',
+              badge: certificates.length > 0 ? `${certificates.length}` : null,
+              badgeBg: '#FEF3C7',
+              badgeColor: '#92400E',
+            },
+            {
+              id: 'devices',
+              icon: MonitorSmartphone,
+              iconColor: '#0284C7',
+              iconBg: '#E0F2FE',
+              title: '4. Device Management',
+              sub: `${devices.length} Active Session${devices.length === 1 ? '' : 's'} (Single-Device Lock)`,
+            },
+            {
+              id: 'help',
+              icon: Ticket,
+              iconColor: '#E11D48',
+              iconBg: '#FFF1F2',
+              title: '5. Help Desk & Support',
+              sub: tickets.length > 0 ? `${tickets.length} Support Ticket${tickets.length === 1 ? '' : 's'} · Telegram @mrx4u` : 'Submit ticket or contact @mrx4u',
+              badge: tickets.length > 0 ? `${tickets.length}` : null,
+              badgeBg: '#FFE4E6',
+              badgeColor: '#BE123C',
+            },
+            {
+              id: 'notifications',
+              icon: Bell,
+              iconColor: '#D97706',
+              iconBg: '#FFFBEB',
+              title: '6. Notifications & Announcements',
+              sub: announcement ? fixMaintenanceTypo(announcement) : `${notifications.length} Notification${notifications.length === 1 ? '' : 's'}`,
+              badge: unreadNotifCount > 0 ? `${unreadNotifCount} Unread` : null,
+              badgeBg: '#FEF3C7',
+              badgeColor: '#B45309',
+            },
+            {
+              id: 'security',
+              icon: KeyRound,
+              iconColor: '#0EA5E9',
+              iconBg: '#F0F9FF',
+              title: 'Security & Password',
+              sub: 'Update account password securely',
+            },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => openSection(item.id)}
+              className={styles.menuCard}
+            >
+              <div className={styles.menuIconBox} style={{ background: item.iconBg }}>
+                <item.icon size={20} color={item.iconColor} />
+              </div>
+              <div className={styles.menuTextCol}>
+                <div className={styles.menuTitleRow}>
+                  <span className={styles.menuTitle}>{item.title}</span>
+                  {item.badge && (
+                    <span
+                      className={styles.menuBadge}
+                      style={{ background: item.badgeBg, color: item.badgeColor }}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
+                <div className={styles.menuSub}>{item.sub}</div>
+              </div>
+              <ChevronRight size={18} color="#94A3B8" style={{ flexShrink: 0 }} />
+            </button>
+          ))}
+        </div>
+
+        {/* ── Quick Access & 7. Secure Logout ── */}
         <div className={styles.twoColGrid}>
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <Zap size={18} color="#0D9488" />
+              <span>Quick Access</span>
+            </div>
+            <div className={styles.quickGrid}>
+              {QUICK_LINKS.map((ql) => (
+                <Link key={ql.label} to={ql.to} className={styles.quickItem}>
+                  <div className={styles.quickIcon} style={{ background: ql.bg }}>
+                    <ql.icon size={20} color={ql.color} />
+                  </div>
+                  <span className={styles.quickLabel}>{ql.label}</span>
+                  <ChevronRight size={14} color="#94A3B8" />
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className={styles.card}>
+            <div className={styles.cardHeader}>
+              <LogOut size={18} color="#EF4444" />
+              <span>7. Secure Logout</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button className={styles.logoutBtn} style={{ marginTop: 0 }} onClick={handleLogout} disabled={loggingOut}>
+                <LogOut size={18} />
+                <span>{loggingOut ? 'Signing out...' : 'Sign Out This Device'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSignOutAll}
+                disabled={loggingOut}
+                style={{
+                  width: '100%', padding: 15, borderRadius: 18,
+                  border: '1.5px solid #CBD5E1', background: '#F8FAFC', color: '#334155',
+                  fontSize: 14, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
+                }}
+              >
+                <Shield size={16} />
+                <span>Sign Out All Devices</span>
+              </button>
+            </div>
+          </div>
+        </div>
+          </>
+        )}
 
         {/* ═══════════════════════════════════════════════════════
-            1. PERSONAL ACCOUNT DETAILS
+            1. PERSONAL ACCOUNT DETAILS (DEDICATED SCREEN)
            ═══════════════════════════════════════════════════════ */}
+        {activeSection === 'personal' && (
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <User size={18} color="#3B82F6" />
@@ -912,10 +1134,12 @@ export default function ProfilePage() {
             </>
           )}
         </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════════
-            2. SUBSCRIPTION STATUS & EXPIRY
+            2. SUBSCRIPTION STATUS & EXPIRY (DEDICATED SCREEN)
            ═══════════════════════════════════════════════════════ */}
+        {activeSection === 'subscription' && (
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <Crown size={18} color="#FBBF24" />
@@ -1035,11 +1259,12 @@ export default function ProfilePage() {
             </div>
           )}
         </div>
-        </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════════
-            3. LEARNING PROGRESS & QUIZ PERFORMANCE (COMBINED)
+            3. LEARNING PROGRESS & QUIZ PERFORMANCE (DEDICATED SCREEN)
            ═══════════════════════════════════════════════════════ */}
+        {activeSection === 'progress' && (
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <BarChart2 size={18} color="#8B5CF6" />
@@ -1126,12 +1351,13 @@ export default function ProfilePage() {
             </div>
           )}
         </div>
+        )}
 
         {/* ═══════════════════════════════════════════════════════
-            CLINICAL CASE PROGRESS & CERTIFICATES (2-COLUMN GRID)
+            CLINICAL CASE PROGRESS & ACHIEVEMENTS (DEDICATED SCREEN)
            ═══════════════════════════════════════════════════════ */}
-        <div className={styles.twoColGrid}>
-          {clinicalProgress ? (
+        {activeSection === 'clinical' && (
+          clinicalProgress ? (
             <div className={styles.card}>
               <div className={styles.cardHeader}>
                 <Stethoscope size={18} color="#0F766E" />
@@ -1209,9 +1435,13 @@ export default function ProfilePage() {
                 Complete today&apos;s Clinical Case to start tracking specialty accuracy and diagnostic streaks.
               </div>
             </div>
-          )}
+          )
+        )}
 
-          {/* Certificates */}
+        {/* ═══════════════════════════════════════════════════════
+            CERTIFICATES (DEDICATED SCREEN)
+           ═══════════════════════════════════════════════════════ */}
+        {activeSection === 'certificates' && (
           <div className={styles.card}>
             <div className={styles.cardHeader}>
               <Award size={18} color="#D97706" />
@@ -1271,7 +1501,7 @@ export default function ProfilePage() {
               </div>
             )}
           </div>
-        </div>
+        )}
 
         {selectedCert && (
           <div
@@ -1289,9 +1519,10 @@ export default function ProfilePage() {
         )}
 
         {/* ═══════════════════════════════════════════════════════
-            MY RANKINGS (GLOBAL RANKINGS PROGRESS)
+            MY RANKINGS (DEDICATED SCREEN)
            ═══════════════════════════════════════════════════════ */}
-        {myRankings && (
+        {activeSection === 'rankings' && (
+          myRankings ? (
           <div className={styles.card}>
             <div className={styles.cardHeader}>
               <Trophy size={18} color="#F59E0B" />
@@ -1337,14 +1568,24 @@ export default function ProfilePage() {
               </div>
             )}
           </div>
+          ) : (
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <Trophy size={18} color="#F59E0B" />
+                <span>My Rankings</span>
+                <Link to="/leaderboard" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#2563EB', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Full Leaderboard <ArrowRight size={12} />
+                </Link>
+              </div>
+              <div style={{ fontSize: 13, color: '#64748B', padding: '8px 0' }}>
+                Complete quizzes to appear on the Daily, Weekly, Monthly, and Global leaderboards.
+              </div>
+            </div>
+          )
         )}
 
-        {/* ═══════════════════════════════════════════════════════
-            TWO-COLUMN OPERATIONS GRID (4, 5, Security | Quick Access, 6, 7)
-           ═══════════════════════════════════════════════════════ */}
-        <div className={styles.twoColGrid}>
-          <div className={styles.opsCol}>
-            {/* 4. DEVICE MANAGEMENT */}
+            {/* 4. DEVICE MANAGEMENT (DEDICATED SCREEN) */}
+            {activeSection === 'devices' && (
             <div className={styles.card}>
               <div className={styles.cardHeader}>
                 <MonitorSmartphone size={18} color="#0EA5E9" />
@@ -1405,8 +1646,10 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
+            )}
 
-            {/* 5. HELP DESK & SUPPORT */}
+            {/* 5. HELP DESK & SUPPORT (DEDICATED SCREEN) */}
+            {activeSection === 'help' && (
             <div className={styles.card}>
               <div className={styles.cardHeader}>
                 <Ticket size={18} color="#F43F5E" />
@@ -1496,8 +1739,10 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
+            )}
 
-            {/* Security & Change Password Card */}
+            {/* Security & Change Password Card (DEDICATED SCREEN) */}
+            {activeSection === 'security' && (
             <div className={styles.card}>
               <div className={styles.cardHeader}>
                 <KeyRound size={18} color="#0EA5E9" />
@@ -1592,29 +1837,10 @@ export default function ProfilePage() {
                 </button>
               </form>
             </div>
-          </div>
+            )}
 
-          <div className={styles.opsCol}>
-            {/* Quick Access */}
-            <div className={styles.card}>
-              <div className={styles.cardHeader}>
-                <Zap size={18} color="#0D9488" />
-                <span>Quick Access</span>
-              </div>
-              <div className={styles.quickGrid}>
-                {QUICK_LINKS.map((ql) => (
-                  <Link key={ql.label} to={ql.to} className={styles.quickItem}>
-                    <div className={styles.quickIcon} style={{ background: ql.bg }}>
-                      <ql.icon size={20} color={ql.color} />
-                    </div>
-                    <span className={styles.quickLabel}>{ql.label}</span>
-                    <ChevronRight size={14} color="#94A3B8" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* 6. NOTIFICATIONS & ANNOUNCEMENTS */}
+            {/* 6. NOTIFICATIONS & ANNOUNCEMENTS (DEDICATED SCREEN) */}
+            {activeSection === 'notifications' && (
             <div className={styles.card}>
               <div className={styles.cardHeader}>
                 <Bell size={18} color="#F59E0B" />
@@ -1679,35 +1905,7 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
-
-            {/* 7. SECURE LOGOUT */}
-            <div className={styles.card}>
-              <div className={styles.cardHeader}>
-                <LogOut size={18} color="#EF4444" />
-                <span>7. Secure Logout</span>
-              </div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button className={styles.logoutBtn} style={{ flex: 1, minWidth: 180, marginTop: 0 }} onClick={handleLogout} disabled={loggingOut}>
-                  <LogOut size={18} />
-                  <span>{loggingOut ? 'Signing out...' : 'Sign Out This Device'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSignOutAll}
-                  disabled={loggingOut}
-                  style={{
-                    flex: 1, minWidth: 180, padding: 15, borderRadius: 18,
-                    border: '1.5px solid #CBD5E1', background: '#F8FAFC', color: '#334155',
-                    fontSize: 14, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
-                  }}
-                >
-                  <Shield size={16} />
-                  <span>Sign Out All Devices</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+            )}
 
         <p className={styles.versionTag}>SSMU MCQs · v2.2 · © 2026</p>
       </div>
