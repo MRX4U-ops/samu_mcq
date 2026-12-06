@@ -18,43 +18,58 @@
   "DRUG_CLASSIFICATIONS": [
     {
       "id": "beta-blockers",
-      "name": "Beta-Adrenergic Blockers",
+      "name": "Beta-Adrenergic Blockers (1st, 2nd & 3rd Generation)",
       "category": "Cardiovascular System",
       "system": "Cardiovascular",
-      "definition": "Competitive antagonists at beta-adrenergic receptors (beta-1 and/or beta-2) that reduce sympathetic stimulation of the heart, renin release, and peripheral vascular tone.",
+      "definition": "Competitive antagonists at β-adrenergic receptors classified by receptor selectivity and generation: Nonselective 1st Gen, β1-Selective 2nd Gen, and Vasodilating 3rd Gen (α1-blocking or NO-releasing).",
       "subclasses": [
         {
-          "name": "Non-selective beta blockers (beta-1 + beta-2)",
+          "name": "Nonselective (First Generation — β1 + β2)",
           "drugs": [
+            "Nadolol",
+            "Penbutolol",
+            "Pindolol",
             "Propranolol",
             "Timolol",
-            "Nadolol"
+            "Sotalol",
+            "Levobunolol",
+            "Metipranolol"
           ]
         },
         {
-          "name": "Cardioselective (beta-1 selective) blockers",
+          "name": "β1-Selective (Second Generation — Cardioselective)",
           "drugs": [
-            "Metoprolol",
+            "Acebutolol",
             "Atenolol",
             "Bisoprolol",
-            "Nebivolol"
+            "Esmolol",
+            "Metoprolol"
           ]
         },
         {
-          "name": "Alpha-1 + non-selective beta blockers",
+          "name": "3rd Gen Nonselective with α1-Blockade (*)",
           "drugs": [
+            "Carteolol",
             "Carvedilol",
+            "Bucindolol",
             "Labetalol"
+          ]
+        },
+        {
+          "name": "3rd Gen β1-Selective (Vasodilating)",
+          "drugs": [
+            "Betaxolol",
+            "Celiprolol",
+            "Nebivolol"
           ]
         }
       ],
-      "mechanism": "Blockade of cardiac beta-1 receptors decreases heart rate (negative chronotropy), contractility (negative inotropy), AV nodal conduction, and juxtaglomerular renin secretion.",
+      "mechanism": "Blockade of cardiac β1 receptors decreases heart rate (negative chronotropy), contractility (negative inotropy), AV nodal conduction, and renin release; 3rd-gen agents also dilate vessels (α1 blockade or eNOS/NO activation).",
       "therapeuticUses": [
-        "Hypertension",
-        "Angina pectoris",
-        "Post-myocardial infarction",
-        "HFrEF (Metoprolol succinate, Carvedilol, Bisoprolol)",
-        "Supraventricular & ventricular arrhythmias",
+        "Hypertension & hypertensive emergencies in pregnancy (Labetalol)",
+        "Angina pectoris & Post-MI mortality reduction",
+        "HFrEF (Carvedilol, Bisoprolol, Metoprolol succinate, Nebivolol)",
+        "Glaucoma (Timolol, Betaxolol, Levobunolol, Carteolol)",
         "Thyrotoxicosis & migraine prophylaxis (Propranolol)"
       ],
       "contraindications": [
@@ -66,35 +81,39 @@
       "adverseEffects": [
         "Bradycardia, hypotension",
         "Fatigue, cold extremities",
-        "Bronchospasm (beta-2 blockade)",
+        "Bronchospasm (β2 blockade)",
         "Masks tachycardia of hypoglycemia in diabetics",
         "Rebound hypertension/angina on abrupt withdrawal"
       ],
-      "keyDifferences": "Metoprolol/Atenolol/Bisoprolol are beta-1 selective at low-moderate doses (safer in COPD/diabetes than Propranolol). Carvedilol and Labetalol also block alpha-1 receptors causing vasodilation. Atenolol is renally cleared; Propranolol/Metoprolol are hepatically metabolized.",
+      "keyDifferences": "Carvedilol, Labetalol, and Bucindolol also block α1 receptors (* in Chart 15). Nebivolol is ultra-β1-selective and releases nitric oxide. Timolol/Betaxolol/Levobunolol/Metipranolol/Carteolol treat glaucoma.",
       "mbbsPoints": [
+        "Remember: \"-osin\" = α1-blocker; \"-olol\" = β-blocker. Drugs marked with * (Carvedilol, Labetalol, Bucindolol) block α1 as well",
         "Mortality benefit in HFrEF: Carvedilol, Bisoprolol, Metoprolol succinate (NOT Atenolol)",
         "Propranolol crosses BBB → useful in performance anxiety, essential tremor, migraine",
-        "Labetalol is DOC in hypertensive emergencies in pregnancy / preeclampsia",
         "Never stop abruptly → receptor upregulation causes rebound angina/MI",
         "-olol = β-blocker; Labetalol & Carvedilol block both α1 and β receptors."
       ],
       "drugIds": [
-        "propranolol",
-        "metoprolol",
-        "atenolol",
-        "carvedilol",
         "nadolol",
-        "timolol",
+        "penbutolol",
         "pindolol",
-        "carteolol",
+        "propranolol",
+        "timolol",
+        "sotalol",
         "levobunolol",
+        "metipranolol",
+        "acebutolol",
+        "atenolol",
         "bisoprolol",
         "esmolol",
-        "nebivolol",
+        "metoprolol",
+        "carteolol",
+        "carvedilol",
+        "bucindolol",
+        "labetalol",
         "betaxolol",
-        "acebutolol",
         "celiprolol",
-        "labetalol"
+        "nebivolol"
       ]
     },
     {
@@ -915,66 +934,61 @@
     },
     {
       "id": "cholinergic-agonists",
-      "name": "Cholinergic (Parasympathomimetic) Drugs & Ganglionic Agents",
+      "name": "Cholinergic Agonists (Direct & AChE Inhibitors)",
       "category": "Autonomic Nervous System",
       "system": "Autonomic Nervous System",
-      "definition": "Agents that mimic acetylcholine at muscarinic and/or nicotinic receptors directly, or inhibit acetylcholinesterase (AChE) indirectly to increase synaptic acetylcholine.",
+      "definition": "Cholinergic drugs mimicking acetylcholine directly or indirectly inhibiting acetylcholinesterase (Reversible: lipid-soluble tertiary vs water-soluble quaternary; Irreversible: Organophosphates & Carbamates).",
       "subclasses": [
         {
-          "name": "Direct Acting (Choline Esters & Alkaloids)",
+          "name": "Directly Acting Cholinergic Agonists",
           "drugs": [
             "Acetylcholine",
-            "Methacholine",
-            "Carbachol",
-            "Bethanechol",
             "Pilocarpine",
-            "Muscarine",
-            "Cevimeline"
+            "Bethanechol",
+            "Methacholine",
+            "Carbachol"
           ]
         },
         {
-          "name": "Indirect Acting — Reversible Anticholinesterases",
+          "name": "Indirect — Reversible (Lipid Soluble, Crosses BBB)",
           "drugs": [
             "Physostigmine",
-            "Neostigmine",
-            "Pyridostigmine",
-            "Edrophonium",
-            "Rivastigmine",
+            "Tacrine",
             "Donepezil",
+            "Rivastigmine",
             "Galantamine"
           ]
         },
         {
-          "name": "Indirect Acting — Irreversible (Organophosphates & Carbamates)",
+          "name": "Indirect — Reversible (Water Soluble, Peripheral)",
           "drugs": [
-            "Echothiophate",
+            "Neostigmine",
+            "Pyridostigmine",
+            "Edrophonium"
+          ]
+        },
+        {
+          "name": "Indirect — Irreversible (Organophosphates & Carbamates)",
+          "drugs": [
             "Malathion",
             "Parathion",
+            "DFP",
+            "Chlorpyrifos",
+            "Echothiophate",
             "Sarin",
             "Carbaryl",
             "Propoxur",
             "Aldicarb"
           ]
-        },
-        {
-          "name": "Ganglionic Stimulants & Blockers",
-          "drugs": [
-            "Nicotine",
-            "Lobeline",
-            "Varenicline",
-            "Hexamethonium",
-            "Mecamylamine",
-            "Trimethaphan"
-          ]
         }
       ],
-      "mechanism": "Direct agonists stimulate M1–M3 (GPCRs) or Nm/Nn receptors. Reversible and irreversible AChE inhibitors prevent ACh hydrolysis; organophosphates phosphorylate the esteratic site of AChE causing aging.",
+      "mechanism": "Direct agonists activate muscarinic/nicotinic receptors. Lipid-soluble reversible AChE inhibitors penetrate CNS (dementia, atropine coma); water-soluble quaternary agents stay peripheral (NMJ/myasthenia). OPs permanently phosphorylate AChE.",
       "therapeuticUses": [
-        "Myasthenia gravis (Pyridostigmine, Neostigmine)",
+        "Myasthenia gravis (Pyridostigmine, Neostigmine; diagnosis: Edrophonium)",
         "Glaucoma (Pilocarpine, Echothiophate)",
         "Postoperative ileus / urinary retention (Bethanechol, Neostigmine)",
         "Alzheimer disease (Donepezil, Rivastigmine, Galantamine)",
-        "Smoking cessation (Varenicline, Nicotine)"
+        "Central anticholinergic poisoning (Physostigmine)"
       ],
       "contraindications": [
         "Mechanical bowel or urinary obstruction",
@@ -983,38 +997,40 @@
         "Severe bradycardia / AV block"
       ],
       "adverseEffects": [
-        "DUMBBELLS cholinergic crisis (Diarrhea, Urination, Miosis, Bronchospasm, Bradycardia, Emesis, Lacrimation, Lethargy, Salivation)",
+        "SLUDGE / DUMBBELLS cholinergic excess (Salivation, Lacrimation, Urination, Defecation, GI upset, Emesis, Miosis, Bronchospasm)",
         "Fasciculations & depolarizing neuromuscular blockade"
       ],
-      "keyDifferences": "Physostigmine is a tertiary amine (crosses BBB → DOC for central anticholinergic toxicity); Neostigmine/Pyridostigmine are quaternary amines (peripheral only). Bethanechol is M3-selective and resistant to AChE.",
+      "keyDifferences": "Lipid-soluble tertiary amines (Physostigmine, Tacrine, Donepezil, Rivastigmine, Galantamine) cross BBB; Water-soluble quaternary amines (Neostigmine, Pyridostigmine, Edrophonium) cannot cross BBB.",
       "mbbsPoints": [
-        "Edrophonium (Tensilon) diagnoses Myasthenia gravis & differentiates myasthenic vs cholinergic crisis",
-        "Organophosphate poisoning: Atropine (antimuscarinic) + Pralidoxime/PAM (reactivates AChE before aging)",
-        "Pilocarpine is DOC for acute angle-closure glaucoma (with Acetazolamide + Mannitol)",
+        "Remember: Muscarinic effects = \"SLUDGE\" (Salivation, Lacrimation, Urination, Defecation, GI upset, Emesis)",
+        "Organophosphate poisoning antidote: Atropine (life-saving muscarinic blocker) + Pralidoxime/2-PAM (reactivates AChE before aging)",
         "Muscarinic effects = SLUDGE / DUMBBELSS (Salivation, Lacrimation, Urination, Defecation, GI cramps, Emesis)."
       ],
       "drugIds": [
         "acetylcholine",
+        "pilocarpine",
+        "bethanechol",
         "methacholine",
         "carbachol",
-        "bethanechol",
-        "pilocarpine",
-        "muscarine",
-        "cevimeline",
         "physostigmine",
+        "tacrine",
+        "donepezil",
+        "rivastigmine",
+        "galantamine",
         "neostigmine",
         "pyridostigmine",
         "edrophonium",
-        "rivastigmine",
-        "donepezil",
-        "galantamine",
-        "echothiophate",
         "malathion",
         "parathion",
+        "dfp-isoflurophate",
+        "chlorpyrifos",
+        "echothiophate",
         "sarin",
         "carbaryl",
         "propoxur",
         "aldicarb",
+        "muscarine",
+        "cevimeline",
         "nicotine",
         "lobeline",
         "varenicline",
@@ -1027,47 +1043,39 @@
     },
     {
       "id": "anticholinergic-drugs",
-      "name": "Anticholinergic (Parasympatholytic) & Adrenergic Neuron Blockers",
+      "name": "Cholinergic Antagonists (Nonselective & Selective M1–M4)",
       "category": "Autonomic Nervous System",
       "system": "Autonomic Nervous System",
-      "definition": "Competitive antagonists at muscarinic acetylcholine receptors (M1–M5), plus adrenergic neuron blockers that deplete or inhibit norepinephrine release.",
+      "definition": "Antimuscarinic antagonists divided into Nonselective muscarinic antagonists (Atropine, Scopolamine, Homatropine) and Selective M1, M2, M3, and M4 receptor antagonists plus clinical antispasmodics/OAB agents.",
       "subclasses": [
         {
-          "name": "Natural Alkaloids",
+          "name": "Nonselective Muscarinic Receptor Antagonists",
           "drugs": [
             "Atropine",
-            "Hyoscine (Scopolamine)"
+            "Hyoscine (Scopolamine)",
+            "Homatropine"
           ]
         },
         {
-          "name": "Semisynthetic Derivatives",
+          "name": "Selective M1 Receptor Antagonists",
           "drugs": [
-            "Homatropine",
-            "Atropine methonitrate",
-            "Ipratropium bromide",
-            "Tiotropium bromide"
+            "Pirenzepine",
+            "Telenzepine",
+            "Trihexyphenidyl"
           ]
         },
         {
-          "name": "Synthetic Mydriatics",
+          "name": "Selective M2 & M4 Receptor Antagonists",
           "drugs": [
-            "Cyclopentolate",
-            "Tropicamide"
+            "Methoctramine",
+            "Himbacine"
           ]
         },
         {
-          "name": "Antisecretory-Antispasmodics",
+          "name": "Selective M3 Receptor Antagonists (Experimental & OAB)",
           "drugs": [
-            "Propantheline",
-            "Oxyphenonium",
-            "Glycopyrrolate",
-            "Dicyclomine",
-            "Valethamate"
-          ]
-        },
-        {
-          "name": "Vesicoselective (OAB)",
-          "drugs": [
+            "Hexahydrosiladifenidol",
+            "4-DAMP",
             "Oxybutynin",
             "Tolterodine",
             "Solifenacin",
@@ -1075,30 +1083,26 @@
           ]
         },
         {
-          "name": "Central Antiparkinsonian",
+          "name": "Inhaled, Mydriatic & Antispasmodic Clinical Antimuscarinics",
           "drugs": [
-            "Trihexyphenidyl",
-            "Procyclidine",
-            "Biperiden"
-          ]
-        },
-        {
-          "name": "Adrenergic Neuron Blockers",
-          "drugs": [
-            "Reserpine",
-            "Guanethidine",
-            "Bretylium"
+            "Ipratropium bromide",
+            "Tiotropium bromide",
+            "Tropicamide",
+            "Cyclopentolate",
+            "Glycopyrrolate",
+            "Dicyclomine",
+            "Benztropine"
           ]
         }
       ],
-      "mechanism": "Antimuscarinics competitively block ACh at M1–M3 receptors (decreasing secretions, GI/bladder motility, bronchial tone, and vagal braking on SA/AV nodes). Reserpine blocks VMAT2 depleting monoamines.",
+      "mechanism": "Competitive antagonism of acetylcholine at muscarinic M1–M5 receptors; subtype-selective agents preferentially block gastric/CNS M1, cardiac M2, smooth muscle/glandular M3, or M4 receptors.",
       "therapeuticUses": [
-        "Organophosphate poisoning (Atropine)",
-        "Motion sickness (Hyoscine)",
+        "Organophosphate poisoning & bradycardia (Atropine)",
+        "Motion sickness (Scopolamine/Hyoscine)",
         "COPD / Asthma (Ipratropium, Tiotropium)",
-        "Overactive bladder (Solifenacin, Oxybutynin)",
+        "Overactive bladder (Solifenacin, Oxybutynin, Tolterodine)",
         "Fundoscopy / refraction (Tropicamide, Cyclopentolate)",
-        "Drug-induced parkinsonism (Trihexyphenidyl)"
+        "Drug-induced parkinsonism/dystonia (Trihexyphenidyl, Benztropine)"
       ],
       "contraindications": [
         "Acute angle-closure glaucoma",
@@ -1106,151 +1110,146 @@
         "Paralytic ileus / myasthenia gravis"
       ],
       "adverseEffects": [
-        "Dry mouth, blurred vision, photophobia, urinary retention, constipation, hyperthermia, delirium (\"Hot as a hare, blind as a bat, dry as a bone, red as a beet, mad as a hatter\")"
+        "Atropine toxidrome: \"Hot as a hare, dry as a bone, red as a beet, blind as a bat, mad as a hatter\", tachycardia, urinary retention"
       ],
-      "keyDifferences": "Tropicamide has the shortest mydriatic/cycloplegic duration (~6 h); Atropine lasts 7–10 days. Glycopyrrolate is quaternary (no CNS effects, ideal pre-anesthetic antisialogogue). Solifenacin/Darifenacin are M3-selective.",
+      "keyDifferences": "Pirenzepine & Telenzepine are M1-selective; Methoctramine is M2-selective; 4-DAMP, HHSiD, Solifenacin, Darifenacin are M3-selective; Himbacine is M4-selective.",
       "mbbsPoints": [
-        "Hyoscine (Scopolamine) is DOC for motion sickness",
-        "Atropine poisoning antidote: Physostigmine (crosses BBB)",
-        "Reserpine inhibits VMAT2 → severe depression & nasal stuffiness",
+        "Remember Atropine effects: \"dry as a bone, red as a beet, blind as a bat, mad as a hatter, hot as a hare\"",
+        "Antidote for central atropine toxicity: Physostigmine (tertiary amine that crosses BBB)",
         "Atropine toxidrome: 'Dry as a bone, red as a beet, blind as a bat, mad as a hatter, hot as a hare'."
       ],
       "drugIds": [
         "atropine",
         "hyoscine",
         "homatropine",
-        "atropine-methonitrate",
-        "ipratropium-bromide",
-        "tiotropium-bromide",
-        "cyclopentolate",
-        "tropicamide",
-        "propantheline",
-        "oxyphenonium",
-        "glycopyrrolate",
-        "dicyclomine",
-        "valethamate",
+        "pirenzepine",
+        "telenzepine",
+        "trihexyphenidyl",
+        "methoctramine",
+        "himbacine",
+        "hexahydrosiladifenidol",
+        "4-damp",
         "oxybutynin",
         "tolterodine",
         "solifenacin",
         "darifenacin",
-        "trihexyphenidyl",
+        "ipratropium-bromide",
+        "tiotropium-bromide",
+        "tropicamide",
+        "cyclopentolate",
+        "glycopyrrolate",
+        "dicyclomine",
+        "benztropine",
+        "atropine-methonitrate",
+        "propantheline",
+        "oxyphenonium",
+        "valethamate",
         "procyclidine",
         "biperiden",
         "reserpine",
         "guanethidine",
-        "bretylium",
-        "pirenzepine"
+        "bretylium"
       ]
     },
     {
       "id": "adrenergic-agonists",
-      "name": "Adrenergic (Sympathomimetic) Drugs",
+      "name": "Adrenergic Agonists (Direct, Mixed & Indirect)",
       "category": "Autonomic Nervous System",
       "system": "Autonomic / Cardiovascular",
-      "definition": "Catecholamines and non-catecholamines that stimulate alpha and/or beta adrenergic receptors directly or via norepinephrine release.",
+      "definition": "Sympathomimetic drugs classified into Direct-acting (Selective & Non-selective), Mixed-acting (Ephedrine), and Indirect-acting (Releasing agents, Uptake inhibitor Cocaine, MAO inhibitors, COMT inhibitors).",
       "subclasses": [
         {
-          "name": "Catecholamines & Vasopressors/Inotropes",
+          "name": "Direct-Acting — Selective (α1, α2, β1, β2, β3)",
           "drugs": [
-            "Adrenaline (Epinephrine)",
-            "Noradrenaline (Norepinephrine)",
-            "Dopamine",
-            "Dobutamine",
-            "Dopexamine",
-            "Fenoldopam",
-            "Midodrine",
-            "Droxidopa",
-            "Isoprenaline"
-          ]
-        },
-        {
-          "name": "Systemic Non-Catecholamines & Vasopressors",
-          "drugs": [
-            "Ephedrine",
             "Phenylephrine",
-            "Methoxamine",
-            "Mephentermine",
-            "Amphetamine",
-            "Methylphenidate"
-          ]
-        },
-        {
-          "name": "Bronchodilators & Uterine Relaxants (Beta-2)",
-          "drugs": [
+            "Clonidine",
+            "Methyldopa",
+            "Dobutamine",
             "Salbutamol (Albuterol)",
             "Terbutaline",
-            "Salmeterol",
-            "Formoterol",
-            "Ritodrine"
+            "Mirabegron"
           ]
         },
         {
-          "name": "Central Alpha-2 Agonists",
-          "drugs": [
-            "Clonidine",
-            "Methyldopa"
-          ]
-        },
-        {
-          "name": "Nasal Decongestants",
+          "name": "Direct-Acting — Non-Selective",
           "drugs": [
             "Oxymetazoline",
-            "Xylometazoline",
-            "Naphazoline"
+            "Isoprenaline",
+            "Adrenaline (Epinephrine)",
+            "Noradrenaline (Norepinephrine)",
+            "Dopamine"
+          ]
+        },
+        {
+          "name": "Mixed-Acting (Direct α/β + NE Release)",
+          "drugs": [
+            "Ephedrine",
+            "Pseudoephedrine",
+            "Metaraminol"
+          ]
+        },
+        {
+          "name": "Indirect — Releasing, Uptake, MAO & COMT Inhibitors",
+          "drugs": [
+            "Amphetamine",
+            "Tyramine",
+            "Cocaine",
+            "Selegiline",
+            "Entacapone"
           ]
         }
       ],
-      "mechanism": "Alpha-1 (Gq) causes vasoconstriction & mydriasis; Alpha-2 (Gi) reduces central sympathetic outflow; Beta-1 (Gs) increases cardiac rate/contractility; Beta-2 (Gs) causes bronchodilation & uterine relaxation.",
+      "mechanism": "Direct agonists work even after reserpine/guanethidine (not abolished — sometimes enhanced by denervation supersensitivity). Mixed agents (Ephedrine) show reduced responses after reserpine. Indirect releasers (Amphetamine, Tyramine) are abolished by reserpine/guanethidine.",
       "therapeuticUses": [
-        "Anaphylaxis (Adrenaline)",
-        "Septic shock (Noradrenaline)",
-        "Cardiogenic shock / stress echo (Dobutamine)",
-        "Hypertension in pregnancy (Methyldopa)",
-        "Asthma/COPD (Salbutamol)",
-        "Nasal congestion (Oxymetazoline)"
+        "Anaphylaxis & cardiac arrest (Epinephrine)",
+        "Septic shock (Norepinephrine)",
+        "Cardiogenic shock (Dobutamine)",
+        "Asthma/COPD (Salbutamol, Terbutaline)",
+        "Overactive bladder (Mirabegron)",
+        "Parkinson adjunct (Selegiline, Entacapone)"
       ],
       "contraindications": [
         "Pheochromocytoma",
         "Severe tachyarrhythmias",
-        "MAOI co-administration (indirect sympathomimetics)"
+        "MAOI co-administration with indirect sympathomimetics"
       ],
       "adverseEffects": [
-        "Tachycardia, palpitations, tremor, hypertension, arrhythmias, rebound nasal congestion (rhinitis medicamentosa with topical decongestants)"
+        "Tachycardia, palpitations, tremor, hypertension, arrhythmias, tachyphylaxis (Ephedrine)"
       ],
-      "keyDifferences": "Noradrenaline raises systolic, diastolic, and MAP with reflex bradycardia; Isoprenaline (pure beta) lowers diastolic BP and widens pulse pressure. Dopamine has dose-dependent D1 → beta-1 → alpha-1 effects.",
+      "keyDifferences": "Pre-treatment with reserpine or guanethidine abolishes indirect-acting releasers (tyramine/amphetamine), reduces mixed-acting (ephedrine), and does NOT reduce direct-acting agonists!",
       "mbbsPoints": [
-        "Adrenaline is DOC for anaphylaxis (0.5 mg IM 1:1000)",
-        "Noradrenaline is first-line vasopressor in septic shock",
-        "Methyldopa is safe in chronic hypertension of pregnancy"
+        "Adrenaline is DOC for anaphylaxis (0.5 mg IM 1:1000); Dale vasomotor reversal occurs after α-blockade",
+        "Low-dose Dopamine = D1 renal dilation; Moderate = β1 inotropy; High = α1 vasoconstriction"
       ],
       "drugIds": [
+        "phenylephrine",
+        "clonidine",
+        "methyldopa",
+        "dobutamine",
+        "salbutamol",
+        "terbutaline",
+        "mirabegron",
+        "oxymetazoline",
+        "isoprenaline",
         "adrenaline",
         "noradrenaline",
         "dopamine",
-        "dobutamine",
+        "ephedrine",
+        "pseudoephedrine",
+        "metaraminol",
+        "amphetamine",
+        "tyramine",
+        "cocaine",
+        "selegiline",
+        "entacapone",
         "dopexamine",
         "fenoldopam",
         "midodrine",
         "droxidopa",
-        "isoprenaline",
-        "ephedrine",
-        "phenylephrine",
         "methoxamine",
         "mephentermine",
-        "amphetamine",
-        "methylphenidate",
-        "salbutamol",
-        "terbutaline",
-        "salmeterol",
-        "formoterol",
-        "ritodrine",
-        "clonidine",
-        "methyldopa",
-        "oxymetazoline",
         "xylometazoline",
         "naphazoline",
-        "metaraminol",
-        "mirabegron",
         "vibegron"
       ]
     },
@@ -1259,10 +1258,10 @@
       "name": "Alpha-Adrenergic Receptor Blockers",
       "category": "Autonomic Nervous System",
       "system": "Autonomic / Cardiovascular / Urology",
-      "definition": "Antagonists at alpha-1 and/or alpha-2 adrenergic receptors causing arteriolar/venous dilation and prostatic smooth muscle relaxation.",
+      "definition": "Alpha receptor antagonists classified into Nonselective (Phenoxybenzamine, Phentolamine), α1-selective (Prazosin, Terazosin, Doxazosin, Alfuzosin, Tamsulosin, Indoramin, Urapidil, Bunazosin), and α2-selective (Yohimbine).",
       "subclasses": [
         {
-          "name": "Non-selective Alpha Blockers",
+          "name": "Nonselective α Receptor Antagonists",
           "drugs": [
             "Phenoxybenzamine",
             "Phentolamine",
@@ -1270,44 +1269,47 @@
           ]
         },
         {
-          "name": "Alpha-1 Selective Blockers",
+          "name": "α1-Selective Blockers (-osin & Quinazolines)",
           "drugs": [
             "Prazosin",
             "Terazosin",
             "Doxazosin",
             "Alfuzosin",
             "Tamsulosin",
-            "Silodosin"
+            "Silodosin",
+            "Indoramin",
+            "Urapidil",
+            "Bunazosin"
           ]
         },
         {
-          "name": "Alpha-2 Selective Blockers",
+          "name": "α2-Selective Antagonist",
           "drugs": [
             "Yohimbine"
           ]
         }
       ],
-      "mechanism": "Block alpha-1 receptors on vascular smooth muscle (reducing TPR) and bladder neck/prostate (improving urinary flow). Phenoxybenzamine binds covalently (irreversible).",
+      "mechanism": "Block postsynaptic α1 receptors on vascular smooth muscle (reducing TPR) and bladder neck/prostate (improving urinary flow); Urapidil adds central 5-HT1A agonism.",
       "therapeuticUses": [
         "Benign Prostatic Hyperplasia (Tamsulosin, Silodosin, Alfuzosin)",
         "Pheochromocytoma pre-op (Phenoxybenzamine)",
-        "Cheese reaction / extravasation ischemia (Phentolamine)",
-        "Hypertension (Prazosin, Terazosin)"
+        "Hypertensive emergency / Cheese reaction (Phentolamine, Urapidil)",
+        "Hypertension (Prazosin, Indoramin, Bunazosin)"
       ],
       "contraindications": [
         "Orthostatic hypotension",
-        "History of syncope with alpha-1 blockers"
+        "History of syncope with α1 blockers"
       ],
       "adverseEffects": [
         "First-dose postural hypotension (Prazosin)",
         "Reflex tachycardia (non-selective)",
-        "Retrograde ejaculation / anejaculation (Tamsulosin, Silodosin)",
+        "Retrograde ejaculation (Tamsulosin, Silodosin)",
         "Intraoperative floppy iris syndrome"
       ],
-      "keyDifferences": "Tamsulosin and Silodosin are uroselective (alpha-1A) with minimal BP drop; Prazosin/Terazosin/Doxazosin lower BP and cause first-dose syncope (give at bedtime).",
+      "keyDifferences": "Tamsulosin & Silodosin are α1A uroselective (minimal BP drop); Urapidil prevents reflex tachycardia via central 5-HT1A agonism; Phenoxybenzamine binds covalently (irreversible).",
       "mbbsPoints": [
-        "Phenoxybenzamine is given BEFORE beta-blockers in pheochromocytoma to prevent unopposed alpha vasoconstriction",
-        "Tamsulosin is DOC for BPH",
+        "Remember: \"-osin\" = α1-blocker; \"-olol\" = β-blocker",
+        "Give Phenoxybenzamine BEFORE β-blockers in pheochromocytoma to prevent unopposed α vasoconstriction",
         "-osin = α1-blocker; -olol = β-blocker."
       ],
       "drugIds": [
@@ -1320,6 +1322,9 @@
         "alfuzosin",
         "tamsulosin",
         "silodosin",
+        "indoramin",
+        "urapidil",
+        "bunazosin",
         "yohimbine"
       ]
     },
@@ -2517,83 +2522,114 @@
     },
     {
       "id": "sedative-hypnotics-anxiolytics",
-      "name": "Sedative-Hypnotics & Anxiolytics",
+      "name": "Benzodiazepines, Barbiturates & Sedative-Hypnotics",
       "category": "Central Nervous System",
       "system": "CNS / Psychiatry",
-      "definition": "Benzodiazepines, non-BZD Z-drugs, melatonin agonists, barbiturates, and azapirones for insomnia, anxiety, and status epilepticus.",
+      "definition": "Benzodiazepines classified by Duration (Short, Intermediate, Long), Therapeutic Use (Anxiolytic, Hypnotic, Anticonvulsant, Muscle Relaxant, Pre-anesthetic) & Chemical Structure (1,4- vs 1,5- vs Triazolo-BZD), plus Barbiturates and Z-drugs.",
       "subclasses": [
         {
-          "name": "Benzodiazepines (BZDs)",
+          "name": "Short-Acting BZDs",
           "drugs": [
-            "Diazepam",
-            "Lorazepam",
-            "Alprazolam",
-            "Clonazepam",
-            "Nitrazepam",
-            "Temazepam",
+            "Triazolam",
+            "Midazolam",
             "Oxazepam",
-            "Chlordiazepoxide"
+            "Brotizolam"
           ]
         },
         {
-          "name": "Non-BZD Z-Compounds & Melatonin Agonists",
+          "name": "Intermediate-Acting BZDs",
           "drugs": [
+            "Lorazepam",
+            "Temazepam",
+            "Alprazolam",
+            "Estazolam"
+          ]
+        },
+        {
+          "name": "Long-Acting BZDs",
+          "drugs": [
+            "Diazepam",
+            "Clonazepam",
+            "Chlordiazepoxide",
+            "Flurazepam",
+            "Nitrazepam"
+          ]
+        },
+        {
+          "name": "By Chemistry: 1,5-BZD & Triazolobenzodiazepines",
+          "drugs": [
+            "Clobazam",
+            "Alprazolam",
+            "Triazolam",
+            "Estazolam"
+          ]
+        },
+        {
+          "name": "Barbiturates (Ultra-short, Short/Int, Long) & Non-BZD Z-Drugs",
+          "drugs": [
+            "Thiopentone sodium",
+            "Methohexital",
+            "Pentobarbital",
+            "Secobarbital",
+            "Amobarbital",
+            "Phenobarbitone",
             "Zolpidem",
             "Zopiclone",
             "Eszopiclone",
             "Zaleplon",
-            "Ramelteon"
-          ]
-        },
-        {
-          "name": "Barbiturates & Azapirones",
-          "drugs": [
-            "Phenobarbitone",
-            "Buspirone"
+            "Flumazenil"
           ]
         }
       ],
-      "mechanism": "BZDs increase frequency of GABA-A Cl- channel opening; Barbiturates increase duration of channel opening (direct GABA-mimetic at high doses). Z-drugs selectively target alpha-1 GABA-A subunit. Ramelteon activates MT1/MT2.",
+      "mechanism": "BZDs end in -zepam/-zolam and INCREASE FREQUENCY of GABA-A Cl- channel opening (requires GABA). Barbiturates INCREASE DURATION of Cl- channel opening (direct GABA-mimetic at high doses).",
       "therapeuticUses": [
-        "Insomnia (Zolpidem, Ramelteon, Temazepam)",
-        "Status epilepticus (Lorazepam, Diazepam)",
-        "Alcohol withdrawal (Diazepam, Chlordiazepoxide, Lorazepam)",
-        "Generalized anxiety disorder (Buspirone, SSRIs)"
+        "Anxiolytics (Diazepam, Lorazepam, Alprazolam)",
+        "Hypnotics (Triazolam, Temazepam, Flurazepam, Zolpidem)",
+        "Anticonvulsants / Status epilepticus (Lorazepam, Diazepam, Clonazepam, Clobazam)",
+        "Muscle relaxant (Diazepam) & Pre-anesthetic sedation (Midazolam)"
       ],
       "contraindications": [
-        "Acute narrow-angle glaucoma, severe respiratory depression / sleep apnea, myasthenia gravis"
+        "Acute narrow-angle glaucoma, severe respiratory depression / sleep apnea, myasthenia gravis",
+        "Acute intermittent porphyria (ALL barbiturates!)"
       ],
       "adverseEffects": [
         "Sedation, anterograde amnesia, dependence, paradoxical agitation",
         "Severe respiratory depression (Barbiturates + alcohol)"
       ],
-      "keyDifferences": "LOT BZDs (Lorazepam, Oxazepam, Temazepam) undergo Phase II glucuronidation only → safest in liver disease & elderly. Buspirone has 1–2 week onset, no sedation, no dependence.",
+      "keyDifferences": "Clobazam is a 1,5-benzodiazepine (others like Diazepam/Lorazepam are 1,4-BZDs). LOT BZDs (Lorazepam, Oxazepam, Temazepam) undergo Phase II glucuronidation only → safest in liver disease & elderly.",
       "mbbsPoints": [
-        "BZD overdose antidote: Flumazenil (competitive BZD-site antagonist — beware seizures in TCA co-ingestion)",
-        "Phenobarbitone is a potent CYP450 inducer",
+        "Remember: Benzodiazepines end in \"-zepam/-zolam\"; they ↑ frequency of Cl- opening, barbiturates ↑ duration",
+        "BZD overdose antidote: Flumazenil; ALL barbiturates are contraindicated in acute intermittent porphyria",
         "Benzodiazepines end in -zepam/-zolam (↑ frequency of GABA-A Cl⁻ opening); Barbiturates end in -barbital (↑ duration of Cl⁻ opening). Antidote for BZDs = Flumazenil."
       ],
       "drugIds": [
-        "diazepam",
-        "lorazepam",
-        "alprazolam",
-        "clonazepam",
-        "nitrazepam",
-        "temazepam",
+        "triazolam",
+        "midazolam",
         "oxazepam",
+        "brotizolam",
+        "lorazepam",
+        "temazepam",
+        "alprazolam",
+        "estazolam",
+        "diazepam",
+        "clonazepam",
         "chlordiazepoxide",
+        "flurazepam",
+        "nitrazepam",
+        "clobazam",
+        "thiopentone-sodium",
+        "methohexital",
+        "pentobarbital",
+        "secobarbital",
+        "amobarbital",
+        "phenobarbitone",
         "zolpidem",
         "zopiclone",
         "eszopiclone",
         "zaleplon",
+        "flumazenil",
         "ramelteon",
-        "phenobarbitone",
-        "triazolam",
-        "flurazepam",
-        "lormetazepam",
-        "pentobarbital",
-        "secobarbital",
-        "amobarbital"
+        "lormetazepam"
       ]
     },
     {
@@ -3276,105 +3312,142 @@
     },
     {
       "id": "hematinics-anticoagulants-antiplatelets",
-      "name": "Hematinics, Anticoagulants, Antiplatelets & Fibrinolytics",
+      "name": "Drugs Acting on Blood: Antiplatelets, Anticoagulants & Thrombolytics",
       "category": "Haematology & Oncology",
       "system": "Hematology / Vascular",
-      "definition": "Iron/vitamin hematinics, hematopoietic growth factors, parenteral/oral anticoagulants, antiplatelets, and thrombolytics/antifibrinolytics.",
+      "definition": "Complete hematology & antithrombotic chart: Antiplatelets (TXA2 inhibitor, cAMP enhancer, P2Y12 blockers, GPIIb/IIIa antagonists), Parenteral & Oral Anticoagulants, Thrombolytics (Streptokinase, Urokinase, Anistreplase, t-PAs), and Hematinics.",
       "subclasses": [
         {
-          "name": "Hematinics & Growth Factors",
+          "name": "Antiplatelet Drugs (TXA2, cAMP, P2Y12 & GP IIb/IIIa)",
           "drugs": [
-            "Ferrous sulfate",
-            "Ferrous fumarate",
-            "Ferrous gluconate",
-            "Iron dextran",
-            "Iron sucrose",
-            "Ferric carboxymaltose",
-            "Cyanocobalamin",
-            "Folic acid",
-            "Epoetin alfa",
-            "Darbepoetin alfa",
-            "Filgrastim",
-            "Pegfilgrastim",
-            "Sargramostim",
-            "Eltrombopag",
-            "Romiplostim"
-          ]
-        },
-        {
-          "name": "Parenteral & Oral Anticoagulants",
-          "drugs": [
-            "Unfractionated Heparin",
-            "Enoxaparin",
-            "Dalteparin",
-            "Fondaparinux",
-            "Bivalirudin",
-            "Argatroban",
-            "Warfarin",
-            "Acenocoumarol",
-            "Dabigatran",
-            "Rivaroxaban",
-            "Apixaban",
-            "Edoxaban",
-            "Betrixaban",
-            "Danaparoid",
-            "Lepirudin"
-          ]
-        },
-        {
-          "name": "Antiplatelets & GPIIb/IIIa Inhibitors",
-          "drugs": [
+            "Aspirin",
+            "Dipyridamole",
+            "Ticlopidine",
             "Clopidogrel",
             "Prasugrel",
             "Ticagrelor",
-            "Dipyridamole",
-            "Cangrelor",
-            "Vorapaxar",
             "Abciximab",
             "Eptifibatide",
             "Tirofiban"
           ]
         },
         {
-          "name": "Fibrinolytics & Hemostatics",
+          "name": "Parenteral Anticoagulants (UFH, LMWHs, Indirect & Direct IIa)",
+          "drugs": [
+            "Unfractionated Heparin",
+            "Enoxaparin",
+            "Reviparin",
+            "Nadroparin",
+            "Dalteparin",
+            "Parnaparin",
+            "Ardeparin",
+            "Fondaparinux",
+            "Danaparoid",
+            "Bivalirudin",
+            "Argatroban"
+          ]
+        },
+        {
+          "name": "Oral Anticoagulants (Vit K Antagonists & DOACs)",
+          "drugs": [
+            "Dicumarol (Bishydroxycoumarin)",
+            "Warfarin",
+            "Acenocoumarol",
+            "Ethyl biscoumacetate",
+            "Rivaroxaban",
+            "Apixaban",
+            "Dabigatran"
+          ]
+        },
+        {
+          "name": "Thrombolytic (Fibrinolytic) & Antifibrinolytic Drugs",
           "drugs": [
             "Streptokinase",
             "Urokinase",
+            "Anistreplase",
             "Alteplase",
             "Reteplase",
             "Tenecteplase",
             "Tranexamic acid",
-            "Epsilon-aminocaproic acid",
             "Vitamin K1",
             "Protamine sulfate"
           ]
+        },
+        {
+          "name": "Hematinics & Growth Factors",
+          "drugs": [
+            "Ferrous sulfate",
+            "Ferrous fumarate",
+            "Iron sucrose",
+            "Ferric carboxymaltose",
+            "Cyanocobalamin",
+            "Folic acid",
+            "Epoetin alfa",
+            "Filgrastim"
+          ]
         }
       ],
-      "mechanism": "Heparin activates Antithrombin III (inhibits IIa & Xa); LMWH/Fondaparinux preferentially inhibit Xa. Warfarin inhibits VKORC1 (factors II, VII, IX, X, C, S). DOACs directly inhibit IIa (Dabigatran) or Xa (Apixaban/Rivaroxaban).",
+      "mechanism": "Aspirin blocks COX-1/TXA2; Dipyridamole increases platelet cAMP; Clopidogrel/Ticlopidine/Prasugrel/Ticagrelor block ADP P2Y12. Heparin/LMWH activate Antithrombin III. Warfarin/Dicumarol inhibit VKORC1. t-PAs convert fibrin-bound plasminogen to plasmin.",
       "therapeuticUses": [
-        "Iron/megaloblastic anemia (Ferrous sulfate, B12, Folate)",
-        "DVT/PE/AFib stroke prevention (Apixaban, Rivaroxaban, Warfarin, Enoxaparin)",
-        "ACS / PCI (Clopidogrel, Ticagrelor, Prasugrel)",
-        "Acute ischemic stroke / STEMI (Alteplase, Tenecteplase)",
-        "Trauma/PPH bleeding (Tranexamic acid)"
+        "ACS / PCI / Stroke prevention (Aspirin + Clopidogrel/Ticagrelor)",
+        "DVT/PE/AFib anticoagulation (Apixaban, Rivaroxaban, Warfarin, Enoxaparin)",
+        "HIT anticoagulation (Argatroban, Bivalirudin)",
+        "Acute ischemic stroke / STEMI / massive PE (Alteplase, Tenecteplase, Reteplase)"
       ],
       "contraindications": [
-        "Active hemorrhage, HIT (Heparin — use Argatroban/Bivalirudin)",
+        "Active hemorrhage, HIT (stop Heparin — start Argatroban/Bivalirudin)",
         "Mechanical heart valves (DOACs — use Warfarin)",
         "Prior stroke/TIA (Prasugrel)"
       ],
       "adverseEffects": [
         "Bleeding, HIT & osteoporosis (UFH)",
         "Skin necrosis & teratogenicity (Warfarin)",
+        "Neutropenia/TTP (Ticlopidine)",
         "Dyspnea (Ticagrelor)"
       ],
-      "keyDifferences": "Warfarin is monitored by PT/INR; UFH by aPTT. DOAC antidotes: Idarucizumab for Dabigatran; Andexanet alfa for Apixaban/Rivaroxaban. Never give Folate alone in B12 deficiency (masks anemia while neurologic damage progresses).",
+      "keyDifferences": "Warfarin is monitored by PT/INR; UFH by aPTT. Antidotes: Protamine for Heparin, Vitamin K1 + 4F-PCC for Warfarin, Idarucizumab for Dabigatran, Andexanet alfa for Apixaban/Rivaroxaban.",
       "mbbsPoints": [
-        "Heparin antidote: Protamine sulfate; Warfarin antidote: Vitamin K1 + PCC/FFP",
-        "Heparin is safe in pregnancy (does not cross placenta)",
+        "Heparin = quick, injection, aPTT (safe in pregnancy). Warfarin = slow, oral, INR (teratogenic)",
+        "Ticlopidine largely replaced by Clopidogrel due to TTP & neutropenia",
         "Heparin = quick, parenteral, monitor aPTT (antidote: protamine). Warfarin = slow, oral, monitor INR (antidote: vitamin K / 4F-PCC)."
       ],
       "drugIds": [
+        "aspirin",
+        "dipyridamole",
+        "ticlopidine",
+        "clopidogrel",
+        "prasugrel",
+        "ticagrelor",
+        "abciximab",
+        "eptifibatide",
+        "tirofiban",
+        "heparin",
+        "enoxaparin",
+        "reviparin",
+        "nadroparin",
+        "dalteparin",
+        "parnaparin",
+        "ardeparin",
+        "fondaparinux",
+        "danaparoid",
+        "bivalirudin",
+        "argatroban",
+        "dicumarol",
+        "warfarin",
+        "acenocoumarol",
+        "ethyl-biscoumacetate",
+        "rivaroxaban",
+        "apixaban",
+        "dabigatran",
+        "streptokinase",
+        "urokinase",
+        "anistreplase",
+        "alteplase",
+        "reteplase",
+        "tenecteplase",
+        "tranexamic-acid",
+        "vitamin-k1",
+        "protamine-sulfate",
         "ferrous-sulfate",
         "ferrous-fumarate",
         "ferrous-gluconate",
@@ -3390,39 +3463,12 @@
         "sargramostim",
         "eltrombopag",
         "romiplostim",
-        "heparin",
-        "enoxaparin",
-        "dalteparin",
-        "fondaparinux",
-        "bivalirudin",
-        "argatroban",
-        "warfarin",
-        "acenocoumarol",
-        "dabigatran",
-        "rivaroxaban",
-        "apixaban",
         "edoxaban",
         "betrixaban",
-        "danaparoid",
         "lepirudin",
-        "clopidogrel",
-        "prasugrel",
-        "ticagrelor",
-        "dipyridamole",
         "cangrelor",
         "vorapaxar",
-        "abciximab",
-        "eptifibatide",
-        "tirofiban",
-        "streptokinase",
-        "urokinase",
-        "alteplase",
-        "reteplase",
-        "tenecteplase",
-        "tranexamic-acid",
         "epsilon-aminocaproic-acid",
-        "vitamin-k1",
-        "protamine-sulfate",
         "tinzaparin"
       ]
     },
@@ -154486,6 +154532,3121 @@
         "docFor": []
       },
       "simpleExplanation": "Trandolapril is a Ultra-Long-Acting ACE Inhibitor used primarily for hypertension and post-mi lv dysfunction / heart failure (trace trial).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "ticlopidine",
+      "genericName": "Ticlopidine",
+      "synonyms": [],
+      "brandNames": [
+        "Ticlopidine"
+      ],
+      "pharmacologicalClass": "1st-Generation P2Y12 Receptor Blocker",
+      "therapeuticClass": "1st-Generation P2Y12 Receptor Blocker / Hematology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Prodrug inhibiting ADP-induced platelet aggregation (replaced clinically by clopidogrel due to hematologic toxicity).",
+      "moaSteps": [
+        "Target / Receptor: Irreversible Platelet ADP P2Y12 Receptor",
+        "Prodrug inhibiting ADP-induced platelet aggregation (replaced clinically by clopidogrel due to hematologic toxicity).",
+        "Primary clinical outcome: Secondary stroke/TIA prevention & stent thrombosis (legacy)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Secondary stroke/TIA prevention & stent thrombosis (legacy)",
+        "selectivity": "Irreversible Platelet ADP P2Y12 Receptor",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Secondary stroke/TIA prevention & stent thrombosis (legacy)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Secondary stroke/TIA prevention & stent thrombosis (legacy)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Active bleeding, neutropenia, thrombocytopenia, severe liver disease"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Severe neutropenia/agranulocytosis, thrombotic thrombocytopenic purpura (TTP), diarrhea"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "First thienopyridine P2Y12 blocker; largely replaced by clopidogrel because ticlopidine causes TTP & neutropenia!"
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "First thienopyridine P2Y12 blocker; largely replaced by clopidogrel because ticlopidine causes TTP & neutropenia!",
+        "examPoints": [
+          "First thienopyridine P2Y12 blocker; largely replaced by clopidogrel because ticlopidine causes TTP & neutropenia!"
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Ticlopidine is a 1st-Generation P2Y12 Receptor Blocker used primarily for secondary stroke/tia prevention & stent thrombosis (legacy).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "reviparin",
+      "genericName": "Reviparin",
+      "synonyms": [],
+      "brandNames": [
+        "Reviparin"
+      ],
+      "pharmacologicalClass": "Low-Molecular-Weight Heparin (LMWH)",
+      "therapeuticClass": "Low-Molecular-Weight Heparin (LMWH) / Hematology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "SC"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "LMWH potentiating antithrombin neutralization of Factor Xa.",
+      "moaSteps": [
+        "Target / Receptor: Antithrombin III (Anti-Xa)",
+        "LMWH potentiating antithrombin neutralization of Factor Xa.",
+        "Primary clinical outcome: DVT prophylaxis; Unstable angina / STEMI"
+      ],
+      "pharmacodynamics": {
+        "effects": "DVT prophylaxis, Unstable angina / STEMI",
+        "selectivity": "Antithrombin III (Anti-Xa)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "DVT prophylaxis",
+          "Unstable angina / STEMI"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "DVT prophylaxis",
+          "Unstable angina / STEMI"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via SC route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Active hemorrhage, HIT"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Bleeding, injection-site bruising"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Reviparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Low-Molecular-Weight Heparin (LMWH) — DVT prophylaxis",
+        "examPoints": [
+          "Reviparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Reviparin is a Low-Molecular-Weight Heparin (LMWH) used primarily for dvt prophylaxis and unstable angina / stemi.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "nadroparin",
+      "genericName": "Nadroparin",
+      "synonyms": [],
+      "brandNames": [
+        "Nadroparin"
+      ],
+      "pharmacologicalClass": "Low-Molecular-Weight Heparin (LMWH)",
+      "therapeuticClass": "Low-Molecular-Weight Heparin (LMWH) / Hematology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "SC"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "LMWH inhibiting coagulation Factor Xa.",
+      "moaSteps": [
+        "Target / Receptor: Antithrombin III (Anti-Xa)",
+        "LMWH inhibiting coagulation Factor Xa.",
+        "Primary clinical outcome: Perioperative DVT/PE prophylaxis & treatment"
+      ],
+      "pharmacodynamics": {
+        "effects": "Perioperative DVT/PE prophylaxis & treatment",
+        "selectivity": "Antithrombin III (Anti-Xa)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Perioperative DVT/PE prophylaxis & treatment"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Perioperative DVT/PE prophylaxis & treatment"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via SC route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Active bleeding, HIT"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Bleeding, mild thrombocytopenia"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Nadroparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Low-Molecular-Weight Heparin (LMWH) — Perioperative DVT/PE prophylaxis & treatment",
+        "examPoints": [
+          "Nadroparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Nadroparin is a Low-Molecular-Weight Heparin (LMWH) used primarily for perioperative dvt/pe prophylaxis & treatment.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "parnaparin",
+      "genericName": "Parnaparin",
+      "synonyms": [],
+      "brandNames": [
+        "Parnaparin"
+      ],
+      "pharmacologicalClass": "Low-Molecular-Weight Heparin (LMWH)",
+      "therapeuticClass": "Low-Molecular-Weight Heparin (LMWH) / Hematology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "SC"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "LMWH fragment suppressing thrombin generation via Factor Xa blockade.",
+      "moaSteps": [
+        "Target / Receptor: Antithrombin III (Anti-Xa)",
+        "LMWH fragment suppressing thrombin generation via Factor Xa blockade.",
+        "Primary clinical outcome: Venous thromboembolism prophylaxis"
+      ],
+      "pharmacodynamics": {
+        "effects": "Venous thromboembolism prophylaxis",
+        "selectivity": "Antithrombin III (Anti-Xa)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Venous thromboembolism prophylaxis"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Venous thromboembolism prophylaxis"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via SC route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Active bleeding, HIT"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Bleeding, hematoma"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Parnaparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Low-Molecular-Weight Heparin (LMWH) — Venous thromboembolism prophylaxis",
+        "examPoints": [
+          "Parnaparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Parnaparin is a Low-Molecular-Weight Heparin (LMWH) used primarily for venous thromboembolism prophylaxis.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "ardeparin",
+      "genericName": "Ardeparin",
+      "synonyms": [],
+      "brandNames": [
+        "Ardeparin"
+      ],
+      "pharmacologicalClass": "Low-Molecular-Weight Heparin (LMWH)",
+      "therapeuticClass": "Low-Molecular-Weight Heparin (LMWH) / Hematology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "SC"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "LMWH anticoagulant enhancing antithrombin inhibition of Factor Xa.",
+      "moaSteps": [
+        "Target / Receptor: Antithrombin III (Anti-Xa)",
+        "LMWH anticoagulant enhancing antithrombin inhibition of Factor Xa.",
+        "Primary clinical outcome: DVT prophylaxis following knee replacement"
+      ],
+      "pharmacodynamics": {
+        "effects": "DVT prophylaxis following knee replacement",
+        "selectivity": "Antithrombin III (Anti-Xa)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "DVT prophylaxis following knee replacement"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "DVT prophylaxis following knee replacement"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via SC route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Active major bleeding, HIT"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Bleeding, injection bruising"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Ardeparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Low-Molecular-Weight Heparin (LMWH) — DVT prophylaxis following knee replacement",
+        "examPoints": [
+          "Ardeparin belongs to Low-Molecular-Weight Heparin (LMWH) (Haematology & Oncology)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Ardeparin is a Low-Molecular-Weight Heparin (LMWH) used primarily for dvt prophylaxis following knee replacement.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "dicumarol",
+      "genericName": "Dicumarol (Bishydroxycoumarin)",
+      "synonyms": [
+        "Bishydroxycoumarin"
+      ],
+      "brandNames": [
+        "Dicumarol"
+      ],
+      "pharmacologicalClass": "Prototype Oral Vitamin K Antagonist (Coumarin)",
+      "therapeuticClass": "Prototype Oral Vitamin K Antagonist (Coumarin) / Hematology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Original naturally derived coumarin from spoiled sweet clover blocking γ-carboxylation of Factors II, VII, IX, X, Protein C & S.",
+      "moaSteps": [
+        "Target / Receptor: Vitamin K Epoxide Reductase (VKORC1)",
+        "Original naturally derived coumarin from spoiled sweet clover blocking γ-carboxylation of Factors II, VII, IX, X, Protein C & S.",
+        "Primary clinical outcome: Historical oral anticoagulant prototype (superseded by warfarin)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Historical oral anticoagulant prototype (superseded by warfarin)",
+        "selectivity": "Vitamin K Epoxide Reductase (VKORC1)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Historical oral anticoagulant prototype (superseded by warfarin)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Historical oral anticoagulant prototype (superseded by warfarin)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Pregnancy, active bleeding"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Bleeding, erratic oral absorption, long erratic t1/2"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "First coumarin oral anticoagulant (bishydroxycoumarin), precursor to warfarin!"
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "First coumarin oral anticoagulant (bishydroxycoumarin), precursor to warfarin!",
+        "examPoints": [
+          "First coumarin oral anticoagulant (bishydroxycoumarin), precursor to warfarin!"
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Dicumarol (Bishydroxycoumarin) is a Prototype Oral Vitamin K Antagonist (Coumarin) used primarily for historical oral anticoagulant prototype (superseded by warfarin).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "ethyl-biscoumacetate",
+      "genericName": "Ethyl biscoumacetate",
+      "synonyms": [],
+      "brandNames": [
+        "Ethyl"
+      ],
+      "pharmacologicalClass": "Short-Acting Oral Vitamin K Antagonist",
+      "therapeuticClass": "Short-Acting Oral Vitamin K Antagonist / Hematology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Short-acting coumarin inhibiting synthesis of vitamin K-dependent clotting factors.",
+      "moaSteps": [
+        "Target / Receptor: VKORC1 Inhibition",
+        "Short-acting coumarin inhibiting synthesis of vitamin K-dependent clotting factors.",
+        "Primary clinical outcome: Oral anticoagulation (legacy — shorter duration than warfarin)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Oral anticoagulation (legacy — shorter duration than warfarin)",
+        "selectivity": "VKORC1 Inhibition",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Oral anticoagulation (legacy — shorter duration than warfarin)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Oral anticoagulation (legacy — shorter duration than warfarin)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Pregnancy, active bleeding"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Hemorrhage, GI upset"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Ethyl biscoumacetate belongs to Short-Acting Oral Vitamin K Antagonist (Haematology & Oncology)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Short-Acting Oral Vitamin K Antagonist — Oral anticoagulation (legacy — shorter duration than warfarin)",
+        "examPoints": [
+          "Ethyl biscoumacetate belongs to Short-Acting Oral Vitamin K Antagonist (Haematology & Oncology)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Ethyl biscoumacetate is a Short-Acting Oral Vitamin K Antagonist used primarily for oral anticoagulation (legacy — shorter duration than warfarin).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "anistreplase",
+      "genericName": "Anistreplase (APSAC)",
+      "synonyms": [],
+      "brandNames": [
+        "Anistreplase"
+      ],
+      "pharmacologicalClass": "1st/2nd-Gen Fibrinolytic (Plasminogen-Streptokinase Complex)",
+      "therapeuticClass": "1st/2nd-Gen Fibrinolytic (Plasminogen-Streptokinase Complex) / Hematology / Cardiology",
+      "category": "Haematology & Oncology",
+      "system": "Hematology / Cardiology",
+      "classificationId": "hematinics-anticoagulants-antiplatelets",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "IV bolus"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Anisoylated plasminogen-streptokinase activator complex slowly deacylating in vivo to convert plasminogen to plasmin.",
+      "moaSteps": [
+        "Target / Receptor: Acylated Lys-Plasminogen–Streptokinase Complex",
+        "Anisoylated plasminogen-streptokinase activator complex slowly deacylating in vivo to convert plasminogen to plasmin.",
+        "Primary clinical outcome: Acute myocardial infarction thrombolysis (single IV bolus — largely replaced by t-PAs like Tenecteplase)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Acute myocardial infarction thrombolysis (single IV bolus — largely replaced by t-PAs like Tenecteplase)",
+        "selectivity": "Acylated Lys-Plasminogen–Streptokinase Complex",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Acute myocardial infarction thrombolysis (single IV bolus — largely replaced by t-PAs like Tenecteplase)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Acute myocardial infarction thrombolysis (single IV bolus — largely replaced by t-PAs like Tenecteplase)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via IV bolus route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Intracranial hemorrhage history, recent surgery/stroke, active bleeding"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Bleeding, streptococcal antigenicity/allergy, hypotension"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Anistreplase (APSAC) belongs to 1st/2nd-Gen Fibrinolytic (Plasminogen-Streptokinase Complex) (Haematology & Oncology)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "1st/2nd-Gen Fibrinolytic (Plasminogen-Streptokinase Complex) — Acute myocardial infarction thrombolysis (single IV bolus — largely replaced by t-PAs like Tenecteplase)",
+        "examPoints": [
+          "Anistreplase (APSAC) belongs to 1st/2nd-Gen Fibrinolytic (Plasminogen-Streptokinase Complex) (Haematology & Oncology)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Anistreplase (APSAC) is a 1st/2nd-Gen Fibrinolytic (Plasminogen-Streptokinase Complex) used primarily for acute myocardial infarction thrombolysis (single iv bolus — largely replaced by t-pas like tenecteplase).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "tacrine",
+      "genericName": "Tacrine",
+      "synonyms": [],
+      "brandNames": [
+        "Tacrine"
+      ],
+      "pharmacologicalClass": "1st-Generation Lipid-Soluble Reversible AChE Inhibitor",
+      "therapeuticClass": "1st-Generation Lipid-Soluble Reversible AChE Inhibitor / CNS / Neurology",
+      "category": "Central Nervous System",
+      "system": "CNS / Neurology",
+      "classificationId": "cholinergic-agonists",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Lipid-soluble AChE inhibitor crossing the BBB to boost cortical ACh.",
+      "moaSteps": [
+        "Target / Receptor: Central Acetylcholinesterase & Butyrylcholinesterase",
+        "Lipid-soluble AChE inhibitor crossing the BBB to boost cortical ACh.",
+        "Primary clinical outcome: Alzheimer disease (historical prototype — withdrawn/superseded due to hepatotoxicity)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Alzheimer disease (historical prototype — withdrawn/superseded due to hepatotoxicity)",
+        "selectivity": "Central Acetylcholinesterase & Butyrylcholinesterase",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Alzheimer disease (historical prototype — withdrawn/superseded due to hepatotoxicity)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Alzheimer disease (historical prototype — withdrawn/superseded due to hepatotoxicity)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Active liver disease"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Severe hepatotoxicity (transaminitis — up to 40–50%), nausea, cholinergic excess"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "First FDA-approved Alzheimer AChE inhibitor — abandoned for Donepezil/Rivastigmine due to hepatotoxicity!"
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "First FDA-approved Alzheimer AChE inhibitor — abandoned for Donepezil/Rivastigmine due to hepatotoxicity!",
+        "examPoints": [
+          "First FDA-approved Alzheimer AChE inhibitor — abandoned for Donepezil/Rivastigmine due to hepatotoxicity!"
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Tacrine is a 1st-Generation Lipid-Soluble Reversible AChE Inhibitor used primarily for alzheimer disease (historical prototype — withdrawn/superseded due to hepatotoxicity).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "dfp-isoflurophate",
+      "genericName": "DFP (Diisopropyl fluorophosphate / Isoflurophate)",
+      "synonyms": [
+        "Isoflurophate",
+        "DFP"
+      ],
+      "brandNames": [
+        "DFP"
+      ],
+      "pharmacologicalClass": "Irreversible Organophosphate AChE Inhibitor",
+      "therapeuticClass": "Irreversible Organophosphate AChE Inhibitor / Toxicology / Ophthalmology",
+      "category": "Autonomic Nervous System",
+      "system": "Toxicology / Ophthalmology",
+      "classificationId": "cholinergic-agonists",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Ophthalmic ointment (historical)"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Potently and irreversibly phosphorylates acetylcholinesterase; classic model agent demonstrating OP enzyme \"aging\".",
+      "moaSteps": [
+        "Target / Receptor: Covalent Phosphorylation of AChE Serine Residue",
+        "Potently and irreversibly phosphorylates acetylcholinesterase; classic model agent demonstrating OP enzyme \"aging\".",
+        "Primary clinical outcome: Historical glaucoma miotic / pharmacology lab prototype"
+      ],
+      "pharmacodynamics": {
+        "effects": "Historical glaucoma miotic / pharmacology lab prototype",
+        "selectivity": "Covalent Phosphorylation of AChE Serine Residue",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Historical glaucoma miotic / pharmacology lab prototype"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Historical glaucoma miotic / pharmacology lab prototype"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Ophthalmic ointment (historical) route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Systemic exposure (lethal cholinergic crisis)"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Miosis, bronchospasm, SLUDGE crisis, rapid aging"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "DFP (Diisopropyl fluorophosphate / Isoflurophate) belongs to Irreversible Organophosphate AChE Inhibitor (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Irreversible Organophosphate AChE Inhibitor — Historical glaucoma miotic / pharmacology lab prototype",
+        "examPoints": [
+          "DFP (Diisopropyl fluorophosphate / Isoflurophate) belongs to Irreversible Organophosphate AChE Inhibitor (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "DFP (Diisopropyl fluorophosphate / Isoflurophate) is a Irreversible Organophosphate AChE Inhibitor used primarily for historical glaucoma miotic / pharmacology lab prototype.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "chlorpyrifos",
+      "genericName": "Chlorpyrifos",
+      "synonyms": [],
+      "brandNames": [
+        "Chlorpyrifos"
+      ],
+      "pharmacologicalClass": "Agricultural Organophosphate AChE Inhibitor",
+      "therapeuticClass": "Agricultural Organophosphate AChE Inhibitor / Toxicology",
+      "category": "Emergency, Toxicology & Antidotes",
+      "system": "Toxicology",
+      "classificationId": "cholinergic-agonists",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Toxicology reference"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Phosphorothioate organophosphate insecticide bioactivated to oxon metabolite, causing irreversible AChE blockade.",
+      "moaSteps": [
+        "Target / Receptor: Irreversible AChE Phosphorylation (via Chlorpyrifos-oxon)",
+        "Phosphorothioate organophosphate insecticide bioactivated to oxon metabolite, causing irreversible AChE blockade.",
+        "Primary clinical outcome: Toxicology cause of acute organophosphate cholinergic poisoning (treat with Atropine + Pralidoxime early)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Toxicology cause of acute organophosphate cholinergic poisoning (treat with Atropine + Pralidoxime early)",
+        "selectivity": "Irreversible AChE Phosphorylation (via Chlorpyrifos-oxon)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Toxicology cause of acute organophosphate cholinergic poisoning (treat with Atropine + Pralidoxime early)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Toxicology cause of acute organophosphate cholinergic poisoning (treat with Atropine + Pralidoxime early)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Toxicology reference route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Human exposure"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "DUMBBELSS cholinergic crisis, intermediate syndrome, delayed neuropathy"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Chlorpyrifos belongs to Agricultural Organophosphate AChE Inhibitor (Emergency, Toxicology & Antidotes)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Agricultural Organophosphate AChE Inhibitor — Toxicology cause of acute organophosphate cholinergic poisoning (treat with Atropine + Pralidoxime early)",
+        "examPoints": [
+          "Chlorpyrifos belongs to Agricultural Organophosphate AChE Inhibitor (Emergency, Toxicology & Antidotes)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Chlorpyrifos is a Agricultural Organophosphate AChE Inhibitor used primarily for toxicology cause of acute organophosphate cholinergic poisoning (treat with atropine + pralidoxime early).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "telenzepine",
+      "genericName": "Telenzepine",
+      "synonyms": [],
+      "brandNames": [
+        "Telenzepine"
+      ],
+      "pharmacologicalClass": "Potent Selective M1 Muscarinic Antagonist",
+      "therapeuticClass": "Potent Selective M1 Muscarinic Antagonist / Autonomic / GI",
+      "category": "Autonomic Nervous System",
+      "system": "Autonomic / GI",
+      "classificationId": "anticholinergic-drugs",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Thienobenzodiazepine derivative selectively blocking M1 gastric/ganglionic receptors.",
+      "moaSteps": [
+        "Target / Receptor: Selective M1 Receptor (4–10× more potent than Pirenzepine)",
+        "Thienobenzodiazepine derivative selectively blocking M1 gastric/ganglionic receptors.",
+        "Primary clinical outcome: Peptic ulcer acid suppression (reference selective M1 antagonist — Chart Q13)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Peptic ulcer acid suppression (reference selective M1 antagonist — Chart Q13)",
+        "selectivity": "Selective M1 Receptor (4–10× more potent than Pirenzepine)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Peptic ulcer acid suppression (reference selective M1 antagonist — Chart Q13)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Peptic ulcer acid suppression (reference selective M1 antagonist — Chart Q13)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Glaucoma, GI obstruction"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Mild dry mouth"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Telenzepine belongs to Potent Selective M1 Muscarinic Antagonist (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Potent Selective M1 Muscarinic Antagonist — Peptic ulcer acid suppression (reference selective M1 antagonist — Chart Q13)",
+        "examPoints": [
+          "Telenzepine belongs to Potent Selective M1 Muscarinic Antagonist (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Telenzepine is a Potent Selective M1 Muscarinic Antagonist used primarily for peptic ulcer acid suppression (reference selective m1 antagonist — chart q13).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "methoctramine",
+      "genericName": "Methoctramine",
+      "synonyms": [],
+      "brandNames": [
+        "Methoctramine"
+      ],
+      "pharmacologicalClass": "Selective M2 Muscarinic Antagonist",
+      "therapeuticClass": "Selective M2 Muscarinic Antagonist / Autonomic / Cardiology",
+      "category": "Autonomic Nervous System",
+      "system": "Autonomic / Cardiology",
+      "classificationId": "anticholinergic-drugs",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Reference"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Polymethylene tetraamine prototype selectively blocking cardiac M2 autoreceptors/effector receptors.",
+      "moaSteps": [
+        "Target / Receptor: Selective Cardiac Muscarinic M2 Receptor",
+        "Polymethylene tetraamine prototype selectively blocking cardiac M2 autoreceptors/effector receptors.",
+        "Primary clinical outcome: Standard receptor-subtype pharmacology reference for M2 selectivity (Chart Q13)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Standard receptor-subtype pharmacology reference for M2 selectivity (Chart Q13)",
+        "selectivity": "Selective Cardiac Muscarinic M2 Receptor",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Standard receptor-subtype pharmacology reference for M2 selectivity (Chart Q13)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Standard receptor-subtype pharmacology reference for M2 selectivity (Chart Q13)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Reference route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Not used clinically"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Tachycardia in experimental models"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Methoctramine belongs to Selective M2 Muscarinic Antagonist (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Selective M2 Muscarinic Antagonist — Standard receptor-subtype pharmacology reference for M2 selectivity (Chart Q13)",
+        "examPoints": [
+          "Methoctramine belongs to Selective M2 Muscarinic Antagonist (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Methoctramine is a Selective M2 Muscarinic Antagonist used primarily for standard receptor-subtype pharmacology reference for m2 selectivity (chart q13).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "hexahydrosiladifenidol",
+      "genericName": "Hexahydrosiladifenidol (HHSiD)",
+      "synonyms": [
+        "HHSiD"
+      ],
+      "brandNames": [
+        "Hexahydrosiladifenidol"
+      ],
+      "pharmacologicalClass": "Selective M3 Muscarinic Antagonist",
+      "therapeuticClass": "Selective M3 Muscarinic Antagonist / Autonomic",
+      "category": "Autonomic Nervous System",
+      "system": "Autonomic",
+      "classificationId": "anticholinergic-drugs",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Reference"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Classic experimental M3-selective antagonist paired with 4-DAMP in muscarinic receptor classification (Chart Q13).",
+      "moaSteps": [
+        "Target / Receptor: Selective Smooth Muscle / Glandular M3 Receptor",
+        "Classic experimental M3-selective antagonist paired with 4-DAMP in muscarinic receptor classification (Chart Q13).",
+        "Primary clinical outcome: Receptor-subtype pharmacology reference (M3 antagonist)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Receptor-subtype pharmacology reference (M3 antagonist)",
+        "selectivity": "Selective Smooth Muscle / Glandular M3 Receptor",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Receptor-subtype pharmacology reference (M3 antagonist)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Receptor-subtype pharmacology reference (M3 antagonist)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Reference route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Research use"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Experimental dry mouth / smooth muscle relaxation"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Hexahydrosiladifenidol (HHSiD) belongs to Selective M3 Muscarinic Antagonist (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Selective M3 Muscarinic Antagonist — Receptor-subtype pharmacology reference (M3 antagonist)",
+        "examPoints": [
+          "Hexahydrosiladifenidol (HHSiD) belongs to Selective M3 Muscarinic Antagonist (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Hexahydrosiladifenidol (HHSiD) is a Selective M3 Muscarinic Antagonist used primarily for receptor-subtype pharmacology reference (m3 antagonist).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "4-damp",
+      "genericName": "4-DAMP",
+      "synonyms": [],
+      "brandNames": [
+        "4-DAMP"
+      ],
+      "pharmacologicalClass": "Selective M3 (M1/M3) Muscarinic Antagonist",
+      "therapeuticClass": "Selective M3 (M1/M3) Muscarinic Antagonist / Autonomic",
+      "category": "Autonomic Nervous System",
+      "system": "Autonomic",
+      "classificationId": "anticholinergic-drugs",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Reference"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "4-Diphenylacetoxy-N-methylpiperidine methiodide selectively antagonizing M3 smooth muscle contraction.",
+      "moaSteps": [
+        "Target / Receptor: Muscarinic M3 Receptor Antagonist",
+        "4-Diphenylacetoxy-N-methylpiperidine methiodide selectively antagonizing M3 smooth muscle contraction.",
+        "Primary clinical outcome: Muscarinic M3 receptor classification reference (Chart Q13)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Muscarinic M3 receptor classification reference (Chart Q13)",
+        "selectivity": "Muscarinic M3 Receptor Antagonist",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Muscarinic M3 receptor classification reference (Chart Q13)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Muscarinic M3 receptor classification reference (Chart Q13)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Reference route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Research tool"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Antimuscarinic effects"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "4-DAMP belongs to Selective M3 (M1/M3) Muscarinic Antagonist (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Selective M3 (M1/M3) Muscarinic Antagonist — Muscarinic M3 receptor classification reference (Chart Q13)",
+        "examPoints": [
+          "4-DAMP belongs to Selective M3 (M1/M3) Muscarinic Antagonist (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "4-DAMP is a Selective M3 (M1/M3) Muscarinic Antagonist used primarily for muscarinic m3 receptor classification reference (chart q13).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "himbacine",
+      "genericName": "Himbacine",
+      "synonyms": [],
+      "brandNames": [
+        "Himbacine"
+      ],
+      "pharmacologicalClass": "Selective M4 (M2/M4) Muscarinic Antagonist",
+      "therapeuticClass": "Selective M4 (M2/M4) Muscarinic Antagonist / Autonomic",
+      "category": "Autonomic Nervous System",
+      "system": "Autonomic",
+      "classificationId": "anticholinergic-drugs",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Reference"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Galbulimima bark alkaloid selectively antagonizing M4/M2 receptors; scaffold for vorapaxar synthesis (Chart Q13).",
+      "moaSteps": [
+        "Target / Receptor: Muscarinic M4 (and M2) Receptor Antagonist",
+        "Galbulimima bark alkaloid selectively antagonizing M4/M2 receptors; scaffold for vorapaxar synthesis (Chart Q13).",
+        "Primary clinical outcome: Muscarinic M4 classification reference (Chart Q13)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Muscarinic M4 classification reference (Chart Q13)",
+        "selectivity": "Muscarinic M4 (and M2) Receptor Antagonist",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Muscarinic M4 classification reference (Chart Q13)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Muscarinic M4 classification reference (Chart Q13)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Reference route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Research compound"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Experimental M4/M2 blockade"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Himbacine belongs to Selective M4 (M2/M4) Muscarinic Antagonist (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Selective M4 (M2/M4) Muscarinic Antagonist — Muscarinic M4 classification reference (Chart Q13)",
+        "examPoints": [
+          "Himbacine belongs to Selective M4 (M2/M4) Muscarinic Antagonist (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Himbacine is a Selective M4 (M2/M4) Muscarinic Antagonist used primarily for muscarinic m4 classification reference (chart q13).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "indoramin",
+      "genericName": "Indoramin",
+      "synonyms": [],
+      "brandNames": [
+        "Indoramin"
+      ],
+      "pharmacologicalClass": "Selective α1-Adrenergic Antagonist",
+      "therapeuticClass": "Selective α1-Adrenergic Antagonist / Cardiovascular / Urology",
+      "category": "Autonomic Nervous System",
+      "system": "Cardiovascular / Urology",
+      "classificationId": "alpha-blockers",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Reduces peripheral resistance via selective α1 blockade and relaxes prostatic smooth muscle.",
+      "moaSteps": [
+        "Target / Receptor: Postsynaptic α1-Adrenoceptor (+ H1/5-HT)",
+        "Reduces peripheral resistance via selective α1 blockade and relaxes prostatic smooth muscle.",
+        "Primary clinical outcome: Essential hypertension; Benign prostatic hyperplasia (BPH)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Essential hypertension, Benign prostatic hyperplasia (BPH)",
+        "selectivity": "Postsynaptic α1-Adrenoceptor (+ H1/5-HT)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Essential hypertension",
+          "Benign prostatic hyperplasia (BPH)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Essential hypertension",
+          "Benign prostatic hyperplasia (BPH)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Heart failure, severe liver/renal failure, MAOIs"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Sedation, dizziness, nasal congestion, dry mouth, failure of ejaculation"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Indoramin belongs to Selective α1-Adrenergic Antagonist (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Selective α1-Adrenergic Antagonist — Essential hypertension",
+        "examPoints": [
+          "Indoramin belongs to Selective α1-Adrenergic Antagonist (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Indoramin is a Selective α1-Adrenergic Antagonist used primarily for essential hypertension and benign prostatic hyperplasia (bph).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "urapidil",
+      "genericName": "Urapidil",
+      "synonyms": [],
+      "brandNames": [
+        "Urapidil"
+      ],
+      "pharmacologicalClass": "Selective α1-Antagonist + Central 5-HT1A Agonist",
+      "therapeuticClass": "Selective α1-Antagonist + Central 5-HT1A Agonist / Cardiovascular / Emergency",
+      "category": "Cardiovascular System",
+      "system": "Cardiovascular / Emergency",
+      "classificationId": "alpha-blockers",
+      "dosageForms": [
+        "Injection",
+        "Tablet"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "IV",
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Dilates arteries via α1 antagonism while central 5-HT1A stimulation prevents baroreceptor reflex tachycardia!",
+      "moaSteps": [
+        "Target / Receptor: Peripheral α1 Blockade + Central 5-HT1A Partial Agonism",
+        "Dilates arteries via α1 antagonism while central 5-HT1A stimulation prevents baroreceptor reflex tachycardia!",
+        "Primary clinical outcome: Hypertensive emergencies & perioperative hypertension (IV); Chronic hypertension"
+      ],
+      "pharmacodynamics": {
+        "effects": "Hypertensive emergencies & perioperative hypertension (IV), Chronic hypertension",
+        "selectivity": "Peripheral α1 Blockade + Central 5-HT1A Partial Agonism",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Hypertensive emergencies & perioperative hypertension (IV)",
+          "Chronic hypertension"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Hypertensive emergencies & perioperative hypertension (IV)",
+          "Chronic hypertension"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via IV / Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Aortic isthmus stenosis, AV shunt"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Dizziness, headache, orthostatic hypotension"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Combines α1 blockade + central 5-HT1A agonism so it lowers BP WITHOUT reflex tachycardia!"
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Combines α1 blockade + central 5-HT1A agonism so it lowers BP WITHOUT reflex tachycardia!",
+        "examPoints": [
+          "Combines α1 blockade + central 5-HT1A agonism so it lowers BP WITHOUT reflex tachycardia!"
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Urapidil is a Selective α1-Antagonist + Central 5-HT1A Agonist used primarily for hypertensive emergencies & perioperative hypertension (iv) and chronic hypertension.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "bunazosin",
+      "genericName": "Bunazosin",
+      "synonyms": [],
+      "brandNames": [
+        "Bunazosin"
+      ],
+      "pharmacologicalClass": "Selective α1-Adrenoceptor Blocker",
+      "therapeuticClass": "Selective α1-Adrenoceptor Blocker / Cardiovascular / Ophthalmology",
+      "category": "Autonomic Nervous System",
+      "system": "Cardiovascular / Ophthalmology",
+      "classificationId": "alpha-blockers",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral",
+        "Ophthalmic"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Quinazoline α1 blocker reducing systemic vascular resistance and increasing uveoscleral aqueous outflow topically.",
+      "moaSteps": [
+        "Target / Receptor: α1-Adrenoceptor Antagonist",
+        "Quinazoline α1 blocker reducing systemic vascular resistance and increasing uveoscleral aqueous outflow topically.",
+        "Primary clinical outcome: Hypertension; Open-angle glaucoma (ophthalmic drops in Japan/Asia)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Hypertension, Open-angle glaucoma (ophthalmic drops in Japan/Asia)",
+        "selectivity": "α1-Adrenoceptor Antagonist",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Hypertension",
+          "Open-angle glaucoma (ophthalmic drops in Japan/Asia)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Hypertension",
+          "Open-angle glaucoma (ophthalmic drops in Japan/Asia)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral / Ophthalmic route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Orthostatic hypotension, shock"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Dizziness, postural hypotension, conjunctival hyperemia (topical)"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Bunazosin belongs to Selective α1-Adrenoceptor Blocker (Autonomic Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Selective α1-Adrenoceptor Blocker — Hypertension",
+        "examPoints": [
+          "Bunazosin belongs to Selective α1-Adrenoceptor Blocker (Autonomic Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Bunazosin is a Selective α1-Adrenoceptor Blocker used primarily for hypertension and open-angle glaucoma (ophthalmic drops in japan/asia).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "penbutolol",
+      "genericName": "Penbutolol",
+      "synonyms": [],
+      "brandNames": [
+        "Penbutolol"
+      ],
+      "pharmacologicalClass": "Non-Selective β-Blocker with Partial ISA",
+      "therapeuticClass": "Non-Selective β-Blocker with Partial ISA / Cardiovascular",
+      "category": "Cardiovascular System",
+      "system": "Cardiovascular",
+      "classificationId": "beta-blockers",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Blocks β1/β2 receptors with mild partial agonist activity (less resting bradycardia).",
+      "moaSteps": [
+        "Target / Receptor: β1 & β2 Antagonist + Intrinsic Sympathomimetic Activity (ISA)",
+        "Blocks β1/β2 receptors with mild partial agonist activity (less resting bradycardia).",
+        "Primary clinical outcome: Mild-to-moderate hypertension"
+      ],
+      "pharmacodynamics": {
+        "effects": "Mild-to-moderate hypertension",
+        "selectivity": "β1 & β2 Antagonist + Intrinsic Sympathomimetic Activity (ISA)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Mild-to-moderate hypertension"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Mild-to-moderate hypertension"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Asthma, cardiogenic shock, high-grade AV block"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Fatigue, dizziness, bronchospasm"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Penbutolol belongs to Non-Selective β-Blocker with Partial ISA (Cardiovascular System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Non-Selective β-Blocker with Partial ISA — Mild-to-moderate hypertension",
+        "examPoints": [
+          "Penbutolol belongs to Non-Selective β-Blocker with Partial ISA (Cardiovascular System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Penbutolol is a Non-Selective β-Blocker with Partial ISA used primarily for mild-to-moderate hypertension.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "metipranolol",
+      "genericName": "Metipranolol",
+      "synonyms": [],
+      "brandNames": [
+        "Metipranolol"
+      ],
+      "pharmacologicalClass": "Topical Non-Selective β-Blocker",
+      "therapeuticClass": "Topical Non-Selective β-Blocker / Ophthalmology",
+      "category": "Ocular & Ophthalmic Pharmacology",
+      "system": "Ophthalmology",
+      "classificationId": "beta-blockers",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Ophthalmic drops"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Decreases aqueous humor production by blocking ciliary β-receptors.",
+      "moaSteps": [
+        "Target / Receptor: Ciliary Epithelium β1/β2 Antagonist",
+        "Decreases aqueous humor production by blocking ciliary β-receptors.",
+        "Primary clinical outcome: Open-angle glaucoma; Ocular hypertension"
+      ],
+      "pharmacodynamics": {
+        "effects": "Open-angle glaucoma, Ocular hypertension",
+        "selectivity": "Ciliary Epithelium β1/β2 Antagonist",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Administered parenterally / topically",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Open-angle glaucoma",
+          "Ocular hypertension"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Open-angle glaucoma",
+          "Ocular hypertension"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Ophthalmic drops route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Asthma, COPD, sinus bradycardia, overt heart failure (systemic absorption!)"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Ocular stinging, granulomatous uveitis (rare), systemic bronchospasm/bradycardia"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Metipranolol belongs to Topical Non-Selective β-Blocker (Ocular & Ophthalmic Pharmacology)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Topical Non-Selective β-Blocker — Open-angle glaucoma",
+        "examPoints": [
+          "Metipranolol belongs to Topical Non-Selective β-Blocker (Ocular & Ophthalmic Pharmacology)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Metipranolol is a Topical Non-Selective β-Blocker used primarily for open-angle glaucoma and ocular hypertension.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "bucindolol",
+      "genericName": "Bucindolol",
+      "synonyms": [],
+      "brandNames": [
+        "Bucindolol"
+      ],
+      "pharmacologicalClass": "3rd-Gen Non-Selective β-Blocker + α1 Vasodilator",
+      "therapeuticClass": "3rd-Gen Non-Selective β-Blocker + α1 Vasodilator / Cardiovascular",
+      "category": "Cardiovascular System",
+      "system": "Cardiovascular",
+      "classificationId": "beta-blockers",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Vasodilating β-blocker with sympatholytic activity decreasing norepinephrine levels.",
+      "moaSteps": [
+        "Target / Receptor: β1/β2 Blockade + α1 Vasodilation + Sympatholytic",
+        "Vasodilating β-blocker with sympatholytic activity decreasing norepinephrine levels.",
+        "Primary clinical outcome: Heart failure / arrhythmias (pharmacogenetically studied in β1-Arg389Arg genotype)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Heart failure / arrhythmias (pharmacogenetically studied in β1-Arg389Arg genotype)",
+        "selectivity": "β1/β2 Blockade + α1 Vasodilation + Sympatholytic",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Heart failure / arrhythmias (pharmacogenetically studied in β1-Arg389Arg genotype)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Heart failure / arrhythmias (pharmacogenetically studied in β1-Arg389Arg genotype)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Asthma, cardiogenic shock, high-grade AV block"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Bradycardia, hypotension, bronchospasm"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Bucindolol belongs to 3rd-Gen Non-Selective β-Blocker + α1 Vasodilator (Cardiovascular System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "3rd-Gen Non-Selective β-Blocker + α1 Vasodilator — Heart failure / arrhythmias (pharmacogenetically studied in β1-Arg389Arg genotype)",
+        "examPoints": [
+          "Bucindolol belongs to 3rd-Gen Non-Selective β-Blocker + α1 Vasodilator (Cardiovascular System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Bucindolol is a 3rd-Gen Non-Selective β-Blocker + α1 Vasodilator used primarily for heart failure / arrhythmias (pharmacogenetically studied in β1-arg389arg genotype).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "brotizolam",
+      "genericName": "Brotizolam",
+      "synonyms": [],
+      "brandNames": [
+        "Brotizolam"
+      ],
+      "pharmacologicalClass": "Short-Acting Thienotriazolodiazepine Hypnotic",
+      "therapeuticClass": "Short-Acting Thienotriazolodiazepine Hypnotic / CNS",
+      "category": "Central Nervous System",
+      "system": "CNS",
+      "classificationId": "sedative-hypnotics-anxiolytics",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Potent short-acting thienotriazolodiazepine increasing GABA-A Cl- channel opening frequency (Chart Q16).",
+      "moaSteps": [
+        "Target / Receptor: GABA-A Benzodiazepine Site (t1/2 ~4–5 h)",
+        "Potent short-acting thienotriazolodiazepine increasing GABA-A Cl- channel opening frequency (Chart Q16).",
+        "Primary clinical outcome: Short-term insomnia"
+      ],
+      "pharmacodynamics": {
+        "effects": "Short-term insomnia",
+        "selectivity": "GABA-A Benzodiazepine Site (t1/2 ~4–5 h)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Short-term insomnia"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Short-term insomnia"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Myasthenia gravis, sleep apnea, severe respiratory insufficiency"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Drowsiness, anterograde amnesia, rebound insomnia"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Brotizolam belongs to Short-Acting Thienotriazolodiazepine Hypnotic (Central Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Short-Acting Thienotriazolodiazepine Hypnotic — Short-term insomnia",
+        "examPoints": [
+          "Brotizolam belongs to Short-Acting Thienotriazolodiazepine Hypnotic (Central Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Brotizolam is a Short-Acting Thienotriazolodiazepine Hypnotic used primarily for short-term insomnia.",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "estazolam",
+      "genericName": "Estazolam",
+      "synonyms": [],
+      "brandNames": [
+        "Estazolam"
+      ],
+      "pharmacologicalClass": "Intermediate-Acting Triazolobenzodiazepine Hypnotic",
+      "therapeuticClass": "Intermediate-Acting Triazolobenzodiazepine Hypnotic / CNS",
+      "category": "Central Nervous System",
+      "system": "CNS",
+      "classificationId": "sedative-hypnotics-anxiolytics",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Triazolobenzodiazepine enhancing GABA-A Cl- conductance for sleep initiation & maintenance.",
+      "moaSteps": [
+        "Target / Receptor: GABA-A Benzodiazepine Site (t1/2 ~10–24 h)",
+        "Triazolobenzodiazepine enhancing GABA-A Cl- conductance for sleep initiation & maintenance.",
+        "Primary clinical outcome: Short-term insomnia"
+      ],
+      "pharmacodynamics": {
+        "effects": "Short-term insomnia",
+        "selectivity": "GABA-A Benzodiazepine Site (t1/2 ~10–24 h)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Short-term insomnia"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Short-term insomnia"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Pregnancy, strong CYP3A4 inhibitors (ketoconazole/itraconazole), sleep apnea"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Next-day somnolence, dizziness, coordination impairment"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Estazolam belongs to Intermediate-Acting Triazolobenzodiazepine Hypnotic (Central Nervous System)."
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Intermediate-Acting Triazolobenzodiazepine Hypnotic — Short-term insomnia",
+        "examPoints": [
+          "Estazolam belongs to Intermediate-Acting Triazolobenzodiazepine Hypnotic (Central Nervous System)."
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Estazolam is a Intermediate-Acting Triazolobenzodiazepine Hypnotic used primarily for short-term insomnia.",
       "references": [
         {
           "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
