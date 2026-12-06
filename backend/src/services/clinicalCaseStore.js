@@ -1088,6 +1088,8 @@ Return ONLY valid JSON matching this schema:
   return fallbackCase;
 }
 
+let dailyGenInFlight = null;
+
 async function ensureTodayCase() {
   const today = todayDateStr();
   let cases = await listCases();
