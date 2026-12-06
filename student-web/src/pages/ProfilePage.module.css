@@ -1,5 +1,21 @@
-.page { min-height: 100vh; width: 100%; display: flex; flex-direction: column; }
-.container { max-width: 960px; margin: 0 auto; padding: clamp(16px, 2.5vw, 28px) clamp(14px, 3vw, 24px) 56px; width: 100%; box-sizing: border-box; flex: 1; }
+.page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #F4F7FA;
+}
+:global(html.dark) .page {
+  background: #0B1324;
+}
+.container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(16px, 2.5vw, 28px) clamp(14px, 3vw, 24px) 56px;
+  width: 100%;
+  box-sizing: border-box;
+  flex: 1;
+}
 
 /* ── Header ── */
 .header {
@@ -190,7 +206,247 @@
 .avatarMetaItem { flex: 1; text-align: center; }
 .avatarMetaVal { display: block; font-size: 15px; font-weight: 900; color: var(--bg-card-solid); line-height: 1; margin-bottom: 4px; }
 .avatarMetaLabel { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.8px; }
-.avatarMetaDivider { width: 1px; height: 32px; background: rgba(255,255,255,0.15); }
+/* ── Unified Flagship Profile & Super Admin Hero Banner ── */
+.heroBanner {
+  position: relative;
+  background: linear-gradient(135deg, #0D3B66 0%, #0E6BA8 52%, #0D9488 100%);
+  border-radius: 24px;
+  padding: 24px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px -12px rgba(10, 49, 84, 0.35);
+  color: #FFFFFF;
+}
+.heroGridOverlay {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+.heroMainRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+}
+.heroLeftVisual {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.heroShieldBadge {
+  width: 58px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(94, 234, 212, 0.16));
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 8px 24px rgba(13, 148, 136, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  backdrop-filter: blur(10px);
+}
+.heroAvatarWrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.heroAvatarCircle {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 4px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 900;
+  color: #FFFFFF;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+.heroPhotoPill {
+  margin-top: -12px;
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(10, 49, 84, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.heroPhotoPill:hover {
+  background: #0A3154;
+}
+.heroIdentityCol {
+  flex: 1;
+  min-width: 240px;
+}
+.heroNameRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.heroName {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.heroEmail {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  color: #E0F2FE;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  word-break: break-all;
+}
+.heroAdminActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.heroAdminPrimaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(135deg, #FBBF24 0%, #F97316 100%);
+  color: #0F172A;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 9px 18px;
+  border-radius: 12px;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.heroAdminPrimaryBtn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+.heroAdminSecondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 12px;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+}
+.heroAdminSecondaryBtn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.heroStatStrip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+}
+.heroStatTile {
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 12px 10px;
+  text-align: center;
+  color: #FFFFFF;
+}
+.heroStatVal {
+  display: block;
+  font-size: 15px;
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1.2;
+}
+.heroStatLabel {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #BAE6FD;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+/* ── Responsive Grids ── */
+.twoColGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+  align-items: start;
+}
+.twoColGrid > .card,
+.opsCol > .card {
+  margin-bottom: 0;
+}
+.opsCol {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.kpiSixGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1024px) {
+  .twoColGrid {
+    grid-template-columns: 1fr;
+  }
+  .kpiSixGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .heroStatStrip {
+    grid-template-columns: 1fr;
+  }
+  .kpiSixGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.spin {
+  animation: spinAnim 0.9s linear infinite;
+}
+@keyframes spinAnim {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 
 /* ── Cards ── */
 .card {
@@ -312,16 +568,35 @@
 .divider { height: 1px; background: rgba(99,102,241,0.07); }
 
 /* ── Quick Access ── */
-.quickGrid { display: flex; flex-direction: column; gap: 4px; }
+.quickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .quickGrid {
+    grid-template-columns: 1fr;
+  }
+}
 .quickItem {
-  display: flex; align-items: center; gap: 14px;
-  padding: 12px 8px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px;
   border-radius: 14px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
   text-decoration: none;
   transition: all 0.2s;
   color: inherit;
 }
-.quickItem:hover { background: rgba(99,102,241,0.05); }
+:global(html.dark) .quickItem {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.quickItem:hover {
+  background: #F0FDFA;
+  border-color: #99F6E4;
+  transform: translateY(-1px);
+}
 .quickIcon {
   width: 40px; height: 40px; border-radius: 12px;
   display: flex; align-items: center; justify-content: center;

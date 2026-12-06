@@ -6,16 +6,31 @@ import { getStats as getRevisionStats, getWeakSubjects } from '../lib/revisionEn
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import WinnerCertificate from '../components/WinnerCertificate';
+import { ALL_SUBJECTS } from '../data/subjectData';
 import {
   ChevronLeft, User, Mail, Shield, Calendar, LogOut,
   CheckCircle, Crown, Clock, BookOpen, Brain,
   Trophy, Flame, BarChart2, ArrowRight, Bell,
-  Lock, Zap, Target, Award, ChevronRight, Settings,
+  Lock, Zap, Target, Award, ChevronRight,
   KeyRound, Check, AlertCircle, Eye, EyeOff, Camera,
   Phone, Hash, GraduationCap, MonitorSmartphone, Trash2,
   Send, MessageCircle, Megaphone, RefreshCw, Ticket, Stethoscope, FileCheck2, Sparkles
 } from 'lucide-react';
 import styles from './ProfilePage.module.css';
+
+const SUBJECT_TITLE_MAP = Object.fromEntries(ALL_SUBJECTS.map((s) => [s.id, s.title]));
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function formatAttemptTitle(att) {
+  const subj = att?.subject_title || SUBJECT_TITLE_MAP[att?.subject_id] || (UUID_RE.test(String(att?.subject_id || '')) ? '' : att?.subject_id);
+  const top = att?.topic_title || (UUID_RE.test(String(att?.topic_id || '')) ? '' : att?.topic_id);
+  if (subj && top && subj !== top) return `${subj} • ${top}`;
+  return subj || top || 'Practice Quiz';
+}
+
+function fixMaintenanceTypo(text) {
+  return String(text || '').replace(/MAINTANANCE/gi, (m) => (m === m.toUpperCase() ? 'MAINTENANCE' : 'Maintenance'));
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
 const DEVICE_SESSION_KEY = 'samu_device_session_id';
@@ -44,6 +59,7 @@ export default function ProfilePage() {
   const { user, profile, subscription, subscriptionState, isSubscribed, signOut, updatePassword, reauthenticateForPassword, updateUserProfile } = useAuth();
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const fileInputRef = useRef(null);
 
   const isSuper = user?.email?.toLowerCase() === 'mohd6396889713@gmail.com' || profile?.role === 'admin' || profile?.isSuperAdmin;
@@ -152,7 +168,7 @@ export default function ProfilePage() {
   }, [user?.id]);
 
   useEffect(() => {
-    loadFullProfile();
+    Promise.resolve().then(() => loadFullProfile());
   }, [loadFullProfile]);
 
   // Avatar Upload
@@ -345,7 +361,7 @@ export default function ProfilePage() {
         body: JSON.stringify(notificationId ? { notificationId } : {}),
       });
       await loadFullProfile();
-    } catch {}
+    } catch { /* ignore */ }
     finally {
       setNotifLoading(false);
     }
@@ -463,7 +479,7 @@ export default function ProfilePage() {
           body: JSON.stringify({}),
         });
       }
-    } catch {}
+    } catch { /* ignore */ }
     await signOut();
     navigate('/login');
   };
@@ -516,7 +532,7 @@ export default function ProfilePage() {
               gap: 6,
               padding: '8px 14px',
               borderRadius: 10,
-              background: 'linear-gradient(135deg, #0A3154, #0D3B66)',
+              background: 'linear-gradient(135deg, #0E6BA8, #0D9488)',
               color: '#FFFFFF',
               fontSize: 13,
               fontWeight: 800,
@@ -534,8 +550,8 @@ export default function ProfilePage() {
               padding: '8px 14px',
               borderRadius: 10,
               background: '#F0FDFA',
-              border: '1px solid #99F6E4',
-              color: '#0A3154',
+              border: '1px solid #5EEAD4',
+              color: '#0F766E',
               textDecoration: 'none',
               fontSize: 13,
               fontWeight: 800,
@@ -560,103 +576,100 @@ export default function ProfilePage() {
           </Link>
         </div>
 
-        {/* ── Super Admin Control Card ── */}
-        {isSuper && (
-          <div className={styles.adminControlCard}>
-            <div className={styles.adminCardHeader}>
-              <div className={styles.adminCardTitleBlock}>
-                <Shield size={22} color="#FBBF24" />
-                <span className={styles.adminCardTitle}>Super Admin Control Center</span>
+        {/* ── Unified Flagship Profile & Super Admin Hero Banner ── */}
+        <section className={styles.heroBanner}>
+          <div className={styles.heroGridOverlay} />
+          <div className={styles.heroMainRow}>
+            <div className={styles.heroLeftVisual}>
+              <div className={styles.heroShieldBadge} aria-hidden="true">
+                <Stethoscope size={24} color="#5EEAD4" />
+                <span style={{ fontSize: 9, fontWeight: 900, letterSpacing: '0.08em', color: '#E0F2FE', marginTop: 3 }}>
+                  MD ID
+                </span>
               </div>
-              <span className={styles.superAdminBadge}>★ Super Admin</span>
-            </div>
-            <p className={styles.adminCardDesc}>
-              Welcome, <strong>Sameer Ahmad</strong>! Full platform administrative authority is enabled. Manage users, subscription pricing/days, payment verification, courses, and MCQs.
-            </p>
-            <div className={styles.adminBtnRow}>
-              <Link to="/admin" className={styles.adminLaunchBtn}>
-                <Zap size={16} /> Open Admin Control Panel <ArrowRight size={14} />
-              </Link>
-              <Link to="/home" className={styles.adminSecondaryBtn}>
-                <BookOpen size={15} /> Student Mode View
-              </Link>
-            </div>
-          </div>
-        )}
 
-        {/* ── Hero Avatar Card ── */}
-        <div className={styles.avatarCard}>
-          <div className={styles.avatarBg} />
-          <div className={styles.avatarTopRow}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div
-                className={styles.avatarCircle}
-                onClick={() => fileInputRef.current?.click()}
-                style={{ cursor: 'pointer', position: 'relative', overflow: 'hidden' }}
-                title="Click to change profile photo"
-              >
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  initials
+              <div className={styles.heroAvatarWrap}>
+                <div
+                  className={styles.heroAvatarCircle}
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Click to change profile photo"
+                >
+                  {avatarUrl && !avatarFailed ? (
+                    <img
+                      src={avatarUrl}
+                      alt={name}
+                      onError={() => setAvatarFailed(true)}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    initials
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={profileSaving}
+                  className={styles.heroPhotoPill}
+                >
+                  <Camera size={12} />
+                  <span>{profileSaving ? 'Saving...' : 'Change Photo'}</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => { setAvatarFailed(false); handleAvatarUpload(e); }}
+                  style={{ display: 'none' }}
+                />
+              </div>
+            </div>
+
+            <div className={styles.heroIdentityCol}>
+              <div className={styles.heroNameRow}>
+                <h2 className={styles.heroName}>{name}</h2>
+                {isSuper ? (
+                  <span className={styles.superAdminBadge}>★ SUPER ADMIN</span>
+                ) : role === 'admin' && (
+                  <span className={styles.adminBadge}><Shield size={12} /> Admin</span>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={profileSaving}
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 6,
-                  padding: '7px 12px', borderRadius: 999,
-                  background: 'rgba(255,255,255,0.18)', border: '1px solid rgba(255,255,255,0.35)',
-                  color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer'
-                }}
-              >
-                <Camera size={14} />
-                <span>{profileSaving ? 'Saving...' : 'Change Photo'}</span>
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarUpload}
-                style={{ display: 'none' }}
-              />
-            </div>
-            {isSuper ? (
-              <span className={styles.superAdminBadge}><Crown size={12} /> Super Admin</span>
-            ) : role === 'admin' && (
-              <span className={styles.adminBadge}><Shield size={12} /> Admin</span>
-            )}
-          </div>
-          <div className={styles.avatarInfo}>
-            <h2 className={styles.avatarName}>{name}</h2>
-            <p className={styles.avatarEmail}><Mail size={13} /> {email}</p>
-          </div>
-          <div className={styles.avatarMeta}>
-            <div className={styles.avatarMetaItem}>
-              <span className={styles.avatarMetaVal}>{courseYear || 'SAMU'}</span>
-              <span className={styles.avatarMetaLabel}>{courseYear ? 'Course Year' : 'University'}</span>
-            </div>
-            <div className={styles.avatarMetaDivider} />
-            <div className={styles.avatarMetaItem}>
-              <span className={styles.avatarMetaVal}>{hemisId || role}</span>
-              <span className={styles.avatarMetaLabel}>{hemisId ? 'HEMIS ID' : 'Account Type'}</span>
-            </div>
-            <div className={styles.avatarMetaDivider} />
-            <div className={styles.avatarMetaItem}>
-              <span className={styles.avatarMetaVal}>{isSuper ? '✓ Lifetime VIP' : effectiveSubStatus}</span>
-              <span className={styles.avatarMetaLabel}>Subscription</span>
+              <p className={styles.heroEmail}><Mail size={14} /> {email}</p>
+
+              {isSuper && (
+                <div className={styles.heroAdminActions}>
+                  <Link to="/admin" className={styles.heroAdminPrimaryBtn}>
+                    <Zap size={15} /> Open Admin Control Panel <ArrowRight size={14} />
+                  </Link>
+                  <Link to="/home" className={styles.heroAdminSecondaryBtn}>
+                    <BookOpen size={15} /> Student Mode View
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
-        </div>
+
+          <div className={styles.heroStatStrip}>
+            <div className={styles.heroStatTile}>
+              <span className={styles.heroStatVal}>{courseYear || 'SAMU'}</span>
+              <span className={styles.heroStatLabel}>{courseYear ? 'Course Year' : 'University'}</span>
+            </div>
+            <div className={styles.heroStatTile}>
+              <span className={styles.heroStatVal}>{isSuper ? 'Super Admin' : (hemisId || role)}</span>
+              <span className={styles.heroStatLabel}>{isSuper ? 'Account Type' : (hemisId ? 'HEMIS ID' : 'Account Type')}</span>
+            </div>
+            <div className={styles.heroStatTile}>
+              <span className={styles.heroStatVal}>{isSuper ? '✓ Lifetime VIP' : effectiveSubStatus}</span>
+              <span className={styles.heroStatLabel}>Subscription</span>
+            </div>
+          </div>
+        </section>
 
         {/* ── AI Medical CV & Resume Studio Card (Prominent Profile Placement) ── */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #0A3154 0%, #0D3B66 52%, #0D9488 100%)',
-            borderRadius: 22,
-            padding: '18px 22px',
+            background: 'linear-gradient(135deg, #0D3B66 0%, #0D9488 100%)',
+            borderRadius: 18,
+            padding: '20px 22px',
             marginBottom: 20,
             color: '#FFFFFF',
             display: 'flex',
@@ -665,7 +678,7 @@ export default function ProfilePage() {
             gap: 16,
             flexWrap: 'wrap',
             boxShadow: '0 10px 28px -10px rgba(13, 148, 136, 0.38)',
-            border: '1px solid rgba(94, 234, 212, 0.25)',
+            border: '1px solid rgba(94, 234, 212, 0.28)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 240 }}>
@@ -676,6 +689,7 @@ export default function ProfilePage() {
                 borderRadius: 14,
                 background: 'rgba(255, 255, 255, 0.16)',
                 border: '1px solid rgba(255, 255, 255, 0.28)',
+                boxShadow: '0 0 18px rgba(94, 234, 212, 0.35)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -688,7 +702,7 @@ export default function ProfilePage() {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 16, fontWeight: 900, letterSpacing: '-0.01em' }}>
+                <span style={{ fontSize: 18, fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.01em' }}>
                   AI Medical CV &amp; Resume Builder
                 </span>
                 <span
@@ -697,15 +711,15 @@ export default function ProfilePage() {
                     fontWeight: 900,
                     padding: '2px 8px',
                     borderRadius: 999,
-                    background: 'rgba(94, 234, 212, 0.22)',
-                    border: '1px solid rgba(94, 234, 212, 0.5)',
-                    color: '#CCFBF1',
+                    background: 'rgba(251, 191, 36, 0.2)',
+                    border: '1px solid rgba(252, 211, 77, 0.4)',
+                    color: '#FDE68A',
                   }}
                 >
                   AI COPILOT
                 </span>
               </div>
-              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#BAE6FD', lineHeight: 1.45 }}>
+              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#E0F2FE', lineHeight: 1.45 }}>
                 Create ATS-friendly MBBS, USMLE, PLAB &amp; clinical rotation CVs in English, Hindi, Hinglish, Urdu or Russian. Export PDF &amp; DOCX.
               </p>
             </div>
@@ -717,12 +731,12 @@ export default function ProfilePage() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 7,
-              padding: '10px 18px',
+              padding: '10px 20px',
               borderRadius: 12,
               background: '#FFFFFF',
               color: '#0A3154',
               fontSize: 13,
-              fontWeight: 900,
+              fontWeight: 800,
               textDecoration: 'none',
               boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)',
               whiteSpace: 'nowrap',
@@ -732,6 +746,8 @@ export default function ProfilePage() {
             <ArrowRight size={15} color="#0D9488" />
           </Link>
         </div>
+
+        <div className={styles.twoColGrid}>
 
         {/* ═══════════════════════════════════════════════════════
             1. PERSONAL ACCOUNT DETAILS
@@ -1019,6 +1035,7 @@ export default function ProfilePage() {
             </div>
           )}
         </div>
+        </div>
 
         {/* ═══════════════════════════════════════════════════════
             3. LEARNING PROGRESS & QUIZ PERFORMANCE (COMBINED)
@@ -1032,7 +1049,7 @@ export default function ProfilePage() {
             </Link>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: 10, marginBottom: 16 }}>
+          <div className={styles.kpiSixGrid}>
             <div style={{ padding: 14, borderRadius: 14, background: '#EFF6FF', border: '1px solid #BFDBFE' }}>
               <div style={{ fontSize: 11, fontWeight: 800, color: '#1D4ED8', textTransform: 'uppercase' }}>Attempted</div>
               <div style={{ fontSize: 22, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>{totalAttempted}</div>
@@ -1069,13 +1086,21 @@ export default function ProfilePage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {recentAttempts.slice(0, 5).map((att) => {
                   const pct = att.total_questions > 0 ? Math.round((att.correct_count / att.total_questions) * 100) : 0;
+                  const passed = pct >= 60;
                   return (
-                    <div key={att.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 12.5 }}>
+                    <div key={att.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 12.5 }}>
                       <div>
-                        <strong style={{ color: '#0F172A' }}>{att.subject_id || 'Practice Quiz'}</strong>
+                        <strong style={{ color: '#0F172A' }}>{formatAttemptTitle(att)}</strong>
                         <span style={{ color: '#64748B', marginLeft: 8 }}>{new Date(att.created_at).toLocaleDateString()}</span>
                       </div>
-                      <span style={{ fontWeight: 800, color: pct >= 60 ? '#059669' : '#DC2626' }}>
+                      <span style={{
+                        fontWeight: 800,
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        background: passed ? '#ECFDF5' : '#FFF1F2',
+                        color: passed ? '#047857' : '#E11D48',
+                        whiteSpace: 'nowrap',
+                      }}>
                         {att.correct_count}/{att.total_questions} ({pct}%)
                       </span>
                     </div>
@@ -1103,297 +1128,163 @@ export default function ProfilePage() {
         </div>
 
         {/* ═══════════════════════════════════════════════════════
-            4. DEVICE MANAGEMENT
+            CLINICAL CASE PROGRESS & CERTIFICATES (2-COLUMN GRID)
            ═══════════════════════════════════════════════════════ */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <MonitorSmartphone size={18} color="#0EA5E9" />
-            <span>4. Device Management (Single-Device Active Lock)</span>
-            {devices.length > 1 && (
-              <button
-                type="button"
-                disabled={deviceLoading}
-                onClick={handleLogoutOtherDevices}
-                style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 8, border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
-              >
-                Logout Other Devices
-              </button>
-            )}
-          </div>
+        <div className={styles.twoColGrid}>
+          {clinicalProgress ? (
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <Stethoscope size={18} color="#0F766E" />
+                <span>Clinical Case Progress &amp; Achievements</span>
+                <Link to="/clinical-case" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#0F766E', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Case of the Day <ArrowRight size={12} />
+                </Link>
+              </div>
 
-          {deviceMsg && (
-            <div style={{ padding: '8px 12px', borderRadius: 10, background: '#EFF6FF', color: '#1E40AF', fontSize: 12.5, fontWeight: 700, marginBottom: 12 }}>
-              {deviceMsg}
-            </div>
-          )}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginBottom: 14 }}>
+                {[
+                  { label: 'Completed', val: `${clinicalProgress.totalCompleted}/${clinicalProgress.totalAttempted}` },
+                  { label: 'Avg Accuracy', val: `${clinicalProgress.averageAccuracy}%` },
+                  { label: 'Highest Score', val: `${clinicalProgress.highestScore}` },
+                  { label: 'Daily Streak', val: `${clinicalProgress.currentStreak}d (Best ${clinicalProgress.longestStreak}d)` },
+                  { label: 'Best Specialty', val: clinicalProgress.bestSpecialty },
+                  { label: 'Needs Focus', val: clinicalProgress.needsImprovement },
+                ].map((st) => (
+                  <div key={st.label} style={{ background: '#F0FDFA', border: '1px solid #CCFBF1', borderRadius: 12, padding: '9px 11px' }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0F766E' }}>{st.label}</div>
+                    <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginTop: 2 }}>{st.val}</div>
+                  </div>
+                ))}
+              </div>
 
-          {devices.length === 0 ? (
-            <div style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
-              No active session records found in database yet.
+              {(clinicalProgress.achievements || []).length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                  {clinicalProgress.achievements.map((b) => (
+                    <span
+                      key={b.badgeKey}
+                      title={b.badgeDescription}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 5,
+                        padding: '5px 11px', borderRadius: 999,
+                        background: '#FEF3C7', color: '#92400E',
+                        fontSize: 11.5, fontWeight: 800, border: '1px solid #FDE68A',
+                      }}
+                    >
+                      <Award size={13} /> {b.badgeTitle}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700, color: '#334155', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={clinicalProgress.reminderEnabled !== false}
+                  onChange={async (e) => {
+                    const nextVal = e.target.checked;
+                    setClinicalProgress((prev) => ({ ...prev, reminderEnabled: nextVal }));
+                    try {
+                      const token = await getToken();
+                      await fetch(`${API_BASE_URL}/api/clinical-cases/my/preferences`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                        body: JSON.stringify({ reminderEnabled: nextVal }),
+                      });
+                    } catch { /* ignore */ }
+                  }}
+                />
+                <span>Receive daily Case of the Day notifications</span>
+              </label>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {devices.map((d) => {
-                const isThisDevice = currentLocalSid && d.device_id === currentLocalSid;
-                return (
-                  <div key={d.id || d.device_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderRadius: 14, background: isThisDevice ? '#F0FDF4' : '#F8FAFC', border: `1px solid ${isThisDevice ? '#BBF7D0' : '#E2E8F0'}` }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>
-                        <span>Session {String(d.device_id).slice(0, 14)}…</span>
-                        {isThisDevice && (
-                          <span style={{ fontSize: 10, fontWeight: 900, background: '#10B981', color: '#fff', padding: '2px 8px', borderRadius: 999 }}>
-                            THIS DEVICE
-                          </span>
-                        )}
-                      </div>
-                      <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 3 }}>
-                        Last active: {d.last_login ? new Date(d.last_login).toLocaleString() : 'Active'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={deviceLoading}
-                      onClick={() => handleRemoveDevice(d.device_id)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 10, border: '1px solid #FECACA', background: '#fff', color: '#DC2626', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
-                    >
-                      <Trash2 size={13} />
-                      <span>{isThisDevice ? 'Sign Out' : 'Revoke'}</span>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* ═══════════════════════════════════════════════════════
-            5. HELP DESK & SUPPORT
-           ═══════════════════════════════════════════════════════ */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <Ticket size={18} color="#F43F5E" />
-            <span>5. Help Desk & Support</span>
-            <Link to="/help" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#F43F5E', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              Full Help Desk <ArrowRight size={12} />
-            </Link>
-          </div>
-
-          {ticketMsg && (
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: '#ECFDF5', color: '#065F46', fontSize: 12.5, fontWeight: 700, marginBottom: 12 }}>
-              {ticketMsg}
-            </div>
-          )}
-          {ticketErr && (
-            <div style={{ padding: '10px 12px', borderRadius: 10, background: '#FEF2F2', color: '#991B1B', fontSize: 12.5, fontWeight: 700, marginBottom: 12 }}>
-              {ticketErr}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmitTicket} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <input
-                type="text"
-                value={ticketTitle}
-                onChange={(e) => setTicketTitle(e.target.value)}
-                placeholder="Ticket subject (e.g. Payment verification, Question issue)"
-                style={{ flex: 2, minWidth: 200, padding: '9px 12px', borderRadius: 10, border: '1.5px solid #CBD5E1', fontSize: 13 }}
-              />
-              <select
-                value={ticketCategory}
-                onChange={(e) => setTicketCategory(e.target.value)}
-                style={{ flex: 1, minWidth: 150, padding: '9px 12px', borderRadius: 10, border: '1.5px solid #CBD5E1', fontSize: 13, background: '#fff' }}
-              >
-                <option value="General Support">General Support</option>
-                <option value="Payment Issue">Payment Issue</option>
-                <option value="Login Problem">Login Problem</option>
-                <option value="Technical Bug">Technical Bug</option>
-                <option value="Content Correction">Content Correction</option>
-              </select>
-            </div>
-            <textarea
-              rows={2}
-              value={ticketDesc}
-              onChange={(e) => setTicketDesc(e.target.value)}
-              placeholder="Describe your issue or question..."
-              style={{ width: '100%', padding: '9px 12px', borderRadius: 10, border: '1.5px solid #CBD5E1', fontSize: 13 }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-              <a href="https://t.me/mrx4u" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0284C7', textDecoration: 'none' }}>
-                <MessageCircle size={15} /> Direct Telegram Support (@mrx4u)
-              </a>
-              <button
-                type="submit"
-                disabled={ticketSubmitting}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', borderRadius: 10, border: 'none', background: '#E11D48', color: '#fff', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}
-              >
-                <Send size={14} />
-                <span>{ticketSubmitting ? 'Submitting...' : 'Submit Ticket'}</span>
-              </button>
-            </div>
-          </form>
-
-          {tickets.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>Your Recent Tickets</div>
-              {tickets.slice(0, 5).map((t) => (
-                <div key={t.id} style={{ padding: '10px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 12.5 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <strong style={{ color: '#0F172A' }}>{t.title || t.category}</strong>
-                    <span style={{
-                      fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 999,
-                      background: t.status === 'RESOLVED' ? '#D1FAE5' : '#FEF3C7',
-                      color: t.status === 'RESOLVED' ? '#065F46' : '#92400E',
-                    }}>
-                      {t.status}
-                    </span>
-                  </div>
-                  <div style={{ color: '#475569', marginTop: 4 }}>{t.description}</div>
-                  {t.admin_notes && (
-                    <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 8, background: '#EEF2FF', color: '#3730A3', fontSize: 12, fontWeight: 600 }}>
-                      Admin Reply: {t.admin_notes}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* ═══════════════════════════════════════════════════════
-            6. NOTIFICATIONS & ANNOUNCEMENTS
-           ═══════════════════════════════════════════════════════ */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <Bell size={18} color="#F59E0B" />
-            <span>6. Notifications & Announcements</span>
-            {unreadNotifCount > 0 && (
-              <button
-                type="button"
-                disabled={notifLoading}
-                onClick={() => handleMarkNotificationsRead()}
-                style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#1E40AF', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
-              >
-                Mark All Read ({unreadNotifCount})
-              </button>
-            )}
-          </div>
-
-          {announcement && (
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 14, background: 'linear-gradient(135deg, #EEF2FF, #E0F2FE)', border: '1px solid #BFDBFE', marginBottom: 12 }}>
-              <Megaphone size={18} color="#1D4ED8" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase' }}>Official Announcement</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: '#0F172A', marginTop: 2 }}>{announcement}</div>
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <Stethoscope size={18} color="#0F766E" />
+                <span>Clinical Case Progress &amp; Achievements</span>
+                <Link to="/clinical-case" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#0F766E', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Case of the Day <ArrowRight size={12} />
+                </Link>
+              </div>
+              <div style={{ fontSize: 13, color: '#64748B', padding: '8px 0' }}>
+                Complete today&apos;s Clinical Case to start tracking specialty accuracy and diagnostic streaks.
               </div>
             </div>
           )}
 
-          {notifications.length === 0 ? (
-            <div style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
-              No personal notifications yet. Payment updates, subscription alerts, and expiry reminders appear here.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {notifications.slice(0, 10).map((n) => (
-                <div
-                  key={n.id}
-                  style={{
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12,
-                    padding: '10px 12px', borderRadius: 12,
-                    background: n.is_read ? '#F8FAFC' : '#FEFCE8',
-                    border: `1px solid ${n.is_read ? '#E2E8F0' : '#FDE68A'}`,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 800, color: '#0F172A' }}>
-                      {!n.is_read && <span style={{ color: '#D97706', marginRight: 6 }}>●</span>}
-                      {n.title}
-                    </div>
-                    <div style={{ fontSize: 12.5, color: '#475569', marginTop: 3 }}>{n.body}</div>
-                    <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>{new Date(n.created_at).toLocaleString()}</div>
-                  </div>
-                  {!n.is_read && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkNotificationsRead(n.id)}
-                      style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
-                    >
-                      Mark Read
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* ═══════════════════════════════════════════════════════
-            CLINICAL CASE PROGRESS & ACHIEVEMENTS
-           ═══════════════════════════════════════════════════════ */}
-        {clinicalProgress && (
+          {/* Certificates */}
           <div className={styles.card}>
             <div className={styles.cardHeader}>
-              <Stethoscope size={18} color="#0F766E" />
-              <span>Clinical Case Progress & Achievements</span>
-              <Link to="/clinical-case" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#0F766E', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                Case of the Day <ArrowRight size={12} />
+              <Award size={18} color="#D97706" />
+              <span>Certificates ({certificates.length})</span>
+              <Link to="/battle" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#EA580C', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                Quiz Battle <ArrowRight size={12} />
               </Link>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginBottom: 14 }}>
-              {[
-                { label: 'Completed', val: `${clinicalProgress.totalCompleted}/${clinicalProgress.totalAttempted}` },
-                { label: 'Avg Accuracy', val: `${clinicalProgress.averageAccuracy}%` },
-                { label: 'Highest Score', val: `${clinicalProgress.highestScore}` },
-                { label: 'Daily Streak', val: `${clinicalProgress.currentStreak}d (Best ${clinicalProgress.longestStreak}d)` },
-                { label: 'Best Specialty', val: clinicalProgress.bestSpecialty },
-                { label: 'Needs Focus', val: clinicalProgress.needsImprovement },
-              ].map((st) => (
-                <div key={st.label} style={{ background: '#F0FDFA', border: '1px solid #CCFBF1', borderRadius: 12, padding: '9px 11px' }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0F766E' }}>{st.label}</div>
-                  <div style={{ fontSize: 14, fontWeight: 900, color: '#0F172A', marginTop: 2 }}>{st.val}</div>
-                </div>
-              ))}
-            </div>
-
-            {(clinicalProgress.achievements || []).length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-                {clinicalProgress.achievements.map((b) => (
-                  <span
-                    key={b.badgeKey}
-                    title={b.badgeDescription}
+            {certificates.length === 0 ? (
+              <div style={{ fontSize: 13, color: '#64748B', padding: '8px 0' }}>
+                No certificates earned yet. Win <strong>Rank #1</strong> in any Multiplayer Quiz Battle to unlock your official Winner Certificate!
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {certificates.map((cert) => (
+                  <div
+                    key={cert.id}
                     style={{
-                      display: 'inline-flex', alignItems: 'center', gap: 5,
-                      padding: '5px 11px', borderRadius: 999,
-                      background: '#FEF3C7', color: '#92400E',
-                      fontSize: 11.5, fontWeight: 800, border: '1px solid #FDE68A',
+                      padding: '12px 14px',
+                      borderRadius: 14,
+                      background: 'linear-gradient(135deg, #FFFBEB, #FFF7ED)',
+                      border: '1px solid #FCD34D',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 10,
                     }}
                   >
-                    <Award size={13} /> {b.badgeTitle}
-                  </span>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 800, color: '#78350F', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Trophy size={15} color="#D97706" /> {cert.battleName || 'Quiz Battle Champion'}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#92400E', marginTop: 3 }}>
+                        {cert.subjectTitle} · Score: <strong>{cert.score} pts</strong> ({cert.accuracy}%) · Code: <code>{cert.roomCode}</code>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCert(cert)}
+                      style={{
+                        padding: '7px 13px',
+                        borderRadius: 10,
+                        border: 'none',
+                        background: '#D97706',
+                        color: '#FFFFFF',
+                        fontSize: 12,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      View Certificate
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
+          </div>
+        </div>
 
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700, color: '#334155', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={clinicalProgress.reminderEnabled !== false}
-                onChange={async (e) => {
-                  const nextVal = e.target.checked;
-                  setClinicalProgress((prev) => ({ ...prev, reminderEnabled: nextVal }));
-                  try {
-                    const token = await getToken();
-                    await fetch(`${API_BASE_URL}/api/clinical-cases/my/preferences`, {
-                      method: 'PUT',
-                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                      body: JSON.stringify({ reminderEnabled: nextVal }),
-                    });
-                  } catch {}
-                }}
-              />
-              <span>Receive daily Case of the Day notifications</span>
-            </label>
+        {selectedCert && (
+          <div
+            onClick={() => setSelectedCert(null)}
+            style={{
+              position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)',
+              backdropFilter: 'blur(4px)', zIndex: 1000,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+            }}
+          >
+            <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600, width: '100%' }}>
+              <WinnerCertificate certificate={selectedCert} onClose={() => setSelectedCert(null)} />
+            </div>
           </div>
         )}
 
@@ -1449,224 +1340,372 @@ export default function ProfilePage() {
         )}
 
         {/* ═══════════════════════════════════════════════════════
-            CERTIFICATES (QUIZ BATTLE RANK #1 WINNERS)
+            TWO-COLUMN OPERATIONS GRID (4, 5, Security | Quick Access, 6, 7)
            ═══════════════════════════════════════════════════════ */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <Award size={18} color="#D97706" />
-            <span>Certificates ({certificates.length})</span>
-            <Link to="/battle" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#EA580C', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              Quiz Battle <ArrowRight size={12} />
-            </Link>
-          </div>
-
-          {certificates.length === 0 ? (
-            <div style={{ fontSize: 13, color: '#64748B', padding: '8px 0' }}>
-              No certificates earned yet. Win <strong>Rank #1</strong> in any Multiplayer Quiz Battle to unlock your official Winner Certificate!
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {certificates.map((cert) => (
-                <div
-                  key={cert.id}
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: 14,
-                    background: 'linear-gradient(135deg, #FFFBEB, #FFF7ED)',
-                    border: '1px solid #FCD34D',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 10,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: 14, fontWeight: 800, color: '#78350F', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Trophy size={15} color="#D97706" /> {cert.battleName || 'Quiz Battle Champion'}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#92400E', marginTop: 3 }}>
-                      {cert.subjectTitle} · Score: <strong>{cert.score} pts</strong> ({cert.accuracy}%) · Code: <code>{cert.roomCode}</code>
-                    </div>
-                  </div>
+        <div className={styles.twoColGrid}>
+          <div className={styles.opsCol}>
+            {/* 4. DEVICE MANAGEMENT */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <MonitorSmartphone size={18} color="#0EA5E9" />
+                <span>4. Device Management (Single-Device Active Lock)</span>
+                {devices.length > 1 && (
                   <button
                     type="button"
-                    onClick={() => setSelectedCert(cert)}
-                    style={{
-                      padding: '7px 13px',
-                      borderRadius: 10,
-                      border: 'none',
-                      background: '#D97706',
-                      color: '#FFFFFF',
-                      fontSize: 12,
-                      fontWeight: 800,
-                      cursor: 'pointer',
-                    }}
+                    disabled={deviceLoading}
+                    onClick={handleLogoutOtherDevices}
+                    style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 8, border: '1px solid #FECACA', background: '#FEF2F2', color: '#DC2626', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
                   >
-                    View Certificate
+                    Logout Other Devices
+                  </button>
+                )}
+              </div>
+
+              {deviceMsg && (
+                <div style={{ padding: '8px 12px', borderRadius: 10, background: '#EFF6FF', color: '#1E40AF', fontSize: 12.5, fontWeight: 700, marginBottom: 12 }}>
+                  {deviceMsg}
+                </div>
+              )}
+
+              {devices.length === 0 ? (
+                <div style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
+                  No active session records found in database yet.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {devices.map((d) => {
+                    const isThisDevice = currentLocalSid && d.device_id === currentLocalSid;
+                    return (
+                      <div key={d.id || d.device_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px', borderRadius: 14, background: isThisDevice ? '#F0FDF4' : '#F8FAFC', border: `1px solid ${isThisDevice ? '#BBF7D0' : '#E2E8F0'}` }}>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, fontWeight: 800, color: '#0F172A' }}>
+                            <span>Session {String(d.device_id).slice(0, 14)}…</span>
+                            {isThisDevice && (
+                              <span style={{ fontSize: 10, fontWeight: 900, background: '#10B981', color: '#fff', padding: '2px 8px', borderRadius: 999 }}>
+                                THIS DEVICE
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: 11.5, color: '#64748B', marginTop: 3 }}>
+                            Last active: {d.last_login ? new Date(d.last_login).toLocaleString() : 'Active'}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={deviceLoading}
+                          onClick={() => handleRemoveDevice(d.device_id)}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 10, border: '1px solid #FECACA', background: '#fff', color: '#DC2626', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          <Trash2 size={13} />
+                          <span>{isThisDevice ? 'Sign Out' : 'Revoke'}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 5. HELP DESK & SUPPORT */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <Ticket size={18} color="#F43F5E" />
+                <span>5. Help Desk &amp; Support</span>
+                <Link to="/help" style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 800, color: '#F43F5E', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Full Help Desk <ArrowRight size={12} />
+                </Link>
+              </div>
+
+              {ticketMsg && (
+                <div style={{ padding: '10px 12px', borderRadius: 10, background: '#ECFDF5', color: '#065F46', fontSize: 12.5, fontWeight: 700, marginBottom: 12 }}>
+                  {ticketMsg}
+                </div>
+              )}
+              {ticketErr && (
+                <div style={{ padding: '10px 12px', borderRadius: 10, background: '#FEF2F2', color: '#991B1B', fontSize: 12.5, fontWeight: 700, marginBottom: 12 }}>
+                  {ticketErr}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmitTicket} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    value={ticketTitle}
+                    onChange={(e) => setTicketTitle(e.target.value)}
+                    placeholder="Ticket subject (e.g. Payment verification, Question issue)"
+                    style={{ flex: 2, minWidth: 200, padding: '9px 12px', borderRadius: 10, border: '1.5px solid #CBD5E1', fontSize: 13 }}
+                  />
+                  <select
+                    value={ticketCategory}
+                    onChange={(e) => setTicketCategory(e.target.value)}
+                    style={{ flex: 1, minWidth: 150, padding: '9px 12px', borderRadius: 10, border: '1.5px solid #CBD5E1', fontSize: 13, background: '#fff' }}
+                  >
+                    <option value="General Support">General Support</option>
+                    <option value="Payment Issue">Payment Issue</option>
+                    <option value="Login Problem">Login Problem</option>
+                    <option value="Technical Bug">Technical Bug</option>
+                    <option value="Content Correction">Content Correction</option>
+                  </select>
+                </div>
+                <textarea
+                  rows={2}
+                  value={ticketDesc}
+                  onChange={(e) => setTicketDesc(e.target.value)}
+                  placeholder="Describe your issue or question..."
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: 10, border: '1.5px solid #CBD5E1', fontSize: 13 }}
+                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <a href="https://t.me/mrx4u" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 700, color: '#0284C7', textDecoration: 'none' }}>
+                    <MessageCircle size={15} /> Direct Telegram Support (@mrx4u)
+                  </a>
+                  <button
+                    type="submit"
+                    disabled={ticketSubmitting}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', borderRadius: 10, border: 'none', background: '#E11D48', color: '#fff', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    <Send size={14} />
+                    <span>{ticketSubmitting ? 'Submitting...' : 'Submit Ticket'}</span>
                   </button>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+              </form>
 
-        {selectedCert && (
-          <div
-            onClick={() => setSelectedCert(null)}
-            style={{
-              position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.65)',
-              backdropFilter: 'blur(4px)', zIndex: 1000,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-            }}
-          >
-            <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: 600, width: '100%' }}>
-              <WinnerCertificate certificate={selectedCert} onClose={() => setSelectedCert(null)} />
+              {tickets.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#475569' }}>Your Recent Tickets</div>
+                  {tickets.slice(0, 5).map((t) => (
+                    <div key={t.id} style={{ padding: '10px 12px', borderRadius: 12, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 12.5 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong style={{ color: '#0F172A' }}>{t.title || t.category}</strong>
+                        <span style={{
+                          fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 999,
+                          background: t.status === 'RESOLVED' ? '#D1FAE5' : '#FEF3C7',
+                          color: t.status === 'RESOLVED' ? '#065F46' : '#92400E',
+                        }}>
+                          {t.status}
+                        </span>
+                      </div>
+                      <div style={{ color: '#475569', marginTop: 4 }}>{t.description}</div>
+                      {t.admin_notes && (
+                        <div style={{ marginTop: 6, padding: '6px 10px', borderRadius: 8, background: '#EEF2FF', color: '#3730A3', fontSize: 12, fontWeight: 600 }}>
+                          Admin Reply: {t.admin_notes}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Security & Change Password Card */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <KeyRound size={18} color="#0EA5E9" />
+                <span>Security &amp; Password</span>
+              </div>
+
+              <p style={{ fontSize: '13px', color: '#64748B', marginBottom: '16px', lineHeight: 1.5 }}>
+                You are securely authenticated. Update your password here anytime without needing an email reset link.
+              </p>
+
+              {pwSuccess && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', borderRadius: '12px', background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', fontSize: '13px', fontWeight: 600, marginBottom: '14px' }}>
+                  <Check size={16} />
+                  <span>{pwSuccess}</span>
+                </div>
+              )}
+
+              {pwError && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', borderRadius: '12px', background: '#FEF2F2', color: '#991B1B', border: '1px solid #FECACA', fontSize: '13px', fontWeight: 600, marginBottom: '14px' }}>
+                  <AlertCircle size={16} />
+                  <span>{pwError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleUpdatePassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                    New Password (minimum 6 characters)
+                  </label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Enter new secure password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      style={{ width: '100%', padding: '10px 40px 10px 14px', borderRadius: '12px', border: '1.5px solid #CBD5E1', fontSize: '14px', outline: 'none' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0 }}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
+                    Confirm New Password
+                  </label>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Confirm new secure password"
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1.5px solid #CBD5E1', fontSize: '14px', outline: 'none' }}
+                  />
+                </div>
+
+                {needsReauthOtp && (
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#0369A1', marginBottom: '6px' }}>
+                      Email Verification OTP (6 digits)
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={8}
+                      placeholder="Enter 6-digit OTP from your email"
+                      value={reauthOtp}
+                      onChange={(e) => setReauthOtp(e.target.value)}
+                      style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1.5px solid #38BDF8', fontSize: '14px', outline: 'none', background: '#F0F9FF' }}
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={pwLoading || !newPassword || !confirmNewPassword}
+                  style={{
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                    padding: '12px', borderRadius: '12px',
+                    background: pwLoading || !newPassword || !confirmNewPassword ? '#94A3B8' : 'linear-gradient(135deg, #0D3B66 0%, #0D9488 100%)',
+                    color: '#fff', fontWeight: 700, fontSize: '14px', border: 'none',
+                    cursor: pwLoading || !newPassword || !confirmNewPassword ? 'not-allowed' : 'pointer',
+                    marginTop: '4px', boxShadow: '0 4px 12px rgba(13, 148, 136, 0.25)'
+                  }}
+                >
+                  <KeyRound size={16} />
+                  <span>{pwLoading ? 'Updating Password...' : 'Save New Password'}</span>
+                </button>
+              </form>
             </div>
           </div>
-        )}
 
-        {/* ── Security & Change Password Card ── */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <KeyRound size={18} color="#0EA5E9" />
-            <span>Security & Password</span>
-          </div>
-
-          <p style={{ fontSize: '13px', color: '#64748B', marginBottom: '16px', lineHeight: 1.5 }}>
-            You are securely authenticated. Update your password here anytime without needing an email reset link.
-          </p>
-
-          {pwSuccess && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', borderRadius: '12px', background: '#ECFDF5', color: '#065F46', border: '1px solid #A7F3D0', fontSize: '13px', fontWeight: 600, marginBottom: '14px' }}>
-              <Check size={16} />
-              <span>{pwSuccess}</span>
+          <div className={styles.opsCol}>
+            {/* Quick Access */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <Zap size={18} color="#0D9488" />
+                <span>Quick Access</span>
+              </div>
+              <div className={styles.quickGrid}>
+                {QUICK_LINKS.map((ql) => (
+                  <Link key={ql.label} to={ql.to} className={styles.quickItem}>
+                    <div className={styles.quickIcon} style={{ background: ql.bg }}>
+                      <ql.icon size={20} color={ql.color} />
+                    </div>
+                    <span className={styles.quickLabel}>{ql.label}</span>
+                    <ChevronRight size={14} color="#94A3B8" />
+                  </Link>
+                ))}
+              </div>
             </div>
-          )}
 
-          {pwError && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', borderRadius: '12px', background: '#FEF2F2', color: '#991B1B', border: '1px solid #FECACA', fontSize: '13px', fontWeight: 600, marginBottom: '14px' }}>
-              <AlertCircle size={16} />
-              <span>{pwError}</span>
+            {/* 6. NOTIFICATIONS & ANNOUNCEMENTS */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <Bell size={18} color="#F59E0B" />
+                <span>6. Notifications &amp; Announcements</span>
+                {unreadNotifCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={notifLoading}
+                    onClick={() => handleMarkNotificationsRead()}
+                    style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#1E40AF', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    Mark All Read ({unreadNotifCount})
+                  </button>
+                )}
+              </div>
+
+              {announcement && (
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 14, background: 'linear-gradient(135deg, #EEF2FF, #E0F2FE)', border: '1px solid #BFDBFE', marginBottom: 12 }}>
+                  <Megaphone size={18} color="#1D4ED8" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 900, color: '#1E40AF', textTransform: 'uppercase' }}>Official Announcement</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#0F172A', marginTop: 2 }}>{fixMaintenanceTypo(announcement)}</div>
+                  </div>
+                </div>
+              )}
+
+              {notifications.length === 0 ? (
+                <div style={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>
+                  No personal notifications yet. Payment updates, subscription alerts, and expiry reminders appear here.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {notifications.slice(0, 10).map((n) => (
+                    <div
+                      key={n.id}
+                      style={{
+                        display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12,
+                        padding: '10px 12px', borderRadius: 12,
+                        background: n.is_read ? '#F8FAFC' : '#FEFCE8',
+                        border: `1px solid ${n.is_read ? '#E2E8F0' : '#FDE68A'}`,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: '#0F172A' }}>
+                          {!n.is_read && <span style={{ color: '#D97706', marginRight: 6 }}>●</span>}
+                          {fixMaintenanceTypo(n.title)}
+                        </div>
+                        <div style={{ fontSize: 12.5, color: '#475569', marginTop: 3 }}>{fixMaintenanceTypo(n.body)}</div>
+                        <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>{new Date(n.created_at).toLocaleString()}</div>
+                      </div>
+                      {!n.is_read && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkNotificationsRead(n.id)}
+                          style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #CBD5E1', background: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}
+                        >
+                          Mark Read
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
 
-          <form onSubmit={handleUpdatePassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                New Password (minimum 6 characters)
-              </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter new secure password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  style={{ width: '100%', padding: '10px 40px 10px 14px', borderRadius: '12px', border: '1.5px solid #CBD5E1', fontSize: '14px', outline: 'none' }}
-                />
+            {/* 7. SECURE LOGOUT */}
+            <div className={styles.card}>
+              <div className={styles.cardHeader}>
+                <LogOut size={18} color="#EF4444" />
+                <span>7. Secure Logout</span>
+              </div>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <button className={styles.logoutBtn} style={{ flex: 1, minWidth: 180, marginTop: 0 }} onClick={handleLogout} disabled={loggingOut}>
+                  <LogOut size={18} />
+                  <span>{loggingOut ? 'Signing out...' : 'Sign Out This Device'}</span>
+                </button>
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer', padding: 0 }}
+                  onClick={handleSignOutAll}
+                  disabled={loggingOut}
+                  style={{
+                    flex: 1, minWidth: 180, padding: 15, borderRadius: 18,
+                    border: '1.5px solid #CBD5E1', background: '#F8FAFC', color: '#334155',
+                    fontSize: 14, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
+                  }}
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  <Shield size={16} />
+                  <span>Sign Out All Devices</span>
                 </button>
               </div>
             </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                Confirm New Password
-              </label>
-              <input
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Confirm new secure password"
-                value={confirmNewPassword}
-                onChange={(e) => setConfirmNewPassword(e.target.value)}
-                style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1.5px solid #CBD5E1', fontSize: '14px', outline: 'none' }}
-              />
-            </div>
-
-            {needsReauthOtp && (
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#0369A1', marginBottom: '6px' }}>
-                  Email Verification OTP (6 digits)
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={8}
-                  placeholder="Enter 6-digit OTP from your email"
-                  value={reauthOtp}
-                  onChange={(e) => setReauthOtp(e.target.value)}
-                  style={{ width: '100%', padding: '10px 14px', borderRadius: '12px', border: '1.5px solid #38BDF8', fontSize: '14px', outline: 'none', background: '#F0F9FF' }}
-                />
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={pwLoading || !newPassword || !confirmNewPassword}
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                padding: '12px', borderRadius: '12px',
-                background: pwLoading || !newPassword || !confirmNewPassword ? '#94A3B8' : 'linear-gradient(135deg, #0EA5E9 0%, #2563EB 100%)',
-                color: '#fff', fontWeight: 700, fontSize: '14px', border: 'none',
-                cursor: pwLoading || !newPassword || !confirmNewPassword ? 'not-allowed' : 'pointer',
-                marginTop: '4px', boxShadow: '0 4px 12px rgba(37,99,235,0.2)'
-              }}
-            >
-              <KeyRound size={16} />
-              <span>{pwLoading ? 'Updating Password...' : 'Save New Password'}</span>
-            </button>
-          </form>
-        </div>
-
-        {/* ── Quick Access ── */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <Zap size={18} color="#6366f1" />
-            <span>Quick Access</span>
-          </div>
-          <div className={styles.quickGrid}>
-            {QUICK_LINKS.map(ql => (
-              <Link key={ql.label} to={ql.to} className={styles.quickItem}>
-                <div className={styles.quickIcon} style={{ background: ql.bg }}>
-                  <ql.icon size={20} color={ql.color} />
-                </div>
-                <span className={styles.quickLabel}>{ql.label}</span>
-                <ChevronRight size={14} color="#d1d5db" />
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* ═══════════════════════════════════════════════════════
-            7. SECURE LOGOUT
-           ═══════════════════════════════════════════════════════ */}
-        <div className={styles.card}>
-          <div className={styles.cardHeader}>
-            <LogOut size={18} color="#EF4444" />
-            <span>7. Secure Logout</span>
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button className={styles.logoutBtn} style={{ flex: 1, minWidth: 200, marginTop: 0 }} onClick={handleLogout} disabled={loggingOut}>
-              <LogOut size={18} />
-              <span>{loggingOut ? 'Signing out...' : 'Sign Out This Device'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleSignOutAll}
-              disabled={loggingOut}
-              style={{
-                flex: 1, minWidth: 200, padding: 15, borderRadius: 18,
-                border: '1.5px solid #CBD5E1', background: '#F8FAFC', color: '#334155',
-                fontSize: 14, fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
-              }}
-            >
-              <Shield size={16} />
-              <span>Sign Out All Devices</span>
-            </button>
           </div>
         </div>
 

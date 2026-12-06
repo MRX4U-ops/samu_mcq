@@ -76,6 +76,29 @@ router.get('/profile/full', jwtProtect, async (req, res) => {
     ]);
 
     const attempts = attemptsRows || [];
+    const recentSlice = attempts.slice(0, 8);
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const subjectIds = [...new Set(recentSlice.map((a) => a.subject_id).filter((id) => UUID_RE.test(String(id || ''))))];
+    const topicIds = [...new Set(recentSlice.map((a) => a.topic_id).filter((id) => UUID_RE.test(String(id || ''))))];
+
+    let subjectMap = {};
+    let topicMap = {};
+    if (subjectIds.length > 0 || topicIds.length > 0) {
+      try {
+        const [{ data: subjRows }, { data: topRows }] = await Promise.all([
+          subjectIds.length > 0 ? supabaseAdmin.from('subjects').select('id, title').in('id', subjectIds) : { data: [] },
+          topicIds.length > 0 ? supabaseAdmin.from('topics').select('id, title').in('id', topicIds) : { data: [] },
+        ]);
+        subjectMap = Object.fromEntries((subjRows || []).map((s) => [s.id, s.title]));
+        topicMap = Object.fromEntries((topRows || []).map((t) => [t.id, t.title]));
+      } catch { /* ignore lookup fallback */ }
+    }
+
+    const enrichedRecentAttempts = recentSlice.map((a) => ({
+      ...a,
+      subject_title: subjectMap[a.subject_id] || a.subject_title || null,
+      topic_title: topicMap[a.topic_id] || a.topic_title || null,
+    }));
     const attemptSumTotal = attempts.reduce((s, a) => s + (Number(a.total_questions) || 0), 0);
     const attemptSumCorrect = attempts.reduce((s, a) => s + (Number(a.correct_count) || 0), 0);
 
@@ -106,7 +129,7 @@ router.get('/profile/full', jwtProtect, async (req, res) => {
         currentStreak: streakRow?.current_streak || 0,
         maxStreak: streakRow?.max_streak || 0,
         monthlyPoints: monthlyLb?.score || monthlyLb?.total_points || attempts.reduce((s, a) => s + (Number(a.score_earned) || 0), 0),
-        recentAttempts: attempts.slice(0, 8),
+        recentAttempts: enrichedRecentAttempts,
       },
       devices: devicesRows || [],
       notifications: notifRows || [],
