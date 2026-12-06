@@ -769,32 +769,260 @@ const EXACT_CLASSIFICATION_TREES = {
     ],
   },
 
+  'cholinergic-agonists': {
+    title: 'CHOLINERGIC AGONISTS',
+    theme: 'blue',
+    branches: [
+      {
+        label: 'Direct Acting',
+        tone: 'blue',
+        drugs: ['Acetylcholine', 'Pilocarpine', 'Bethanechol', 'Methacholine', 'Carbachol'],
+      },
+      {
+        label: 'Indirect Acting (Anticholinesterases)',
+        tone: 'blue',
+        children: [
+          {
+            label: 'Reversible — Lipid Soluble (Crosses BBB)',
+            tone: 'teal',
+            drugs: ['Physostigmine', 'Tacrine', 'Donepezil', 'Rivastigmine', 'Galantamine'],
+          },
+          {
+            label: 'Reversible — Water Soluble (Peripheral)',
+            tone: 'teal',
+            drugs: ['Neostigmine', 'Pyridostigmine', 'Edrophonium'],
+          },
+          {
+            label: 'Irreversible (Organophosphates & Carbamates)',
+            tone: 'red',
+            drugs: ['Malathion', 'Parathion', 'DFP', 'Chlorpyrifos', 'Echothiophate', 'Sarin', 'Carbaryl', 'Propoxur', 'Aldicarb'],
+          },
+        ],
+      },
+    ],
+  },
+
+  'anticholinergic-drugs': {
+    title: 'CHOLINERGIC ANTAGONISTS (ANTICHOLINERGIC DRUGS)',
+    theme: 'blue',
+    branches: [
+      {
+        label: 'Nonselective Muscarinic Antagonists',
+        tone: 'red',
+        drugs: ['Atropine', 'Hyoscine (Scopolamine)', 'Homatropine'],
+      },
+      {
+        label: 'Selective Muscarinic Receptor Antagonists',
+        tone: 'blue',
+        children: [
+          { label: 'M1-Selective', tone: 'teal', drugs: ['Pirenzepine', 'Telenzepine', 'Trihexyphenidyl'] },
+          { label: 'M2 & M4-Selective', tone: 'teal', drugs: ['Methoctramine', 'Himbacine'] },
+          { label: 'M3-Selective', tone: 'teal', drugs: ['Hexahydrosiladifenidol', '4-DAMP', 'Oxybutynin', 'Tolterodine', 'Solifenacin', 'Darifenacin'] },
+        ],
+      },
+      {
+        label: 'Clinical Antimuscarinics (Inhaled, Mydriatic & Antispasmodic)',
+        tone: 'blue',
+        drugs: ['Ipratropium Br.', 'Tiotropium Br.', 'Tropicamide', 'Cyclopentolate', 'Glycopyrrolate', 'Dicyclomine', 'Benztropine'],
+      },
+    ],
+  },
+
+  'adrenergic-agonists': {
+    title: 'ADRENERGIC AGONISTS (SYMPATHOMIMETICS)',
+    theme: 'blue',
+    branches: [
+      {
+        label: 'Direct-Acting Adrenergic Agonists',
+        tone: 'blue',
+        children: [
+          {
+            label: 'Selective (α1, α2, β1, β2, β3)',
+            tone: 'teal',
+            drugs: ['Phenylephrine', 'Clonidine', 'Methyldopa', 'Dobutamine', 'Salbutamol', 'Terbutaline', 'Mirabegron'],
+          },
+          {
+            label: 'Non-Selective (α & β)',
+            tone: 'teal',
+            drugs: ['Oxymetazoline', 'Isoprenaline', 'Adrenaline (Epinephrine)', 'Noradrenaline (Norepinephrine)', 'Dopamine'],
+          },
+        ],
+      },
+      {
+        label: 'Mixed-Acting',
+        tone: 'peach',
+        drugs: ['Ephedrine', 'Pseudoephedrine', 'Metaraminol'],
+      },
+      {
+        label: 'Indirect-Acting',
+        tone: 'peach',
+        drugs: ['Amphetamine', 'Tyramine', 'Cocaine', 'Selegiline', 'Entacapone'],
+      },
+    ],
+  },
+
+  antidepressants: {
+    title: 'ANTIDEPRESSANTS',
+    theme: 'blue',
+    branches: [
+      {
+        label: 'Reversible inhibitors of MAO-A (RIMAs)',
+        tone: 'blue',
+        drugs: ['Moclobemide', 'Clorgyline'],
+      },
+      {
+        label: 'Tricyclic antidepressants (TCAs)',
+        tone: 'blue',
+        children: [
+          {
+            label: 'NA + 5-HT reuptake inhibitors',
+            tone: 'blue',
+            drugs: ['Imipramine', 'Amitriptyline', 'Trimipramine', 'Doxepin', 'Dothiepin', 'Clomipramine'],
+          },
+          {
+            label: 'Predominantly NA reuptake inhibitors',
+            tone: 'blue',
+            drugs: ['Desipramine', 'Nortriptyline', 'Reboxetine'],
+          },
+        ],
+      },
+      {
+        label: 'Selective serotonin reuptake inhibitors (SSRIs)',
+        tone: 'blue',
+        drugs: ['Fluoxetine', 'Fluvoxamine', 'Paroxetine', 'Sertraline', 'Citalopram', 'Escitalopram', 'Dapoxetine'],
+      },
+      {
+        label: 'Atypical antidepressants',
+        tone: 'teal',
+        drugs: ['Trazodone', 'Mianserin', 'Mirtazapine', 'Bupropion', 'Amoxapine', 'Tianeptine', 'Amineptine'],
+      },
+      {
+        label: 'Serotonin and noradrenaline reuptake inhibitors (SNRIs)',
+        tone: 'teal',
+        drugs: ['Venlafaxine', 'Desvenlafaxine', 'Duloxetine'],
+      },
+    ],
+  },
+
+  'antipsychotics-mood-stabilizers': {
+    title: 'ANTIPSYCHOTIC DRUGS',
+    subtitle: '(Neuroleptic drugs)',
+    theme: 'red',
+    branches: [
+      {
+        label: 'Phenothiazines',
+        tone: 'red',
+        children: [
+          { label: 'Aliphatic side chain', tone: 'peach', drugs: ['Chlorpromazine', 'Triflupromazine'] },
+          { label: 'Piperidine side chain', tone: 'peach', drugs: ['Thioridazine'] },
+          { label: 'Piperazine side chain', tone: 'peach', drugs: ['Trifluoperazine', 'Fluphenazine'] },
+        ],
+      },
+      {
+        label: 'Thioxanthine',
+        tone: 'peach',
+        drugs: ['Flupenthixol'],
+      },
+      {
+        label: 'Butyrophenones',
+        tone: 'blue',
+        drugs: ['Haloperidol', 'Trifluperidol', 'Penfluridol'],
+      },
+      {
+        label: 'Other heterocyclic compounds',
+        tone: 'teal',
+        drugs: ['Pimozide', 'Loxapine', 'Levosulpiride'],
+      },
+      {
+        label: 'Atypical antipsychotics',
+        tone: 'teal',
+        drugs: ['Clozapine', 'Risperidone', 'Olanzapine', 'Quetiapine', 'Aripiprazole', 'Ziprasidone', 'Amisulpiride', 'Zotepine'],
+      },
+    ],
+  },
+
+  'general-anesthetics': {
+    title: 'GENERAL ANAESTHETICS',
+    theme: 'red',
+    branches: [
+      {
+        label: 'Inhalational',
+        tone: 'red',
+        children: [
+          { label: 'Gas', tone: 'red', drugs: ['Nitrous oxide'] },
+          { label: 'Volatile liquids', tone: 'red', drugs: ['Ether', 'Halothane', 'Isoflurane', 'Desflurane', 'Sevoflurane'] },
+        ],
+      },
+      {
+        label: 'Intravenous',
+        tone: 'red',
+        children: [
+          { label: 'Fast acting drugs', tone: 'red', drugs: ['Thiopentone sod.', 'Methohexitone sod.', 'Propofol', 'Etomidate'] },
+          {
+            label: 'Slower acting drugs',
+            tone: 'red',
+            children: [
+              { label: 'Benzodiazepines', tone: 'red', drugs: ['Diazepam', 'Lorazepam', 'Midazolam'] },
+              { label: 'Opioid analgesic', tone: 'red', drugs: ['Fentanyl', 'Remifentanil'] },
+              { label: 'Dissociative anaesthetic', tone: 'red', drugs: ['Ketamine'] },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+
+  'local-anesthetics': {
+    title: 'LOCAL ANAESTHETICS',
+    theme: 'red',
+    footerNote: 'Remember: Amides have two "i"s in the name (lidocaine, bupivacaine); esters have one (procaine).',
+    branches: [
+      {
+        label: 'Injectable anaesthetic',
+        tone: 'red',
+        children: [
+          { label: 'Low potency, short duration', tone: 'red', drugs: ['Procaine', 'Chloroprocaine'] },
+          { label: 'Intermediate potency and duration', tone: 'red', drugs: ['Lidocaine (Lignocaine)', 'Prilocaine'] },
+          { label: 'High potency, long duration', tone: 'red', drugs: ['Tetracaine', 'Bupivacaine', 'Levobupivacaine', 'Ropivacaine', 'Dibucaine'] },
+        ],
+      },
+      {
+        label: 'Surface anaesthetic',
+        tone: 'red',
+        children: [
+          { label: 'Soluble', tone: 'red', drugs: ['Cocaine', 'Lidocaine', 'Tetracaine', 'Proparacaine'] },
+          { label: 'Insoluble', tone: 'red', drugs: ['Benzocaine', 'Butylamino-benzoate', 'Oxethazaine'] },
+        ],
+      },
+    ],
+  },
+
   'opioid-analgesics-antagonists': {
-    title: 'OPIOID ANALGESICS',
+    title: 'OPIOIDS',
     subtitle: 'Drugs that bind opioid receptors and have morphine-like activity',
     theme: 'blue',
     branches: [
       { label: 'Opiates (Derivatives of Opium)', tone: 'blue', drugs: ['Morphine', 'Codeine', 'Thebaine'] },
-      { label: 'Semi-synthetics (Morphine / Codeine)', tone: 'blue', drugs: ['Hydromorphone', 'Oxymorphone', 'Levorphanol', 'Oxycodone', 'Hydrocodone'] },
+      { label: 'Semi-synthetics (Substituted derivatives of morphine or codeine)', tone: 'blue', drugs: ['Hydromorphone', 'Oxymorphone', 'Levorphanol', 'Oxycodone', 'Hydrocodone'] },
       {
         label: 'Synthetics (Non-morphinans)',
         tone: 'blue',
         children: [
           { label: 'Phenylpiperidines', tone: 'peach', drugs: ['Meperidine', 'Fentanyl', 'Sufentanil', 'Alfentanil', 'Remifentanil'] },
           { label: 'Diphenylpropylamines', tone: 'peach', drugs: ['Methadone', 'Propoxyphene', 'Dextromethorphan'] },
+          { label: 'Complex Analgesics', tone: 'peach', drugs: ['Tramadol', 'Tapentadol'] },
         ],
       },
       {
-        label: 'Special Profiles & Related Classes',
+        label: 'Related Classes (Special Profiles: Agonist/Antagonist Profile)',
         tone: 'red',
         children: [
           { label: 'Agonist / Antagonists', tone: 'peach', drugs: ['Nalbuphine', 'Butorphanol', 'Pentazocine'] },
           { label: 'Partial Agonist', tone: 'peach', drugs: ['Buprenorphine'] },
           { label: 'Antagonists', tone: 'peach', drugs: ['Naloxone', 'Naltrexone'] },
-          { label: 'Complex Analgesics', tone: 'peach', drugs: ['Tramadol', 'Tapentadol'] },
         ],
       },
-      { label: 'Endogenous Opioids (Natural peptides)', tone: 'blue', drugs: ['Enkephalin', 'Endorphin', 'Dynorphin'] },
+      { label: 'Endogenous Opioids (Natural peptides)', tone: 'teal', drugs: ['Enkephalin', 'Endorphin', 'Dynorphin'] },
     ],
   },
 

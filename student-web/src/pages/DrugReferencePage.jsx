@@ -114,6 +114,13 @@ const DRUG_NAME_ALIASES = {
   'sulfones': 'dapsone',
   'polymyxin': 'polymyxin-b',
   'amphotericin b': 'amphotericin-b',
+  'amisulpiride': 'amisulpride',
+  'butylamino-benzoate': 'butylaminobenzoate',
+  'lidocaine (lignocaine)': 'lidocaine',
+  'salbutamol (albuterol)': 'salbutamol',
+  'adrenaline (epinephrine)': 'adrenaline',
+  'noradrenaline (norepinephrine)': 'noradrenaline',
+  'hyoscine (scopolamine)': 'hyoscine',
 };
 
 const NON_DRUG_NOTES = new Set([
