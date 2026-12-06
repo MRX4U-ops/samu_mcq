@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { protect } = require('../middleware/authMiddleware');
 const bookmarkStore = require('../services/bookmarkStore');
 
@@ -11,7 +11,7 @@ const bookmarkLimiter = rateLimit({
   max: 120,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => req.user?.id || req.ip,
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip),
   message: { message: 'Too many bookmark requests. Please slow down.' },
 });
 

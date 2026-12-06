@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { protect, adminOnly, requireActiveSubscription } = require('../middleware/authMiddleware');
 const learningEngine = require('../services/learningEngineStore');
 
@@ -8,7 +8,7 @@ const router = express.Router();
 const aiExplainLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 30,
-  keyGenerator: (req) => req.user?.id || req.ip,
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip),
   message: { message: 'Too many AI explanation requests. Please slow down.' },
 });
 

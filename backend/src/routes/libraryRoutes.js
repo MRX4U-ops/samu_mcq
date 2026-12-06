@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
 const { supabaseAdmin } = require('../config/supabase');
 const libraryStore = require('../services/libraryStore');
@@ -10,7 +10,7 @@ const router = express.Router();
 const progressLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 120,
-  keyGenerator: (req) => req.user?.id || req.ip,
+  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip),
 });
 
 async function checkUserSubscribed(user) {

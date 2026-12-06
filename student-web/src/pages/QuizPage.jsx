@@ -263,7 +263,7 @@ export default function QuizPage() {
           }
         } else {
           backendFailed = true;
-          if (fetchErr) console.warn("Backend /api/mcqs fetch failed, falling back to direct Supabase...");
+          console.warn("Backend /api/mcqs fetch failed, falling back to direct Supabase...");
         }
       } catch (apiErr) {
         backendFailed = true;
