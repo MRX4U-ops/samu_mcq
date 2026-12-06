@@ -1,4 +1,4 @@
-import { DEFAULT_SECTION_ORDER, normalizeResumeData } from '../data/resumeSchema';
+import { DEFAULT_SECTION_ORDER, normalizeResumeData } from '../data/resumeSchema.js';
 
 function safeFileSlug(title) {
   const clean = String(title || 'Medical_CV')

@@ -327,6 +327,8 @@ function hashShareToken(rawToken) {
 }
 
 // ── Private Storage / Local Fallback Helpers ─────────────────────────────────
+const localWriteCache = new Map();
+
 async function ensureBucket() {
   if (!supabaseAdmin) return;
   try {
@@ -338,11 +340,15 @@ async function ensureBucket() {
 }
 
 async function readJsonBlob(storageKey, defaultVal) {
+  if (localWriteCache.has(storageKey)) {
+    return JSON.parse(localWriteCache.get(storageKey));
+  }
   if (supabaseAdmin) {
     try {
       const { data, error } = await supabaseAdmin.storage.from(BUCKET).download(storageKey);
       if (!error && data) {
         const text = await data.text();
+        localWriteCache.set(storageKey, text);
         return JSON.parse(text);
       }
     } catch {}
@@ -350,7 +356,9 @@ async function readJsonBlob(storageKey, defaultVal) {
   try {
     const localPath = path.join(LOCAL_FALLBACK_DIR, storageKey.replace(/\//g, '_'));
     if (fs.existsSync(localPath)) {
-      return JSON.parse(fs.readFileSync(localPath, 'utf8'));
+      const text = fs.readFileSync(localPath, 'utf8');
+      localWriteCache.set(storageKey, text);
+      return JSON.parse(text);
     }
   } catch {}
   return defaultVal;
@@ -358,6 +366,7 @@ async function readJsonBlob(storageKey, defaultVal) {
 
 async function writeJsonBlob(storageKey, value) {
   const payload = JSON.stringify(value, null, 2);
+  localWriteCache.set(storageKey, payload);
   if (supabaseAdmin) {
     try {
       await ensureBucket();
@@ -365,6 +374,7 @@ async function writeJsonBlob(storageKey, value) {
         .from(BUCKET)
         .upload(storageKey, Buffer.from(payload, 'utf8'), {
           contentType: 'application/json',
+          cacheControl: '0',
           upsert: true,
         });
       if (!error) return;
@@ -373,6 +383,19 @@ async function writeJsonBlob(storageKey, value) {
   fs.mkdirSync(LOCAL_FALLBACK_DIR, { recursive: true });
   const localPath = path.join(LOCAL_FALLBACK_DIR, storageKey.replace(/\//g, '_'));
   fs.writeFileSync(localPath, payload, 'utf8');
+}
+
+async function removeJsonBlob(storageKey) {
+  localWriteCache.delete(storageKey);
+  if (supabaseAdmin) {
+    try {
+      await supabaseAdmin.storage.from(BUCKET).remove([storageKey]);
+    } catch {}
+  }
+  try {
+    const localPath = path.join(LOCAL_FALLBACK_DIR, storageKey.replace(/\//g, '_'));
+    if (fs.existsSync(localPath)) fs.unlinkSync(localPath);
+  } catch {}
 }
 
 async function readUserFallbackStore(userId) {
@@ -387,13 +410,8 @@ async function writeUserFallbackStore(userId, store) {
   await writeJsonBlob(`resumes/${userId}.json`, store);
 }
 
-async function readShareIndex() {
-  const idx = await readJsonBlob('resumes/shares_index.json', {});
-  return idx && typeof idx === 'object' ? idx : {};
-}
-
-async function writeShareIndex(idx) {
-  await writeJsonBlob('resumes/shares_index.json', idx);
+function shareTokenKey(tokenHash) {
+  return `resumes/share_tokens/${tokenHash}.json`;
 }
 
 function formatResumeRow(row, activeShare = null) {
@@ -607,11 +625,7 @@ async function deleteResume(userId, resumeId) {
   await writeUserFallbackStore(userId, store);
 
   if (removedShares.length > 0) {
-    const shareIdx = await readShareIndex();
-    for (const s of removedShares) {
-      delete shareIdx[s.token_hash];
-    }
-    await writeShareIndex(shareIdx);
+    await Promise.all(removedShares.map((s) => removeJsonBlob(shareTokenKey(s.token_hash))));
   }
   return { deleted: true, id: resumeId };
 }
@@ -645,11 +659,11 @@ async function createOrRotateShare(userId, resumeId, { expiresInDays = null } = 
     if (error) throw error;
   } else {
     const store = await readUserFallbackStore(userId);
-    const shareIdx = await readShareIndex();
+    const oldTokens = [];
     for (const s of store.shares || []) {
       if (s.resume_id === resumeId && !s.revoked_at) {
         s.revoked_at = now;
-        delete shareIdx[s.token_hash];
+        oldTokens.push(s.token_hash);
       }
     }
     const shareRec = {
@@ -663,8 +677,11 @@ async function createOrRotateShare(userId, resumeId, { expiresInDays = null } = 
       created_at: now,
     };
     store.shares.push(shareRec);
-    shareIdx[tokenHash] = { userId, resumeId, expiresAt, createdAt: now };
-    await Promise.all([writeUserFallbackStore(userId, store), writeShareIndex(shareIdx)]);
+    await Promise.all([
+      writeUserFallbackStore(userId, store),
+      writeJsonBlob(shareTokenKey(tokenHash), { userId, resumeId, expiresAt, createdAt: now }),
+      ...oldTokens.map((h) => removeJsonBlob(shareTokenKey(h))),
+    ]);
   }
 
   return getResumeById(userId, resumeId);
@@ -683,14 +700,17 @@ async function revokeShare(userId, resumeId) {
     if (error) throw error;
   } else {
     const store = await readUserFallbackStore(userId);
-    const shareIdx = await readShareIndex();
+    const revokedTokens = [];
     for (const s of store.shares || []) {
       if (s.resume_id === resumeId && !s.revoked_at) {
         s.revoked_at = now;
-        delete shareIdx[s.token_hash];
+        revokedTokens.push(s.token_hash);
       }
     }
-    await Promise.all([writeUserFallbackStore(userId, store), writeShareIndex(shareIdx)]);
+    await Promise.all([
+      writeUserFallbackStore(userId, store),
+      ...revokedTokens.map((h) => removeJsonBlob(shareTokenKey(h))),
+    ]);
   }
   return getResumeById(userId, resumeId);
 }
@@ -738,8 +758,7 @@ async function getPublicSharedResume(rawToken) {
     }
     resumeRow = rRow;
   } else {
-    const shareIdx = await readShareIndex();
-    const entry = shareIdx[tokenHash];
+    const entry = await readJsonBlob(shareTokenKey(tokenHash), null);
     if (!entry) {
       const err = new Error('Shared resume link does not exist or has been revoked');
       err.status = 404;
