@@ -36,6 +36,48 @@ const DISCLAIMER_TEXT =
 
 const KEY_PHARM_RE = /\b(beta-1|beta-2|alpha-1|AT1|RAAS|ACEi?|ARBs?|β1|β2|α1|antagonists?|agonists?|inhibitors?|negative chronotropy|negative inotropy|chronotropy|inotropy|vasodilation|renin)\b/gi;
 
+const DRUG_NAME_ALIASES = {
+  'sodium cromoglicate': 'sodium-cromoglycate',
+  'sod cromoglicate': 'sodium-cromoglycate',
+  'glyceryl trinitrate': 'nitroglycerin',
+  'adrenaline': 'adrenaline',
+  'epinephrine': 'adrenaline',
+  'noradrenaline': 'noradrenaline',
+  'norepinephrine': 'noradrenaline',
+  'hyoscine': 'hyoscine',
+  'scopolamine': 'hyoscine',
+  'thiopentone sodium': 'thiopentone-sodium',
+  'thiopentone sod.': 'thiopentone-sodium',
+  'thiopental': 'thiopentone-sodium',
+  'methohexitone sod.': 'methohexital',
+  'phenobarbitone': 'phenobarbitone',
+  'phenobarbital': 'phenobarbitone',
+  'pethidine': 'pethidine',
+  'meperidine': 'pethidine',
+  'paracetamol': 'paracetamol',
+  'acetaminophen': 'paracetamol',
+  'unfractionated heparin': 'heparin',
+  'regular insulin': 'insulin-regular',
+  'ecothiophate': 'echothiophate',
+  'flupentixol': 'flupenthixol',
+  'sulfamethoxazole': 'co-trimoxazole',
+  'trimethoprim-sulfamethoxazole': 'co-trimoxazole',
+  'vit k': 'vitamin-k1',
+  'vitamin k1': 'vitamin-k1',
+  'opv / ipv polio vaccine': 'polio-vaccine',
+  'valproate sod': 'sodium-valproate',
+  'valproic acid': 'sodium-valproate',
+  'warfarin sod.': 'warfarin',
+  'sod. nitroprusside': 'sodium-nitroprusside',
+  'sodium nitroprusside': 'sodium-nitroprusside',
+  'beclomethasone dipropionate': 'beclomethasone',
+  'fluticasone propionate': 'fluticasone',
+  'ipratropium br.': 'ipratropium',
+  'tiotropium br.': 'tiotropium',
+  'dabigatran etexilate': 'dabigatran',
+  'ether': 'diethyl-ether',
+};
+
 function renderHighlightedPharmText(text) {
   if (!text) return null;
   const parts = String(text).split(KEY_PHARM_RE);
@@ -98,6 +140,7 @@ export default function DrugReferencePage() {
   const [flashFlipped, setFlashFlipped] = useState(false);
 
   // Exam & Viva Bank state (Q1-200 + Viva 01-08)
+  const [classCatFilter, setClassCatFilter] = useState('All');
   const [examBank, setExamBank] = useState(PHARMACOLOGY_EXAM_BANK);
   const [examPartFilter, setExamPartFilter] = useState('ALL'); // 'ALL' | 'A' | 'B' | 'C' | 'D' | 'VIVA'
   const [vivaTopicFilter, setVivaTopicFilter] = useState('ALL');
@@ -208,6 +251,10 @@ export default function DrugReferencePage() {
   };
 
   const openDrugDetail = async (drugSummary) => {
+    if (!drugSummary) return;
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
     const id = typeof drugSummary === 'string' ? drugSummary : drugSummary.id;
     const localFull = DRUG_DATABASE.find((d) => d.id === id);
     if (localFull) setSelectedDrug(localFull);
@@ -269,11 +316,28 @@ export default function DrugReferencePage() {
   );
 
   const findDrugByNameLoose = (rawName) => {
-    const clean = String(rawName || '').toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+    const rawLower = String(rawName || '').toLowerCase().replace(/[*]+$/g, '').trim();
+    const clean = rawLower.replace(/\s*\(.*?\)/g, '').replace(/[*]+$/g, '').trim();
     if (!clean) return null;
+
+    const aliasId = DRUG_NAME_ALIASES[rawLower] || DRUG_NAME_ALIASES[clean];
+    if (aliasId) {
+      const byAlias = DRUG_DATABASE.find((d) => d.id === aliasId);
+      if (byAlias) return byAlias;
+    }
+
+    const exact = DRUG_DATABASE.find((d) => {
+      const gnRaw = String(d.genericName || '').toLowerCase().trim();
+      const gnClean = gnRaw.replace(/\s*\(.*?\)/g, '').trim();
+      if (d.id.toLowerCase() === clean || d.id.toLowerCase() === clean.replace(/\s+/g, '-')) return true;
+      if (gnClean === clean || gnRaw === rawLower) return true;
+      return (d.synonyms || []).some((s) => s.toLowerCase().replace(/\s*\(.*?\)/g, '').trim() === clean);
+    });
+    if (exact) return exact;
+
     return DRUG_DATABASE.find((d) => {
       const gn = String(d.genericName || '').toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
-      return gn === clean || gn.startsWith(`${clean} `) || d.id.toLowerCase() === clean.replace(/\s+/g, '-');
+      return gn.startsWith(`${clean} `) || (clean.length >= 5 && (gn.includes(clean) || clean.includes(gn)));
     }) || null;
   };
 
@@ -312,6 +376,7 @@ export default function DrugReferencePage() {
     return (
       <DrugDetailView
         drug={selectedDrug}
+        backLabel={selectedClassification ? `Back to ${selectedClassification.name}` : 'Back to Drug Reference'}
         onBack={() => setSelectedDrug(null)}
         onOpenDrug={openDrugDetail}
         isSaved={isSaved(selectedDrug.id)}
@@ -667,23 +732,12 @@ export default function DrugReferencePage() {
         {activeTab === 'classes' && (
           <div className={styles.classSection}>
             {selectedClassification ? (() => {
-              const findDrugByName = (rawName) => {
-                const needle = String(rawName || '').toLowerCase().trim();
-                if (!needle) return null;
-                return DRUG_DATABASE.find(
-                  (d) =>
-                    (d.genericName || '').toLowerCase() === needle ||
-                    (d.genericName || '').toLowerCase().startsWith(`${needle} `) ||
-                    (d.id || '').toLowerCase() === needle.replace(/\s+/g, '-')
-                ) || null;
-              };
-
               const handleSubclassDrugClick = (drugName) => {
-                const matched = findDrugByName(drugName);
+                const matched = findDrugByNameLoose(drugName);
                 if (matched) {
                   openDrugDetail(matched);
                 } else {
-                  setQuery(drugName);
+                  setQuery(drugName.replace(/\s*\(.*?\)/g, '').replace(/[*]+$/g, '').trim());
                   setSelectedClassification(null);
                   setActiveTab('browse');
                 }
@@ -705,6 +759,8 @@ export default function DrugReferencePage() {
                   },
                 });
               };
+
+              const branchThemes = ['red', 'sky', 'teal', 'amber'];
 
               return (
                 <div className={styles.classDetailCard}>
@@ -741,6 +797,62 @@ export default function DrugReferencePage() {
                       {selectedClassification.category} • {selectedClassification.system}
                     </span>
                   </div>
+
+                  {/* VISUAL HIERARCHICAL CLASSIFICATION FLOWCHART TREE */}
+                  {(selectedClassification.subclasses || []).length > 0 && (
+                    <div className={styles.classFlowchartWrap}>
+                      <div className={styles.flowchartTopHint}>
+                        <span>📊 Classification Flowchart Diagram</span>
+                        <span className={styles.flowchartTapCue}>Click any drug box to view full monograph details →</span>
+                      </div>
+
+                      <div className={styles.treeRootArea}>
+                        <div className={styles.treeRootBox}>
+                          {selectedClassification.name.toUpperCase()}
+                        </div>
+                        <div className={styles.treeTrunkStem} aria-hidden="true" />
+                      </div>
+
+                      <div className={styles.treeBranchesGrid}>
+                        {(selectedClassification.subclasses || []).map((sc, i) => {
+                          const variant = branchThemes[i % branchThemes.length];
+                          const headCls =
+                            variant === 'red'
+                              ? styles.treeBranchHeadRed
+                              : variant === 'sky'
+                                ? styles.treeBranchHeadSky
+                                : variant === 'teal'
+                                  ? styles.treeBranchHeadTeal
+                                  : styles.treeBranchHeadAmber;
+
+                          return (
+                            <div key={i} className={styles.treeBranchNode}>
+                              <div className={styles.treeNodeTick} aria-hidden="true" />
+                              <div className={headCls}>{sc.name}</div>
+                              <div className={styles.treeSubArrow} aria-hidden="true">↓</div>
+                              <div className={styles.treeLeafBox}>
+                                {(sc.drugs || []).map((drugName) => {
+                                  const resolved = findDrugByNameLoose(drugName);
+                                  return (
+                                    <button
+                                      key={drugName}
+                                      type="button"
+                                      className={`${styles.treeDrugBtn} ${resolved ? styles.treeDrugBtnLinked : ''}`}
+                                      onClick={() => handleSubclassDrugClick(drugName)}
+                                      title={`Click for full details: ${resolved?.genericName || drugName}`}
+                                    >
+                                      <span>{drugName}</span>
+                                      <ArrowRight size={12} className={styles.treeDrugArrow} />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* TOP 2-COLUMN OVERVIEW PANEL */}
                   <div className={styles.classTopGrid2}>
@@ -792,7 +904,7 @@ export default function DrugReferencePage() {
                     {/* Card B: Subclassifications & Therapeutic Uses */}
                     <div className={styles.classOverviewTealCard}>
                       <div className={styles.classTealSection}>
-                        <h4 className={styles.classTealHeading}>Subclassifications</h4>
+                        <h4 className={styles.classTealHeading}>Subclassifications (Tap Drug for Details)</h4>
                         <div className={styles.subclassListWrap}>
                           {(selectedClassification.subclasses || []).map((sc, i) => {
                             const tone = getSubclassTone(sc.name, i);
@@ -892,7 +1004,7 @@ export default function DrugReferencePage() {
                   {/* BOTTOM DRUGS & QUICK-QUIZ ACTION BAR */}
                   <div className={styles.classBottomBar}>
                     <div className={styles.classBottomLeft}>
-                      <div className={styles.classBottomLabel}>Drugs in this Classification</div>
+                      <div className={styles.classBottomLabel}>All Linked Drug Monographs</div>
                       <div className={styles.linkedDrugsWrap}>
                         {(selectedClassification.drugIds || []).map((did) => {
                           const dObj = DRUG_DATABASE.find((x) => x.id === did);
@@ -931,20 +1043,64 @@ export default function DrugReferencePage() {
                   </div>
                 </div>
               );
-            })() : (
-              <div className={styles.cardsGrid2Col}>
-                {classifications.map((c) => (
-                  <button key={c.id} className={styles.drugCard} onClick={() => setSelectedClassification(c)}>
-                    <div className={styles.drugCardTop}>
-                      <h3 className={styles.drugName}>{c.name}</h3>
-                      <span className={styles.tagClassSky}>{(c.drugIds || []).length} drugs</span>
-                    </div>
-                    <p className={styles.drugGeneric}>{c.category}</p>
-                    <p className={styles.drugMoaPreview}>{c.definition}</p>
-                  </button>
-                ))}
-              </div>
-            )}
+            })() : (() => {
+              const classCategories = ['All', ...Array.from(new Set(classifications.map((c) => c.category).filter(Boolean)))];
+              const visibleClasses = classCatFilter === 'All'
+                ? classifications
+                : classifications.filter((c) => c.category === classCatFilter);
+              return (
+                <>
+                  <div className={styles.filterScroll}>
+                    {classCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`${styles.filterChip} ${classCatFilter === cat ? styles.filterActive : ''}`}
+                        onClick={() => setClassCatFilter(cat)}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className={styles.cardsGrid2Col}>
+                    {visibleClasses.map((c) => (
+                      <div
+                        key={c.id}
+                        className={styles.drugCard}
+                        onClick={() => {
+                          setSelectedClassification(c);
+                          if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <div className={styles.drugCardTop}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <h3 className={styles.drugName}>{c.name}</h3>
+                            <p className={styles.drugGeneric}>{c.category} • {(c.subclasses || []).length} branches</p>
+                          </div>
+                          <span className={styles.tagClassSky}>{(c.drugIds || []).length} drugs</span>
+                        </div>
+                        <p className={styles.drugMoaPreview}>{c.definition}</p>
+                        {(c.subclasses || []).length > 0 && (
+                          <div className={styles.classPreviewBranches}>
+                            {(c.subclasses || []).slice(0, 3).map((sc, idx) => (
+                              <span key={idx} className={styles.tagSoft}>{sc.name}</span>
+                            ))}
+                          </div>
+                        )}
+                        <div className={styles.cardFooter}>
+                          <span className={styles.treePreviewCue}>Flowchart + Interactive Drugs</span>
+                          <span className={styles.viewDetailsBtn}>
+                            Open Chart <ArrowRight size={13} />
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
           </div>
         )}
 
@@ -1287,7 +1443,7 @@ export default function DrugReferencePage() {
 }
 
 /* ─── COMPLETE 14-SECTION DRUG DETAIL VIEW ─── */
-function DrugDetailView({ drug, onBack, onOpenDrug, isSaved, toggleSave, isCompared, toggleCompare, onAskAI }) {
+function DrugDetailView({ drug, backLabel = 'Back to Drug Reference', onBack, onOpenDrug, isSaved, toggleSave, isCompared, toggleCompare, onAskAI }) {
   const scrollTo = (id) => {
     const el = document.getElementById(`sec-${id}`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1313,8 +1469,8 @@ function DrugDetailView({ drug, onBack, onOpenDrug, isSaved, toggleSave, isCompa
       <Navbar />
       <div className={styles.container}>
         <div className={styles.detailTopBar}>
-          <button className={styles.backBtn} onClick={onBack}>
-            <ChevronLeft size={18} /> Back to Drug Reference
+          <button type="button" className={styles.backBtn} onClick={onBack}>
+            <ChevronLeft size={17} /> {backLabel}
           </button>
           <div className={styles.detailActions}>
             <button className={styles.iconBtn} onClick={toggleCompare} title="Compare">

@@ -161978,6 +161978,137 @@
       ],
       "verificationStatus": "published",
       "lastVerifiedAt": "2026-12-03"
+    },
+    {
+      "id": "methenamine",
+      "genericName": "Methenamine (Mandelate / Hippurate)",
+      "synonyms": [],
+      "brandNames": [
+        "Methenamine"
+      ],
+      "pharmacologicalClass": "Urinary Tract Antiseptic (Formaldehyde Prodrug)",
+      "therapeuticClass": "Urinary Tract Antiseptic (Formaldehyde Prodrug) / Infectious Disease / Urology",
+      "category": "Antimicrobial Pharmacology",
+      "system": "Infectious Disease / Urology",
+      "classificationId": "antibacterials-broad-spectrum",
+      "dosageForms": [
+        "Tablet",
+        "Capsule"
+      ],
+      "strengths": [
+        "Standard therapeutic strength"
+      ],
+      "routes": [
+        "Oral"
+      ],
+      "rxStatus": "Prescription Only",
+      "moa": "Excreted unchanged in urine and hydrolyzed at urinary pH < 5.5 into formaldehyde and ammonia, nonspecifically denaturing bacterial proteins without inducing resistance.",
+      "moaSteps": [
+        "Target / Receptor: Acid-Catalyzed Hydrolysis to Formaldehyde in Acidic Urine (pH < 5.5)",
+        "Excreted unchanged in urine and hydrolyzed at urinary pH < 5.5 into formaldehyde and ammonia, nonspecifically denaturing bacterial proteins without inducing resistance.",
+        "Primary clinical outcome: Long-term suppression / prophylaxis of recurrent lower UTIs (cystitis)"
+      ],
+      "pharmacodynamics": {
+        "effects": "Long-term suppression / prophylaxis of recurrent lower UTIs (cystitis)",
+        "selectivity": "Acid-Catalyzed Hydrolysis to Formaldehyde in Acidic Urine (pH < 5.5)",
+        "activity": "Therapeutic pharmacological modulator"
+      },
+      "pharmacokinetics": {
+        "absorption": "Absorbed from GI tract",
+        "distribution": "Distributed across target tissues",
+        "metabolism": "Hepatic metabolism / tissue biotransformation",
+        "excretion": "Renal and/or biliary excretion",
+        "bioavailability": "Variable",
+        "halfLife": "Variable",
+        "onset": "Route-dependent",
+        "duration": "Standard dosing interval",
+        "proteinBinding": "Moderate to high",
+        "enzymes": "Standard hepatic/renal clearance"
+      },
+      "indications": {
+        "approved": [
+          "Long-term suppression / prophylaxis of recurrent lower UTIs (cystitis)"
+        ],
+        "offLabel": [],
+        "conditions": [
+          "Long-term suppression / prophylaxis of recurrent lower UTIs (cystitis)"
+        ]
+      },
+      "dosage": {
+        "adult": "Individualized per clinical indication, renal/hepatic function, and standard MBBS/BNF guidelines.",
+        "pediatric": "Weight-based dosing where approved; verify pediatric safety.",
+        "renalAdjustment": "Assess eGFR and adjust dose if renally cleared.",
+        "hepaticAdjustment": "Use caution in moderate-to-severe hepatic impairment.",
+        "geriatric": "Start at lower end of dosing range and monitor for adverse effects.",
+        "maxDose": "Per standard formulary maximum.",
+        "administration": "Administer via Oral route as prescribed.",
+        "monitoring": "Monitor clinical response and relevant organ function."
+      },
+      "contraindications": {
+        "absolute": [
+          "Severe renal insufficiency (CrCl < 10 mL/min)",
+          "Severe hepatic disease (ammonia accumulation)",
+          "NEVER combine with sulfonamides (insoluble formaldehyde-sulfonamide precipitate causes crystalluria!)"
+        ],
+        "relative": [
+          "Severe renal or hepatic impairment unless indicated"
+        ],
+        "pregnancy": "Use only if potential maternal benefit outweighs fetal risk.",
+        "lactation": "Evaluate infant exposure risk before use during breastfeeding."
+      },
+      "adverseEffects": {
+        "common": [
+          "Gastric distress, dysuria/bladder irritation at high doses"
+        ],
+        "lessCommon": [],
+        "serious": [
+          "Hypersensitivity reactions"
+        ],
+        "lifeThreatening": [
+          "Anaphylaxis / severe organ toxicity in overdose"
+        ]
+      },
+      "interactions": {
+        "drugDrug": [
+          "Review concomitant medications for pharmacodynamic/pharmacokinetic interactions"
+        ],
+        "food": "Check specific meal timing instructions.",
+        "alcohol": "Avoid excessive alcohol.",
+        "herbal": "Avoid unverified herbal supplements."
+      },
+      "precautions": "Verify contraindications and baseline labs prior to initiation.",
+      "overdose": {
+        "signs": "Exaggeration of pharmacological and adverse effects.",
+        "investigations": "ECG, serum electrolytes, renal/hepatic panel, drug levels if applicable.",
+        "management": "Discontinue agent and provide supportive airway, breathing, and circulation care.",
+        "antidote": "No specific antidote; supportive management."
+      },
+      "clinicalPearls": [
+        "Requires acidic urine (pH < 5.5 — avoid alkalinizing agents, often given with Vitamin C); NEVER combine with sulfonamides (insoluble precipitate)!"
+      ],
+      "similarDrugs": [],
+      "mbbsCorner": {
+        "highYield": "Requires acidic urine (pH < 5.5 — avoid alkalinizing agents, often given with Vitamin C); NEVER combine with sulfonamides (insoluble precipitate)!",
+        "examPoints": [
+          "Requires acidic urine (pH < 5.5 — avoid alkalinizing agents, often given with Vitamin C); NEVER combine with sulfonamides (insoluble precipitate)!"
+        ],
+        "docFor": []
+      },
+      "simpleExplanation": "Methenamine (Mandelate / Hippurate) is a Urinary Tract Antiseptic (Formaldehyde Prodrug) used primarily for long-term suppression / prophylaxis of recurrent lower utis (cystitis).",
+      "references": [
+        {
+          "sourceName": "WHO Model List of Essential Medicines / Standard MBBS Pharmacology",
+          "sourceUrl": "https://www.who.int/",
+          "verifiedDate": "2026-12-03"
+        },
+        {
+          "sourceName": "DailyMed / FDA Prescribing Information",
+          "sourceUrl": "https://dailymed.nlm.nih.gov/",
+          "verifiedDate": "2026-12-03"
+        }
+      ],
+      "verificationStatus": "published",
+      "lastVerifiedAt": "2026-12-03"
     }
   ],
   "PHARMACOLOGY_EXAM_BANK": {

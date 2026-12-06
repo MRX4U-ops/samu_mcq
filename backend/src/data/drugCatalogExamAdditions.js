@@ -1563,6 +1563,16 @@ const EXAM_ADDITION_SPECS = [
     contraindications: ['Endogenous peptide reference'],
     adverseEffects: ['Dysphoria/sedation via κ receptor signaling'],
   },
+  {
+    id: 'methenamine', genericName: 'Methenamine (Mandelate / Hippurate)', subClass: 'Urinary Tract Antiseptic (Formaldehyde Prodrug)',
+    category: 'Antimicrobial Pharmacology', system: 'Infectious Disease / Urology', classificationId: 'antibacterials-broad-spectrum',
+    routes: ['Oral'], receptor: 'Acid-Catalyzed Hydrolysis to Formaldehyde in Acidic Urine (pH < 5.5)',
+    moa: 'Excreted unchanged in urine and hydrolyzed at urinary pH < 5.5 into formaldehyde and ammonia, nonspecifically denaturing bacterial proteins without inducing resistance.',
+    indications: ['Long-term suppression / prophylaxis of recurrent lower UTIs (cystitis)'],
+    contraindications: ['Severe renal insufficiency (CrCl < 10 mL/min)', 'Severe hepatic disease (ammonia accumulation)', 'NEVER combine with sulfonamides (insoluble formaldehyde-sulfonamide precipitate causes crystalluria!)'],
+    adverseEffects: ['Gastric distress, dysuria/bladder irritation at high doses'],
+    highYield: 'Requires acidic urine (pH < 5.5 — avoid alkalinizing agents, often given with Vitamin C); NEVER combine with sulfonamides (insoluble precipitate)!',
+  },
 ];
 
 const DRUGS_EXAM_ADDITIONS = EXAM_ADDITION_SPECS.map(buildDrugEntry);
