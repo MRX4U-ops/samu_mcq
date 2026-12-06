@@ -13,7 +13,7 @@ import {
   Lock, Zap, Target, Award, ChevronRight, Settings,
   KeyRound, Check, AlertCircle, Eye, EyeOff, Camera,
   Phone, Hash, GraduationCap, MonitorSmartphone, Trash2,
-  Send, MessageCircle, Megaphone, RefreshCw, Ticket, Stethoscope
+  Send, MessageCircle, Megaphone, RefreshCw, Ticket, Stethoscope, FileText
 } from 'lucide-react';
 import styles from './ProfilePage.module.css';
 
@@ -21,6 +21,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onr
 const DEVICE_SESSION_KEY = 'samu_device_session_id';
 
 const QUICK_LINKS = [
+  { icon: FileText, color: '#0D9488', bg: '#F0FDFA', label: 'AI Medical CV',   to: '/profile/resume' },
   { icon: BookOpen, color: '#3B82F6', bg: '#EFF6FF', label: 'Browse Courses',  to: '/home' },
   { icon: Brain,    color: '#8B5CF6', bg: '#F5F3FF', label: 'AI Assistant',    to: '/ask-ai' },
   { icon: Trophy,   color: '#F59E0B', bg: '#FFFBEB', label: 'Leaderboard',     to: '/leaderboard' },
@@ -490,6 +491,73 @@ export default function ProfilePage() {
             <RefreshCw size={14} className={dashboardLoading ? styles.spin : ''} />
             <span>Sync</span>
           </button>
+        </div>
+
+        {/* ── Profile Navigation Tabs (Profile | Resume [AI]) ── */}
+        <div
+          role="navigation"
+          aria-label="Profile sections"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            marginBottom: 18,
+            padding: 6,
+            borderRadius: 14,
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            boxShadow: '0 4px 12px -6px rgba(15, 23, 42, 0.08)',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 14px',
+              borderRadius: 10,
+              background: 'linear-gradient(135deg, #0A3154, #0D3B66)',
+              color: '#FFFFFF',
+              fontSize: 13,
+              fontWeight: 800,
+            }}
+          >
+            <User size={15} /> Profile Overview
+          </span>
+
+          <Link
+            to="/profile/resume"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 7,
+              padding: '8px 14px',
+              borderRadius: 10,
+              background: '#F0FDFA',
+              border: '1px solid #99F6E4',
+              color: '#0A3154',
+              textDecoration: 'none',
+              fontSize: 13,
+              fontWeight: 800,
+            }}
+          >
+            <span>📄 Resume</span>
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 900,
+                padding: '2px 7px',
+                borderRadius: 999,
+                background: 'linear-gradient(135deg, #0D3B66, #0D9488)',
+                color: '#FFFFFF',
+                letterSpacing: '0.04em',
+              }}
+            >
+              AI
+            </span>
+            <ArrowRight size={14} color="#0D9488" />
+          </Link>
         </div>
 
         {/* ── Super Admin Control Card ── */}

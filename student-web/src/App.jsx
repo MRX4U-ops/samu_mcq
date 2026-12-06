@@ -69,6 +69,8 @@ const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage'
 const BookmarksPage     = lazyWithRetry(() => import('./pages/BookmarksPage'));
 const LearningHubPage   = lazyWithRetry(() => import('./pages/LearningHubPage'));
 const AdminPage         = lazyWithRetry(() => import('./pages/AdminPage'));
+const ResumeBuilderPage = lazyWithRetry(() => import('./pages/ResumeBuilderPage'));
+const PublicResumeSharePage = lazyWithRetry(() => import('./pages/PublicResumeSharePage'));
 
 // ── Prefetch lightweight core page shells in background (skip heavy data chunks & Data Saver) ──
 function usePrefetchAllPages() {
@@ -132,6 +134,7 @@ export default function App() {
             <Route path="/"         element={<LandingPage />} />
             <Route path="/login"    element={<LoginPage />} />
             <Route path="/register" element={<Navigate to="/login?mode=signup" replace />} />
+            <Route path="/resume/share/:token" element={<PublicResumeSharePage />} />
 
             {/* Protected */}
             <Route path="/home"             element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
@@ -145,6 +148,7 @@ export default function App() {
             <Route path="/help"             element={<ProtectedRoute><HelpDeskPage /></ProtectedRoute>} />
             <Route path="/guidance"         element={<ProtectedRoute><GuidancePage /></ProtectedRoute>} />
             <Route path="/profile"          element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/profile/resume"   element={<ProtectedRoute><ResumeBuilderPage /></ProtectedRoute>} />
             <Route path="/subscribe"        element={<ProtectedRoute><SubscribePage /></ProtectedRoute>} />
             <Route path="/drugs"            element={<ProtectedRoute><DrugReferencePage /></ProtectedRoute>} />
             <Route path="/clinical-case"    element={<ProtectedRoute><ClinicalCasePage /></ProtectedRoute>} />

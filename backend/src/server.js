@@ -27,6 +27,7 @@ const bookmarkRoutes = require('./routes/bookmarkRoutes');
 const libraryRoutes = require('./routes/libraryRoutes');
 const learningRoutes = require('./routes/learningRoutes');
 const lectureMcqRoutes = require('./routes/lectureMcqRoutes');
+const resumeRoutes = require('./routes/resumeRoutes');
 
 const {
   corsOptions,
@@ -90,6 +91,7 @@ app.use('/api/clinical-cases', clinicalCaseRoutes);
 app.use('/api/community', communityRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/drugs', drugRoutes);
+app.use('/api/resumes', resumeRoutes);
 app.use('/api', academicRoutes);
 
 // Global Error Handler (no stack/internal detail leakage)
