@@ -45,6 +45,62 @@
   font-size: 13px;
 }
 
+.tplRoyalAcademic {
+  font-family: Georgia, 'Times New Roman', serif;
+  --cv-accent: #881337;
+  --cv-title: #1E293B;
+  --cv-border: #881337;
+}
+
+.tplMinimalSlate {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  --cv-accent: #1E293B;
+  --cv-title: #0F172A;
+  --cv-border: #CBD5E1;
+}
+
+.tplEmeraldNhs {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+  --cv-accent: #047857;
+  --cv-title: #064E3B;
+  --cv-border: #047857;
+}
+
+.tplExecutiveNavy {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+  --cv-accent: #B45309;
+  --cv-title: #0F172A;
+  --cv-border: #B45309;
+}
+
+.previewPlaceholderWrap {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.previewPlaceholderGuide {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1.5px dashed #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  font-size: 11.5px;
+}
+
+.previewPlaceholderGuide p {
+  margin: 3px 0 0;
+  line-height: 1.4;
+}
+
+.previewPlaceholderTitle {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+
 .docHeader {
   display: flex;
   justify-content: space-between;
@@ -227,6 +283,9 @@
   @page {
     size: A4;
     margin: 12mm;
+  }
+  .previewPlaceholderWrap {
+    display: none !important;
   }
   .paperWrap {
     padding: 0 !important;

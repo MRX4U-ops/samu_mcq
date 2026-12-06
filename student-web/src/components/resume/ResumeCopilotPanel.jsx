@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import {
-  Sparkles, Mic, MicOff, Send, Check, X, Edit3, AlertTriangle, HelpCircle, Globe2, Loader2,
+  Sparkles, Mic, MicOff, Send, Check, X, Edit3, AlertTriangle, HelpCircle, Globe2, Loader2, RotateCcw,
 } from 'lucide-react';
 import { COPILOT_QUICK_ACTIONS, TARGET_TRACKS } from '../../data/resumeSchema';
 import styles from '../../pages/ResumeBuilderPage.module.css';
@@ -15,6 +15,9 @@ const SPEECH_LANG_OPTIONS = [
 export default function ResumeCopilotPanel({
   targetTrack,
   onTargetTrackChange,
+  hasResumeData = false,
+  canUndoAi = false,
+  onUndoAi,
   busy,
   error,
   proposal,
@@ -72,8 +75,11 @@ export default function ResumeCopilotPanel({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!promptText.trim() || busy) return;
-    onRunCopilot({ prompt: promptText.trim(), action: 'copilot' });
+    if (busy || (!promptText.trim() && !hasResumeData)) return;
+    onRunCopilot({
+      prompt: promptText.trim(),
+      action: promptText.trim() ? 'copilot' : 'generate_complete',
+    });
   };
 
   const handleQuickAction = (item) => {
@@ -159,9 +165,20 @@ export default function ResumeCopilotPanel({
             )}
           </div>
 
+            {canUndoAi && (
+              <button
+                type="button"
+                onClick={onUndoAi}
+                className={styles.undoAiBtn}
+                title="Revert the last applied AI update"
+              >
+                <RotateCcw size={13} /> ↩ Undo AI Change
+              </button>
+            )}
+
           <button
             type="submit"
-            disabled={busy || !promptText.trim()}
+            disabled={busy || (!promptText.trim() && !hasResumeData)}
             className={styles.copilotSubmitBtn}
           >
             {busy ? <Loader2 size={15} className={styles.spin} /> : <Send size={15} />}

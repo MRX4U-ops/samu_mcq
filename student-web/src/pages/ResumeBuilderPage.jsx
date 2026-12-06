@@ -8,6 +8,7 @@ import ResumeDocumentPreview from '../components/resume/ResumeDocumentPreview';
 import { useAuth } from '../context/AuthContext';
 import {
   RESUME_TEMPLATES,
+  RESUME_TYPES,
   TARGET_TRACKS,
   applyCopilotPatchToResume,
   clearLocalDraft,
@@ -16,6 +17,7 @@ import {
   loadLocalDraft,
   normalizeResumeData,
   saveLocalDraft,
+  toTitleCaseName,
 } from '../data/resumeSchema';
 import { resumeApi } from '../utils/resumeApi';
 import { exportResumeToDocx, exportResumeToPdf } from '../utils/resumeExport';
@@ -49,7 +51,9 @@ export default function ResumeBuilderPage() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState('');
   const [aiProposal, setAiProposal] = useState(null);
+  const [undoSnapshot, setUndoSnapshot] = useState(null);
   const [reviewReport, setReviewReport] = useState(null);
+  const [resumeTypeId, setResumeTypeId] = useState(RESUME_TYPES[0].id);
 
   const [exportBusy, setExportBusy] = useState('');
   const [toast, setToast] = useState(null);
@@ -302,9 +306,30 @@ export default function ResumeBuilderPage() {
 
   const handleApplyProposal = () => {
     if (!aiProposal?.patch) return;
+    setUndoSnapshot(resumeData);
     setResumeData((prev) => applyCopilotPatchToResume(prev, aiProposal.patch, Boolean(aiProposal.replaceExisting)));
     setAiProposal(null);
     showToast('success', 'AI suggestions applied to your resume.');
+  };
+
+  const handleUndoAi = () => {
+    if (!undoSnapshot) return;
+    setResumeData(undoSnapshot);
+    setUndoSnapshot(null);
+    showToast('success', 'Reverted last AI change.');
+  };
+
+  const handleSelectResumeType = (typeId) => {
+    setResumeTypeId(typeId);
+    const preset = RESUME_TYPES.find((t) => t.id === typeId);
+    if (!preset) return;
+    setTemplateId(preset.templateId);
+    setTargetTrack(preset.targetTrack);
+    setResumeData((prev) => ({ ...prev, sectionOrder: [...preset.sectionOrder] }));
+    if (!title || RESUME_TYPES.some((t) => t.defaultTitle === title) || title === 'General Medical CV') {
+      setTitle(preset.defaultTitle);
+    }
+    showToast('success', `Switched layout to ${preset.label}.`);
   };
 
   const handleRunReview = async () => {
@@ -323,6 +348,7 @@ export default function ResumeBuilderPage() {
 
   const handleApplyReviewSuggestion = (finding) => {
     if (!finding?.applicablePatch) return;
+    setUndoSnapshot(resumeData);
     setResumeData((prev) => applyCopilotPatchToResume(prev, finding.applicablePatch, false));
     setReviewReport((prev) =>
       prev
@@ -352,9 +378,10 @@ export default function ResumeBuilderPage() {
     setResumeData((prev) => {
       const next = normalizeResumeData(prev);
       if (importChecks.personal && importPreview.personal) {
+        const formattedName = toTitleCaseName(importPreview.personal.fullName);
         next.personal = {
           ...next.personal,
-          fullName: next.personal.fullName || importPreview.personal.fullName || '',
+          fullName: toTitleCaseName(next.personal.fullName) || formattedName || '',
           email: next.personal.email || importPreview.personal.email || '',
           phone: next.personal.phone || importPreview.personal.phone || '',
           location: next.personal.location || importPreview.personal.location || '',
@@ -490,6 +517,13 @@ export default function ResumeBuilderPage() {
   };
 
   const completeness = computeResumeCompleteness(resumeData);
+  const hasResumeData = Boolean(
+    resumeData.personal?.fullName ||
+    resumeData.summary ||
+    (resumeData.education?.length || 0) > 0 ||
+    (resumeData.rotations?.length || 0) > 0 ||
+    (resumeData.experience?.length || 0) > 0
+  );
 
   return (
     <div className={styles.page}>
@@ -531,7 +565,7 @@ export default function ResumeBuilderPage() {
               </div>
 
               <button type="button" onClick={handleOpenImport} className={styles.importProfileBtn}>
-                <Zap size={15} /> ⚡ Import from My SAMU Profile
+                ⚡ Import from My SAMU Profile
               </button>
             </div>
           </div>
@@ -551,7 +585,19 @@ export default function ResumeBuilderPage() {
               className={styles.titleInput}
             />
 
-            <div className={styles.templateSwitcher} role="group" aria-label="Resume Template">
+            <select
+              aria-label="Resume Type"
+              value={resumeTypeId}
+              onChange={(e) => handleSelectResumeType(e.target.value)}
+              className={styles.trackSelect}
+              title="Choose a tailored medical CV type"
+            >
+              {RESUME_TYPES.map((rt) => (
+                <option key={rt.id} value={rt.id}>{rt.label}</option>
+              ))}
+            </select>
+
+            <div className={styles.templateSwitcher} role="group" aria-label="Resume Theme">
               {RESUME_TEMPLATES.map((t) => (
                 <button
                   key={t.id}
@@ -560,7 +606,8 @@ export default function ResumeBuilderPage() {
                   className={`${styles.tplBtn} ${templateId === t.id ? styles.tplBtnActive : ''}`}
                   title={t.tagline}
                 >
-                  {t.name}
+                  <span className={styles.tplDot} style={{ background: t.accent }} aria-hidden="true" />
+                  <span>{t.name}</span>
                 </button>
               ))}
             </div>
@@ -809,6 +856,9 @@ export default function ResumeBuilderPage() {
               <ResumeCopilotPanel
                 targetTrack={targetTrack}
                 onTargetTrackChange={setTargetTrack}
+                hasResumeData={hasResumeData}
+                canUndoAi={Boolean(undoSnapshot)}
+                onUndoAi={handleUndoAi}
                 busy={aiBusy}
                 error={aiError}
                 proposal={aiProposal}

@@ -14,7 +14,15 @@ const { supabaseAdmin } = require('../config/supabase');
 
 const BUCKET = 'system-state';
 const MAX_RESUMES_PER_USER = 25;
-const ALLOWED_TEMPLATES = new Set(['classic', 'modern-teal', 'usmle-compact']);
+const ALLOWED_TEMPLATES = new Set([
+  'classic',
+  'modern-teal',
+  'usmle-compact',
+  'royal-academic',
+  'minimal-slate',
+  'emerald-nhs',
+  'executive-navy',
+]);
 const LOCAL_FALLBACK_DIR = path.join(__dirname, '..', '..', 'scratch', 'resume_fallback');
 
 let pgTablesAvailable = null;

@@ -1,4 +1,4 @@
-import { DEFAULT_SECTION_ORDER, normalizeResumeData } from '../../data/resumeSchema';
+import { DEFAULT_SECTION_ORDER, normalizeResumeData, toTitleCaseName } from '../../data/resumeSchema';
 import styles from './ResumeDocumentPreview.module.css';
 
 function formatEduPeriod(e) {
@@ -17,17 +17,27 @@ function formatRange(start, end, isCurrent) {
   return start || end || '';
 }
 
-export default function ResumeDocumentPreview({ title, templateId = 'modern-teal', resumeData, forPrint = false }) {
+const TEMPLATE_CLASS_MAP = {
+  classic: styles.tplClassic,
+  'modern-teal': styles.tplModernTeal,
+  'usmle-compact': styles.tplUsmle,
+  'royal-academic': styles.tplRoyalAcademic,
+  'minimal-slate': styles.tplMinimalSlate,
+  'emerald-nhs': styles.tplEmeraldNhs,
+  'executive-navy': styles.tplExecutiveNavy,
+};
+
+export default function ResumeDocumentPreview({ title, templateId = 'modern-teal', resumeData, forPrint = false, readOnly = false }) {
   const data = normalizeResumeData(resumeData);
   const p = data.personal || {};
   const order = Array.isArray(data.sectionOrder) ? data.sectionOrder : DEFAULT_SECTION_ORDER;
 
-  const tplClass =
-    templateId === 'classic'
-      ? styles.tplClassic
-      : templateId === 'usmle-compact'
-        ? styles.tplUsmle
-        : styles.tplModernTeal;
+  const tplClass = TEMPLATE_CLASS_MAP[templateId] || styles.tplModernTeal;
+  const displayName = toTitleCaseName(p.fullName) || title || 'Your Full Name';
+  const showEditPlaceholders = !forPrint && !readOnly;
+  const missingClinExp = (data.rotations?.length || 0) + (data.experience?.length || 0) === 0;
+  const missingSkills = (data.skills?.length || 0) === 0;
+  const missingCerts = (data.certifications?.length || 0) === 0;
 
   const hasAnyContent =
     Boolean(p.fullName || p.professionalTitle || p.email || data.summary) ||
@@ -39,7 +49,7 @@ export default function ResumeDocumentPreview({ title, templateId = 'modern-teal
         {/* ATS-friendly Single-Column Header */}
         <header className={styles.docHeader}>
           <div className={styles.docHeaderText}>
-            <h1 className={styles.docName}>{p.fullName || title || 'Your Full Name'}</h1>
+            <h1 className={styles.docName}>{displayName}</h1>
             {p.professionalTitle && <div className={styles.docRole}>{p.professionalTitle}</div>}
             <div className={styles.docContactLine}>
               {[
@@ -339,6 +349,29 @@ export default function ResumeDocumentPreview({ title, templateId = 'modern-teal
 
           return null;
         })}
+
+        {showEditPlaceholders && (missingClinExp || missingSkills || missingCerts) && (
+          <div className={styles.previewPlaceholderWrap}>
+            {missingClinExp && (
+              <div className={styles.previewPlaceholderGuide}>
+                <div className={styles.previewPlaceholderTitle}>CLINICAL EXPERIENCE &amp; ROTATIONS (Preview Guide)</div>
+                <p>Add clinical rotations, electives, or internships in Sections 4–5—or ask AI Copilot to structure them. (Hidden on export &amp; print)</p>
+              </div>
+            )}
+            {missingSkills && (
+              <div className={styles.previewPlaceholderGuide}>
+                <div className={styles.previewPlaceholderTitle}>CLINICAL &amp; TECHNICAL SKILLS (Preview Guide)</div>
+                <p>Add bedside, procedural, or research skills in Section 8. (Hidden on export &amp; print)</p>
+              </div>
+            )}
+            {missingCerts && (
+              <div className={styles.previewPlaceholderGuide}>
+                <div className={styles.previewPlaceholderTitle}>CERTIFICATIONS &amp; COURSES (Preview Guide)</div>
+                <p>Add BLS, ACLS, CPR, or medical courses in Section 7. (Hidden on export &amp; print)</p>
+              </div>
+            )}
+          </div>
+        )}
       </article>
     </div>
   );

@@ -9,13 +9,22 @@ function safeFileSlug(title) {
 }
 
 function getPalette(templateId) {
-  if (templateId === 'modern-teal') {
-    return { primary: [13, 148, 136], dark: [10, 49, 84], muted: [71, 85, 105], hexPrimary: '0D9488', hexDark: '0A3154' };
+  switch (templateId) {
+    case 'modern-teal':
+      return { primary: [13, 148, 136], dark: [10, 49, 84], muted: [71, 85, 105], hexPrimary: '0D9488', hexDark: '0A3154' };
+    case 'usmle-compact':
+      return { primary: [13, 59, 102], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '0D3B66', hexDark: '0F172A' };
+    case 'royal-academic':
+      return { primary: [136, 19, 55], dark: [30, 41, 59], muted: [71, 85, 105], hexPrimary: '881337', hexDark: '1E293B' };
+    case 'minimal-slate':
+      return { primary: [30, 41, 59], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '1E293B', hexDark: '0F172A' };
+    case 'emerald-nhs':
+      return { primary: [4, 120, 87], dark: [6, 78, 59], muted: [71, 85, 105], hexPrimary: '047857', hexDark: '064E3B' };
+    case 'executive-navy':
+      return { primary: [180, 83, 9], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: 'B45309', hexDark: '0F172A' };
+    default:
+      return { primary: [10, 49, 84], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '0A3154', hexDark: '0F172A' };
   }
-  if (templateId === 'usmle-compact') {
-    return { primary: [13, 59, 102], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '0D3B66', hexDark: '0F172A' };
-  }
-  return { primary: [10, 49, 84], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '0A3154', hexDark: '0F172A' };
 }
 
 function triggerBlobDownload(blob, filename) {

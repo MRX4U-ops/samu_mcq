@@ -98,8 +98,10 @@
 .heroTitle {
   margin: 0;
   font-size: clamp(22px, 3vw, 30px);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.02em;
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 10px rgba(10, 49, 84, 0.35);
 }
 
 .heroSubtitle {
@@ -130,8 +132,14 @@
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+  color: #E0F2FE;
   margin-bottom: 5px;
+}
+
+.completenessRow strong {
+  color: #FFFFFF;
+  font-weight: 800;
 }
 
 .completenessTrack {
@@ -257,6 +265,17 @@
   font-weight: 700;
   color: #475569;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tplDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 :global(html.dark) .tplBtn {
@@ -651,16 +670,37 @@
   padding: 9px 16px;
   border-radius: 11px;
   border: none;
-  background: linear-gradient(135deg, #0D3B66, #0D9488);
+  background: linear-gradient(135deg, #0E6BA8 0%, #0D9488 100%);
   color: #FFFFFF;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.28);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.copilotSubmitBtn:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 
 .copilotSubmitBtn:disabled {
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: not-allowed;
+  box-shadow: none;
+}
+
+.undoAiBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid #FDE68A;
+  background: #FFFBEB;
+  color: #92400E;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .quickActionGrid {

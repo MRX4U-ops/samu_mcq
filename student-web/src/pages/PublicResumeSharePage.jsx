@@ -96,6 +96,7 @@ export default function PublicResumeSharePage() {
             title={resume.title}
             templateId={resume.templateId}
             resumeData={resume.resumeData}
+            readOnly
           />
         )}
       </main>

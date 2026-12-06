@@ -20,7 +20,95 @@ export const RESUME_TEMPLATES = [
     accent: '#0D3B66',
     accentSoft: '#EFF6FF',
   },
+  {
+    id: 'royal-academic',
+    name: 'Academic Burgundy',
+    tagline: 'Scholarly serif & crimson accent for research/fellowships',
+    accent: '#881337',
+    accentSoft: '#FFF1F2',
+  },
+  {
+    id: 'minimal-slate',
+    name: 'Minimalist Clinical',
+    tagline: 'Crisp monochrome ATS-first layout for strict parsers',
+    accent: '#1E293B',
+    accentSoft: '#F8FAFC',
+  },
+  {
+    id: 'emerald-nhs',
+    name: 'NHS / PLAB Emerald',
+    tagline: 'UK NHS Foundation & SHO clinical portfolio theme',
+    accent: '#047857',
+    accentSoft: '#ECFDF5',
+  },
+  {
+    id: 'executive-navy',
+    name: 'Physician Executive',
+    tagline: 'Deep navy & warm gold trim for senior clinical roles',
+    accent: '#B45309',
+    accentSoft: '#FFFBEB',
+  },
 ];
+
+export const RESUME_TYPES = [
+  {
+    id: 'mbbs-student',
+    label: 'MBBS Clinical Student CV',
+    defaultTitle: 'MBBS Clinical CV',
+    templateId: 'modern-teal',
+    targetTrack: 'MBBS Clinical Rotations / Electives',
+    sectionOrder: ['summary', 'education', 'rotations', 'certifications', 'skills', 'research', 'languages', 'awards', 'memberships', 'experience', 'references'],
+  },
+  {
+    id: 'usmle-eras',
+    label: 'USMLE / ERAS Residency',
+    defaultTitle: 'USMLE Residency CV',
+    templateId: 'usmle-compact',
+    targetTrack: 'USMLE / ERAS Residency',
+    sectionOrder: ['summary', 'education', 'rotations', 'research', 'experience', 'certifications', 'awards', 'memberships', 'skills', 'languages', 'references'],
+  },
+  {
+    id: 'plab-nhs',
+    label: 'PLAB / UK NHS Doctor',
+    defaultTitle: 'NHS Clinical CV',
+    templateId: 'emerald-nhs',
+    targetTrack: 'PLAB / UK NHS Foundation',
+    sectionOrder: ['summary', 'education', 'experience', 'rotations', 'certifications', 'skills', 'research', 'memberships', 'awards', 'languages', 'references'],
+  },
+  {
+    id: 'medical-intern',
+    label: 'Medical Intern / House Officer',
+    defaultTitle: 'Medical Internship CV',
+    templateId: 'classic',
+    targetTrack: 'Hospital Medical Officer / Internship',
+    sectionOrder: ['summary', 'education', 'rotations', 'experience', 'certifications', 'skills', 'languages', 'awards', 'research', 'memberships', 'references'],
+  },
+  {
+    id: 'research-academic',
+    label: 'Research & Academic CV',
+    defaultTitle: 'Academic Research CV',
+    templateId: 'royal-academic',
+    targetTrack: 'Medical Research & Academic',
+    sectionOrder: ['summary', 'education', 'research', 'awards', 'rotations', 'experience', 'skills', 'certifications', 'memberships', 'languages', 'references'],
+  },
+  {
+    id: 'hospital-physician',
+    label: 'Hospital Medical Officer / GP',
+    defaultTitle: 'Hospital Physician CV',
+    templateId: 'executive-navy',
+    targetTrack: 'Hospital Medical Officer / Internship',
+    sectionOrder: ['summary', 'experience', 'education', 'certifications', 'rotations', 'skills', 'research', 'memberships', 'awards', 'languages', 'references'],
+  },
+];
+
+export function toTitleCaseName(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return '';
+  return clean
+    .split(/\s+/)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
 
 export const TARGET_TRACKS = [
   'General Medical CV',

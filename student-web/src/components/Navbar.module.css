@@ -63,14 +63,19 @@
 /* ── NAV LINKS ── */
 .navLinks {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   align-items: center;
-  row-gap: 3px;
-  column-gap: 10px;
+  gap: 10px;
   flex: 1;
   min-width: 0;
-  justify-content: center;
-  overflow: visible;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.navLinks::-webkit-scrollbar {
+  display: none;
 }
 
 @media (max-width: 1120px) {
@@ -84,23 +89,23 @@
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
-  padding: 4px 7px;
+  padding: 4px 6px;
   border-radius: 8px;
   transition: all 0.2s ease;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 @media (max-width: 1460px) {
   .navLinks {
-    column-gap: 8px;
+    gap: 8px;
   }
   .navLink {
     font-size: 12.5px;
-    padding: 4px 6px;
+    padding: 4px 5px;
   }
 }
 
