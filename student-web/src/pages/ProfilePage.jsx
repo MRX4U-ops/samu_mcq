@@ -13,7 +13,7 @@ import {
   Lock, Zap, Target, Award, ChevronRight, Settings,
   KeyRound, Check, AlertCircle, Eye, EyeOff, Camera,
   Phone, Hash, GraduationCap, MonitorSmartphone, Trash2,
-  Send, MessageCircle, Megaphone, RefreshCw, Ticket, Stethoscope, FileText
+  Send, MessageCircle, Megaphone, RefreshCw, Ticket, Stethoscope, FileCheck2, Sparkles
 } from 'lucide-react';
 import styles from './ProfilePage.module.css';
 
@@ -21,7 +21,6 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onr
 const DEVICE_SESSION_KEY = 'samu_device_session_id';
 
 const QUICK_LINKS = [
-  { icon: FileText, color: '#0D9488', bg: '#F0FDFA', label: 'AI Medical CV',   to: '/profile/resume' },
   { icon: BookOpen, color: '#3B82F6', bg: '#EFF6FF', label: 'Browse Courses',  to: '/home' },
   { icon: Brain,    color: '#8B5CF6', bg: '#F5F3FF', label: 'AI Assistant',    to: '/ask-ai' },
   { icon: Trophy,   color: '#F59E0B', bg: '#FFFBEB', label: 'Leaderboard',     to: '/leaderboard' },
@@ -542,7 +541,8 @@ export default function ProfilePage() {
               fontWeight: 800,
             }}
           >
-            <span>📄 Resume</span>
+            <FileCheck2 size={15} color="#0D9488" />
+            <span>Resume</span>
             <span
               style={{
                 fontSize: 10,
@@ -649,6 +649,88 @@ export default function ProfilePage() {
               <span className={styles.avatarMetaLabel}>Subscription</span>
             </div>
           </div>
+        </div>
+
+        {/* ── AI Medical CV & Resume Studio Card (Prominent Profile Placement) ── */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #0A3154 0%, #0D3B66 52%, #0D9488 100%)',
+            borderRadius: 22,
+            padding: '18px 22px',
+            marginBottom: 20,
+            color: '#FFFFFF',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 16,
+            flexWrap: 'wrap',
+            boxShadow: '0 10px 28px -10px rgba(13, 148, 136, 0.38)',
+            border: '1px solid rgba(94, 234, 212, 0.25)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 240 }}>
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 14,
+                background: 'rgba(255, 255, 255, 0.16)',
+                border: '1px solid rgba(255, 255, 255, 0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                position: 'relative',
+              }}
+            >
+              <FileCheck2 size={24} color="#5EEAD4" />
+              <Sparkles size={12} color="#FDE68A" style={{ position: 'absolute', top: 5, right: 5 }} />
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 16, fontWeight: 900, letterSpacing: '-0.01em' }}>
+                  AI Medical CV &amp; Resume Builder
+                </span>
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 900,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: 'rgba(94, 234, 212, 0.22)',
+                    border: '1px solid rgba(94, 234, 212, 0.5)',
+                    color: '#CCFBF1',
+                  }}
+                >
+                  AI COPILOT
+                </span>
+              </div>
+              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#BAE6FD', lineHeight: 1.45 }}>
+                Create ATS-friendly MBBS, USMLE, PLAB &amp; clinical rotation CVs in English, Hindi, Hinglish, Urdu or Russian. Export PDF &amp; DOCX.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/profile/resume"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 7,
+              padding: '10px 18px',
+              borderRadius: 12,
+              background: '#FFFFFF',
+              color: '#0A3154',
+              fontSize: 13,
+              fontWeight: 900,
+              textDecoration: 'none',
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.15)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span>Open Resume Studio</span>
+            <ArrowRight size={15} color="#0D9488" />
+          </Link>
         </div>
 
         {/* ═══════════════════════════════════════════════════════
