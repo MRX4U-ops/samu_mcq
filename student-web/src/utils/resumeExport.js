@@ -1,4 +1,5 @@
-import { DEFAULT_SECTION_ORDER, normalizeResumeData } from '../data/resumeSchema.js';
+import { DEFAULT_SECTION_ORDER, normalizeResumeData, getThemeById } from '../data/resumeSchema.js';
+import { TYPOGRAPHY_FONTS } from '../data/resumeStudioCatalog.js';
 
 function safeFileSlug(title) {
   const clean = String(title || 'Medical_CV')
@@ -8,23 +9,51 @@ function safeFileSlug(title) {
   return clean || 'Medical_CV';
 }
 
-function getPalette(templateId) {
-  switch (templateId) {
-    case 'modern-teal':
-      return { primary: [13, 148, 136], dark: [10, 49, 84], muted: [71, 85, 105], hexPrimary: '0D9488', hexDark: '0A3154' };
-    case 'usmle-compact':
-      return { primary: [13, 59, 102], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '0D3B66', hexDark: '0F172A' };
-    case 'royal-academic':
-      return { primary: [136, 19, 55], dark: [30, 41, 59], muted: [71, 85, 105], hexPrimary: '881337', hexDark: '1E293B' };
-    case 'minimal-slate':
-      return { primary: [30, 41, 59], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '1E293B', hexDark: '0F172A' };
-    case 'emerald-nhs':
-      return { primary: [4, 120, 87], dark: [6, 78, 59], muted: [71, 85, 105], hexPrimary: '047857', hexDark: '064E3B' };
-    case 'executive-navy':
-      return { primary: [180, 83, 9], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: 'B45309', hexDark: '0F172A' };
-    default:
-      return { primary: [10, 49, 84], dark: [15, 23, 42], muted: [71, 85, 105], hexPrimary: '0A3154', hexDark: '0F172A' };
-  }
+function hexToRgbTuple(hex, fallback = [10, 49, 84]) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || '').trim());
+  if (!m) return fallback;
+  return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+}
+
+function hexStrip(hex, fallback = '0A3154') {
+  const clean = String(hex || '').replace('#', '').trim();
+  return /^[0-9a-fA-F]{6}$/.test(clean) ? clean.toUpperCase() : fallback;
+}
+
+function resolveExportStyle(templateId, data) {
+  const theme = getThemeById(templateId);
+  const cfg = data.designConfig || {};
+  const colors = { ...theme.colors, ...(cfg.colors || {}) };
+  const primaryHex = cfg.atsMode ? '#0A3154' : colors.primary;
+  const darkHex = cfg.atsMode ? '#0F172A' : (colors.heading || colors.secondary);
+  const textHex = cfg.atsMode ? '#111827' : colors.text;
+  const bodyFontId = cfg.typography?.bodyFont || theme.bodyFont;
+  const fontMeta = TYPOGRAPHY_FONTS.find((f) => f.id === bodyFontId);
+  const isSerif = ['Georgia', 'Garamond', 'Merriweather'].includes(bodyFontId);
+  const pdfFont = cfg.atsMode ? 'helvetica' : (isSerif ? 'times' : 'helvetica');
+  const docxFont = cfg.atsMode ? 'Calibri' : (fontMeta?.docxFont || 'Calibri');
+  const marginMode = cfg.layout?.margins || 'standard';
+  const bulletChar = cfg.layout?.bulletStyle === 'dash' ? '–' : cfg.layout?.bulletStyle === 'square' ? '▪' : '•';
+  const paperSize = cfg.page?.paperSize === 'LETTER' ? 'LETTER' : 'A4';
+  const hiddenSet = new Set(Array.isArray(cfg.hiddenSections) ? cfg.hiddenSections : []);
+
+  return {
+    primary: hexToRgbTuple(primaryHex, [13, 148, 136]),
+    dark: hexToRgbTuple(darkHex, [10, 49, 84]),
+    text: hexToRgbTuple(textHex, [30, 41, 59]),
+    muted: [71, 85, 105],
+    hexPrimary: hexStrip(primaryHex, '0D9488'),
+    hexDark: hexStrip(darkHex, '0A3154'),
+    hexText: hexStrip(textHex, '1E293B'),
+    pdfFont,
+    docxFont,
+    marginMode,
+    bulletChar,
+    paperSize,
+    atsMode: Boolean(cfg.atsMode),
+    fontSize: Number(cfg.typography?.fontSize) || theme.fontSize || 10,
+    hiddenSet,
+  };
 }
 
 function triggerBlobDownload(blob, filename) {
@@ -62,14 +91,15 @@ function formatRange(start, end, isCurrent) {
 export async function exportResumeToPdf(title, templateId, rawData) {
   const { jsPDF } = await import('jspdf');
   const data = normalizeResumeData(rawData);
-  const pal = getPalette(templateId);
-  const isCompact = templateId === 'usmle-compact';
+  const pal = resolveExportStyle(templateId, data);
+  const isCompact = templateId === 'usmle-compact' || pal.marginMode === 'compact';
+  const isLetter = pal.paperSize === 'LETTER';
 
-  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-  const pageW = 210;
-  const pageH = 297;
-  const marginX = isCompact ? 13 : 15;
-  const topMargin = 14;
+  const doc = new jsPDF({ unit: 'mm', format: isLetter ? 'letter' : 'a4', orientation: 'portrait' });
+  const pageW = isLetter ? 215.9 : 210;
+  const pageH = isLetter ? 279.4 : 297;
+  const marginX = pal.marginMode === 'wide' ? 19 : isCompact ? 12.5 : 15;
+  const topMargin = pal.marginMode === 'wide' ? 17 : 14;
   const bottomMargin = 14;
   const contentW = pageW - marginX * 2;
   let y = topMargin;
@@ -81,9 +111,9 @@ export async function exportResumeToPdf(title, templateId, rawData) {
     }
   };
 
-  const writeWrapped = (text, x, fontSize, style = 'normal', color = [30, 41, 59], maxW = contentW, lineGap = null) => {
+  const writeWrapped = (text, x, fontSize, style = 'normal', color = pal.text, maxW = contentW, lineGap = null) => {
     if (!text) return;
-    doc.setFont('helvetica', style);
+    doc.setFont(pal.pdfFont, style);
     doc.setFontSize(fontSize);
     doc.setTextColor(...color);
     const step = lineGap || fontSize * 0.43;
@@ -97,14 +127,14 @@ export async function exportResumeToPdf(title, templateId, rawData) {
 
   const writeBullet = (text) => {
     if (!text) return;
-    const fontSize = isCompact ? 9.2 : 9.8;
+    const fontSize = isCompact ? 9.2 : Math.min(11, Math.max(9, pal.fontSize - 0.5));
     const step = isCompact ? 4.0 : 4.35;
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(pal.pdfFont, 'normal');
     doc.setFontSize(fontSize);
-    doc.setTextColor(30, 41, 59);
+    doc.setTextColor(...pal.text);
     const lines = doc.splitTextToSize(String(text), contentW - 5);
     ensureSpace(step + 1);
-    doc.text('•', marginX + 1.2, y);
+    doc.text(pal.bulletChar, marginX + 1.2, y);
     lines.forEach((line, i) => {
       if (i > 0) ensureSpace(step + 1);
       doc.text(line, marginX + 5, y);
@@ -115,7 +145,7 @@ export async function exportResumeToPdf(title, templateId, rawData) {
   const drawSectionHeading = (label) => {
     y += isCompact ? 2.5 : 3.5;
     ensureSpace(11);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(pal.pdfFont, 'bold');
     doc.setFontSize(isCompact ? 10.2 : 11);
     doc.setTextColor(...pal.primary);
     doc.text(label.toUpperCase(), marginX, y);
@@ -128,7 +158,7 @@ export async function exportResumeToPdf(title, templateId, rawData) {
 
   const p = data.personal;
   let headerRightReserve = 0;
-  if (p.showPhoto && p.photoUrl && /^data:image\/(png|jpeg|jpg)/i.test(p.photoUrl)) {
+  if (!pal.atsMode && p.showPhoto && p.photoUrl && /^data:image\/(png|jpeg|jpg)/i.test(p.photoUrl)) {
     try {
       const fmt = /image\/png/i.test(p.photoUrl) ? 'PNG' : 'JPEG';
       doc.addImage(p.photoUrl, fmt, pageW - marginX - 24, y, 24, 24);
@@ -167,7 +197,8 @@ export async function exportResumeToPdf(title, templateId, rawData) {
   doc.line(marginX, y, pageW - marginX, y);
   y += 3;
 
-  const order = Array.isArray(data.sectionOrder) ? data.sectionOrder : DEFAULT_SECTION_ORDER;
+  const order = (Array.isArray(data.sectionOrder) ? data.sectionOrder : DEFAULT_SECTION_ORDER)
+    .filter((sec) => !pal.hiddenSet.has(sec));
   for (const sec of order) {
     if (sec === 'summary' && data.summary) {
       drawSectionHeading('Professional Summary');
@@ -280,6 +311,31 @@ export async function exportResumeToPdf(title, templateId, rawData) {
       }
     }
 
+    if (sec === 'licenses' && (data.licenses || []).length > 0) {
+      drawSectionHeading('Licenses & Registrations');
+      for (const lic of data.licenses) {
+        const meta = [lic.authority, lic.jurisdiction, lic.status, lic.licenseNumber ? `No: ${lic.licenseNumber}` : '', lic.issueDate].filter(Boolean).join(' · ');
+        writeBullet(`${lic.title || 'Medical License'}${meta ? ` — ${meta}` : ''}`);
+      }
+    }
+
+    if (sec === 'exams' && (data.exams || []).length > 0) {
+      drawSectionHeading('Medical Examinations & USMLE Progress');
+      for (const ex of data.exams) {
+        const tag = ex.status ? `[${ex.status}] ` : '';
+        const meta = [ex.scoreOrResult, ex.date, ex.notes].filter(Boolean).join(' · ');
+        writeBullet(`${tag}${ex.examName || 'Medical Examination'}${meta ? ` — ${meta}` : ''}`);
+      }
+    }
+
+    if (sec === 'teaching' && (data.teaching || []).length > 0) {
+      drawSectionHeading('Teaching Experience');
+      for (const t of data.teaching) {
+        const head = [t.role, t.institution, t.courseOrTopic, formatRange(t.startDate, t.endDate, false)].filter(Boolean).join(' — ');
+        writeBullet(t.description ? `${head}: ${t.description}` : head);
+      }
+    }
+
     if (sec === 'skills' && data.skills.length > 0) {
       drawSectionHeading('Clinical & Technical Skills');
       const grouped = data.skills.map((s) => (s.proficiency ? `${s.name} (${s.proficiency})` : s.name)).join('  •  ');
@@ -338,7 +394,7 @@ export async function exportResumeToDocx(title, templateId, rawData) {
   const docx = await import('docx');
   const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, BorderStyle } = docx;
   const data = normalizeResumeData(rawData);
-  const pal = getPalette(templateId);
+  const pal = resolveExportStyle(templateId, data);
   const p = data.personal;
 
   const children = [];
@@ -434,7 +490,8 @@ export async function exportResumeToDocx(title, templateId, rawData) {
     );
   }
 
-  const order = Array.isArray(data.sectionOrder) ? data.sectionOrder : DEFAULT_SECTION_ORDER;
+  const order = (Array.isArray(data.sectionOrder) ? data.sectionOrder : DEFAULT_SECTION_ORDER)
+    .filter((sec) => !pal.hiddenSet.has(sec));
   for (const sec of order) {
     if (sec === 'summary' && data.summary) {
       addHeading('Professional Summary');
@@ -572,6 +629,31 @@ export async function exportResumeToDocx(title, templateId, rawData) {
       }
     }
 
+    if (sec === 'licenses' && (data.licenses || []).length > 0) {
+      addHeading('Licenses & Registrations');
+      for (const lic of data.licenses) {
+        const meta = [lic.authority, lic.jurisdiction, lic.status, lic.licenseNumber ? `No: ${lic.licenseNumber}` : '', lic.issueDate].filter(Boolean).join(' · ');
+        addBullet(`${lic.title || 'Medical License'}${meta ? ` — ${meta}` : ''}`);
+      }
+    }
+
+    if (sec === 'exams' && (data.exams || []).length > 0) {
+      addHeading('Medical Examinations & USMLE Progress');
+      for (const ex of data.exams) {
+        const tag = ex.status ? `[${ex.status}] ` : '';
+        const meta = [ex.scoreOrResult, ex.date, ex.notes].filter(Boolean).join(' · ');
+        addBullet(`${tag}${ex.examName || 'Medical Examination'}${meta ? ` — ${meta}` : ''}`);
+      }
+    }
+
+    if (sec === 'teaching' && (data.teaching || []).length > 0) {
+      addHeading('Teaching Experience');
+      for (const t of data.teaching) {
+        const head = [t.role, t.institution, t.courseOrTopic, formatRange(t.startDate, t.endDate, false)].filter(Boolean).join(' — ');
+        addBullet(t.description ? `${head}: ${t.description}` : head);
+      }
+    }
+
     if (sec === 'skills' && data.skills.length > 0) {
       addHeading('Clinical & Technical Skills');
       children.push(
@@ -627,13 +709,18 @@ export async function exportResumeToDocx(title, templateId, rawData) {
     }
   }
 
+  const isLetter = pal.paperSize === 'LETTER';
   const document = new Document({
     sections: [
       {
         properties: {
           page: {
-            size: { width: 11906, height: 16838 }, // Standard A4
-            margin: { top: 900, right: 950, bottom: 900, left: 950 },
+            size: isLetter ? { width: 12240, height: 15840 } : { width: 11906, height: 16838 },
+            margin: pal.marginMode === 'wide'
+              ? { top: 1150, right: 1150, bottom: 1150, left: 1150 }
+              : pal.marginMode === 'compact'
+                ? { top: 720, right: 760, bottom: 720, left: 760 }
+                : { top: 900, right: 950, bottom: 900, left: 950 },
           },
         },
         children,

@@ -103,12 +103,14 @@ exports.getPublicSharedResume = async (req, res) => {
 
 exports.runAiCopilot = async (req, res) => {
   try {
-    const { prompt, action, targetSection, targetRole, resumeData } = req.body || {};
+    const { prompt, action, targetSection, targetRole, outputLanguage, jobDescription, resumeData } = req.body || {};
     const result = await resumeAiService.runCopilot({
       prompt,
       action,
       targetSection,
       targetRole,
+      outputLanguage,
+      jobDescription,
       resumeData,
     });
     res.json(result);

@@ -3,6 +3,7 @@ import {
   Sparkles, Mic, MicOff, Send, Check, X, Edit3, AlertTriangle, HelpCircle, Globe2, Loader2, RotateCcw,
 } from 'lucide-react';
 import { COPILOT_QUICK_ACTIONS, TARGET_TRACKS } from '../../data/resumeSchema';
+import { OUTPUT_LANGUAGES } from '../../data/resumeStudioCatalog';
 import styles from '../../pages/ResumeBuilderPage.module.css';
 
 const SPEECH_LANG_OPTIONS = [
@@ -15,6 +16,8 @@ const SPEECH_LANG_OPTIONS = [
 export default function ResumeCopilotPanel({
   targetTrack,
   onTargetTrackChange,
+  outputLanguage = 'English',
+  onOutputLanguageChange,
   hasResumeData = false,
   canUndoAi = false,
   onUndoAi,
@@ -28,6 +31,8 @@ export default function ResumeCopilotPanel({
   onUpdateProposalSummary,
 }) {
   const [promptText, setPromptText] = useState('');
+  const [jobDescription, setJobDescription] = useState('');
+  const [showJdInput, setShowJdInput] = useState(false);
   const [speechLang, setSpeechLang] = useState('en-US');
   const [listening, setListening] = useState(false);
   const [editingProposedSummary, setEditingProposedSummary] = useState(false);
@@ -75,10 +80,12 @@ export default function ResumeCopilotPanel({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (busy || (!promptText.trim() && !hasResumeData)) return;
+    if (busy || (!promptText.trim() && !hasResumeData && !jobDescription.trim())) return;
     onRunCopilot({
       prompt: promptText.trim(),
-      action: promptText.trim() ? 'copilot' : 'generate_complete',
+      action: jobDescription.trim() && !promptText.trim() ? 'tailor_jd' : (promptText.trim() ? 'copilot' : 'generate_complete'),
+      jobDescription: jobDescription.trim(),
+      outputLanguage,
     });
   };
 
@@ -91,6 +98,8 @@ export default function ResumeCopilotPanel({
     onRunCopilot({
       prompt: promptText.trim(),
       action: item.id,
+      jobDescription: jobDescription.trim(),
+      outputLanguage,
     });
   };
 
@@ -111,22 +120,52 @@ export default function ResumeCopilotPanel({
 
         <div className={styles.copilotMetaRow}>
           <span className={styles.langSupportPill}>
-            <Globe2 size={12} /> Supports English, Hindi, Hinglish, Urdu, Russian & more
+            <Globe2 size={12} /> Input: Any language
           </span>
-          <select
-            aria-label="Target Career Track"
-            value={targetTrack}
-            onChange={(e) => onTargetTrackChange(e.target.value)}
-            className={styles.trackSelect}
-          >
-            {TARGET_TRACKS.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <select
+              aria-label="Final Resume Output Language"
+              value={outputLanguage}
+              onChange={(e) => onOutputLanguageChange?.(e.target.value)}
+              className={styles.trackSelect}
+              title="Final output language of generated CV"
+            >
+              {OUTPUT_LANGUAGES.map((lang) => (
+                <option key={lang} value={lang}>Output: {lang}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Target Career Track"
+              value={targetTrack}
+              onChange={(e) => onTargetTrackChange(e.target.value)}
+              className={styles.trackSelect}
+            >
+              {TARGET_TRACKS.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowJdInput((v) => !v)}
+              className={styles.quickActionBtn}
+            >
+              {showJdInput ? 'Hide Job Desc' : '+ Tailor to Job Desc'}
+            </button>
+          </div>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className={styles.copilotForm}>
+        {showJdInput && (
+          <textarea
+            rows={3}
+            value={jobDescription}
+            onChange={(e) => setJobDescription(e.target.value)}
+            disabled={busy}
+            className={styles.copilotTextarea}
+            placeholder="Paste target job description, fellowship criteria, or hospital role requirements here..."
+          />
+        )}
         <textarea
           rows={4}
           value={promptText}
@@ -227,6 +266,32 @@ export default function ResumeCopilotPanel({
           <div className={styles.proposalSummary}>
             <strong>What AI Understood:</strong> {proposal.understoodSummary}
           </div>
+
+          {proposal.whyRecommended && (
+            <div className={styles.proposalWhyNote}>
+              <strong>Why recommended:</strong> {proposal.whyRecommended}
+            </div>
+          )}
+
+          {proposal.suggestedKeywords?.length > 0 && (
+            <div className={styles.proposalSectionsRow}>
+              <span>Suggested Keywords:</span>
+              {proposal.suggestedKeywords.map((kw) => (
+                <span key={kw} className={styles.proposalSectionPill}>{kw}</span>
+              ))}
+            </div>
+          )}
+
+          {proposal.designPatch && (
+            <div className={styles.proposalSectionsRow}>
+              <span>Design Updates:</span>
+              {Object.entries(proposal.designPatch).map(([k, v]) => (
+                <span key={k} className={styles.proposalSectionPill}>
+                  {k}: {Array.isArray(v) ? v.join(' → ') : typeof v === 'object' ? 'custom colors' : String(v)}
+                </span>
+              ))}
+            </div>
+          )}
 
           {proposal.updatedSections?.length > 0 && (
             <div className={styles.proposalSectionsRow}>

@@ -5,6 +5,7 @@ import BottomNav from '../components/BottomNav';
 import ResumeCopilotPanel from '../components/resume/ResumeCopilotPanel';
 import ResumeSectionEditor from '../components/resume/ResumeSectionEditor';
 import ResumeDocumentPreview from '../components/resume/ResumeDocumentPreview';
+import ResumeDesignStudio from '../components/resume/ResumeDesignStudio';
 import { useAuth } from '../context/AuthContext';
 import {
   RESUME_TEMPLATES,
@@ -13,7 +14,11 @@ import {
   applyCopilotPatchToResume,
   clearLocalDraft,
   computeResumeCompleteness,
+  convertResumeType,
+  createDefaultDesignConfig,
   createEmptyResumeData,
+  getResumeTypeById,
+  getThemeById,
   loadLocalDraft,
   normalizeResumeData,
   saveLocalDraft,
@@ -25,6 +30,7 @@ import {
   ChevronLeft, Save, FileText, Printer, Share2, Download, Plus, Copy,
   Trash2, Edit3, CheckCircle2, AlertCircle, Zap, Sparkles, Lock, Globe,
   RefreshCw, Eye, ShieldCheck, X, Check, Loader2, ExternalLink, FolderOpen,
+  Undo2, Redo2, Palette, ZoomIn, ZoomOut, Monitor, Smartphone,
 } from 'lucide-react';
 import styles from './ResumeBuilderPage.module.css';
 
@@ -41,8 +47,10 @@ export default function ResumeBuilderPage() {
   const [version, setVersion] = useState(1);
   const [activeShare, setActiveShare] = useState({ isShared: false, token: null, expiresAt: null });
 
-  const [mobileTab, setMobileTab] = useState('editor'); // 'editor' | 'preview' | 'resumes' | 'review'
+  const [mobileTab, setMobileTab] = useState('editor'); // 'editor' | 'design' | 'preview' | 'resumes' | 'review'
   const [targetTrack, setTargetTrack] = useState(TARGET_TRACKS[0]);
+  const [zoomPercent, setZoomPercent] = useState(100);
+  const [previewViewport, setPreviewViewport] = useState('desktop');
 
   const [saveState, setSaveState] = useState('idle'); // 'idle' | 'dirty' | 'saving' | 'saved' | 'error'
   const [saveError, setSaveError] = useState('');
@@ -52,6 +60,9 @@ export default function ResumeBuilderPage() {
   const [aiError, setAiError] = useState('');
   const [aiProposal, setAiProposal] = useState(null);
   const [undoSnapshot, setUndoSnapshot] = useState(null);
+  const [undoStack, setUndoStack] = useState([]);
+  const [redoStack, setRedoStack] = useState([]);
+  const [conversionNotice, setConversionNotice] = useState(null);
   const [reviewReport, setReviewReport] = useState(null);
   const [resumeTypeId, setResumeTypeId] = useState(RESUME_TYPES[0].id);
 
@@ -88,7 +99,14 @@ export default function ResumeBuilderPage() {
     setActiveId(rec.id);
     setTitle(rec.title || 'General Medical CV');
     setTemplateId(rec.templateId || 'modern-teal');
-    setResumeData(normalizeResumeData(rec.resumeData));
+    const normalized = normalizeResumeData(rec.resumeData);
+    setResumeData(normalized);
+    if (normalized.designConfig?.resumeTypeId) {
+      setResumeTypeId(normalized.designConfig.resumeTypeId);
+    }
+    setUndoStack([]);
+    setRedoStack([]);
+    setConversionNotice(null);
     setVersion(rec.version || 1);
     setActiveShare(rec.share || { isShared: false, token: null, expiresAt: null });
     setSaveState('saved');
@@ -285,7 +303,34 @@ export default function ResumeBuilderPage() {
   };
 
   // AI Copilot actions
-  const handleRunCopilot = async ({ prompt = '', action = 'copilot', targetSection = '' }) => {
+  const pushHistory = useCallback((snapshotData = resumeData, snapshotTpl = templateId, snapshotType = resumeTypeId) => {
+    setUndoStack((prev) => [...prev.slice(-24), { resumeData: snapshotData, templateId: snapshotTpl, resumeTypeId: snapshotType }]);
+    setRedoStack([]);
+  }, [resumeData, templateId, resumeTypeId]);
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    const prevEntry = undoStack[undoStack.length - 1];
+    setRedoStack((r) => [...r.slice(-24), { resumeData, templateId, resumeTypeId }]);
+    setUndoStack((u) => u.slice(0, -1));
+    setResumeData(prevEntry.resumeData);
+    setTemplateId(prevEntry.templateId);
+    setResumeTypeId(prevEntry.resumeTypeId);
+    showToast('success', 'Undid last change.');
+  };
+
+  const handleRedo = () => {
+    if (redoStack.length === 0) return;
+    const nextEntry = redoStack[redoStack.length - 1];
+    setUndoStack((u) => [...u.slice(-24), { resumeData, templateId, resumeTypeId }]);
+    setRedoStack((r) => r.slice(0, -1));
+    setResumeData(nextEntry.resumeData);
+    setTemplateId(nextEntry.templateId);
+    setResumeTypeId(nextEntry.resumeTypeId);
+    showToast('success', 'Redid change.');
+  };
+
+  const handleRunCopilot = async ({ prompt = '', action = 'copilot', targetSection = '', jobDescription = '' }) => {
     setAiBusy(true);
     setAiError('');
     try {
@@ -294,6 +339,8 @@ export default function ResumeBuilderPage() {
         action,
         targetSection,
         targetRole: targetTrack,
+        outputLanguage: resumeData.designConfig?.outputLanguage || 'english',
+        jobDescription,
         resumeData,
       });
       setAiProposal(res);
@@ -305,9 +352,37 @@ export default function ResumeBuilderPage() {
   };
 
   const handleApplyProposal = () => {
-    if (!aiProposal?.patch) return;
+    if (!aiProposal) return;
     setUndoSnapshot(resumeData);
-    setResumeData((prev) => applyCopilotPatchToResume(prev, aiProposal.patch, Boolean(aiProposal.replaceExisting)));
+    pushHistory();
+    let nextTemplate = templateId;
+    let nextTypeId = resumeTypeId;
+    setResumeData((prev) => {
+      let next = aiProposal.patch
+        ? applyCopilotPatchToResume(prev, aiProposal.patch, Boolean(aiProposal.replaceExisting))
+        : normalizeResumeData(prev);
+      if (aiProposal.designPatch && typeof aiProposal.designPatch === 'object') {
+        const dp = aiProposal.designPatch;
+        if (dp.resumeTypeId) {
+          const conv = convertResumeType(next, dp.resumeTypeId);
+          next = conv.nextData;
+          nextTypeId = conv.targetType.id;
+        }
+        const mergedDesign = {
+          ...(next.designConfig || createDefaultDesignConfig()),
+          ...dp,
+          colors: { ...(next.designConfig?.colors || {}), ...(dp.colors || {}) },
+        };
+        next = { ...next, designConfig: mergedDesign };
+        if (dp.themeId) nextTemplate = dp.themeId;
+        if (Array.isArray(dp.sectionOrder) && dp.sectionOrder.length > 0) {
+          next = { ...next, sectionOrder: dp.sectionOrder };
+        }
+      }
+      return next;
+    });
+    if (nextTemplate !== templateId) setTemplateId(nextTemplate);
+    if (nextTypeId !== resumeTypeId) setResumeTypeId(nextTypeId);
     setAiProposal(null);
     showToast('success', 'AI suggestions applied to your resume.');
   };
@@ -319,17 +394,105 @@ export default function ResumeBuilderPage() {
     showToast('success', 'Reverted last AI change.');
   };
 
-  const handleSelectResumeType = (typeId) => {
-    setResumeTypeId(typeId);
-    const preset = RESUME_TYPES.find((t) => t.id === typeId);
-    if (!preset) return;
-    setTemplateId(preset.templateId);
-    setTargetTrack(preset.targetTrack);
-    setResumeData((prev) => ({ ...prev, sectionOrder: [...preset.sectionOrder] }));
-    if (!title || RESUME_TYPES.some((t) => t.defaultTitle === title) || title === 'General Medical CV') {
-      setTitle(preset.defaultTitle);
+  const handleSelectTheme = (newThemeId) => {
+    const theme = getThemeById(newThemeId);
+    pushHistory();
+    setTemplateId(theme.id);
+    setResumeData((prev) => {
+      const curr = prev.designConfig || createDefaultDesignConfig();
+      return {
+        ...prev,
+        designConfig: {
+          ...curr,
+          colors: { ...theme.colors },
+          typography: {
+            ...(curr.typography || {}),
+            headingFont: theme.headingFont,
+            bodyFont: theme.bodyFont,
+          },
+          layout: {
+            ...(curr.layout || {}),
+            columnLayout: theme.columnLayout,
+            sidebarPosition: theme.sidebarPosition || 'left',
+            headerAlign: theme.headerAlign || 'left',
+          },
+        },
+      };
+    });
+    showToast('success', `Applied "${theme.name}" theme.`);
+  };
+
+  const handleSelectResumeType = (typeId, { applyRecommendedTheme = false } = {}) => {
+    const { nextData, targetType, nonFittingSections, missingSuggested } = convertResumeType(resumeData, typeId);
+    pushHistory();
+    setResumeTypeId(targetType.id);
+    setTargetTrack(targetType.label);
+    setResumeData(nextData);
+    if (applyRecommendedTheme && targetType.recommendedThemeId) {
+      const recTheme = getThemeById(targetType.recommendedThemeId);
+      setTemplateId(recTheme.id);
     }
-    showToast('success', `Switched layout to ${preset.label}.`);
+    if (!title || RESUME_TYPES.some((t) => t.defaultTitle === title) || title === 'General Medical CV') {
+      setTitle(targetType.defaultTitle || targetType.label);
+    }
+    if (nonFittingSections.length > 0 || missingSuggested.length > 0) {
+      setConversionNotice({ targetType, nonFittingSections, missingSuggested });
+    } else {
+      setConversionNotice(null);
+    }
+    showToast('success', `Converted structure to ${targetType.label}. All data preserved.`);
+  };
+
+  const handleUpdateDesignConfig = (patch) => {
+    pushHistory();
+    if (patch.themeId) setTemplateId(patch.themeId);
+    setResumeData((prev) => ({
+      ...prev,
+      designConfig: {
+        ...(prev.designConfig || createDefaultDesignConfig()),
+        ...patch,
+        colors: {
+          ...(prev.designConfig?.colors || {}),
+          ...(patch.colors || {}),
+        },
+      },
+    }));
+  };
+
+  const handleApplyAiDesignPrompt = (preset) => {
+    if (!preset?.designPatch) return;
+    pushHistory();
+    const dp = preset.designPatch;
+    let nextTpl = templateId;
+    setResumeData((prev) => {
+      const curr = prev.designConfig || createDefaultDesignConfig();
+      const baseTheme = dp.themeId ? getThemeById(dp.themeId) : getThemeById(templateId);
+      if (dp.themeId) nextTpl = baseTheme.id;
+      return {
+        ...prev,
+        designConfig: {
+          ...curr,
+          colors: dp.themeId ? { ...baseTheme.colors, ...(dp.colors || {}) } : { ...(curr.colors || {}), ...(dp.colors || {}) },
+          typography: {
+            ...(curr.typography || {}),
+            headingFont: dp.headingFont || (dp.themeId ? baseTheme.headingFont : curr.typography?.headingFont),
+            bodyFont: dp.bodyFont || (dp.themeId ? baseTheme.bodyFont : curr.typography?.bodyFont),
+          },
+          layout: {
+            ...(curr.layout || {}),
+            columnLayout: dp.columnLayout || (dp.themeId ? baseTheme.columnLayout : curr.layout?.columnLayout),
+            headerAlign: dp.headerAlign || (dp.themeId ? baseTheme.headerAlign : curr.layout?.headerAlign),
+          },
+          page: {
+            ...(curr.page || {}),
+            paperSize: dp.paperSize || curr.page?.paperSize || 'A4',
+          },
+          atsMode: typeof dp.atsMode === 'boolean' ? dp.atsMode : curr.atsMode,
+        },
+      };
+    });
+    if (nextTpl !== templateId) setTemplateId(nextTpl);
+    showToast('success', `Applied AI design preset: ${preset.label}`);
   };
 
   const handleRunReview = async () => {
@@ -590,27 +753,48 @@ export default function ResumeBuilderPage() {
               value={resumeTypeId}
               onChange={(e) => handleSelectResumeType(e.target.value)}
               className={styles.trackSelect}
-              title="Choose a tailored medical CV type"
+              title="Choose from 37 CV & resume types"
             >
               {RESUME_TYPES.map((rt) => (
                 <option key={rt.id} value={rt.id}>{rt.label}</option>
               ))}
             </select>
 
-            <div className={styles.templateSwitcher} role="group" aria-label="Resume Theme">
-              {RESUME_TEMPLATES.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTemplateId(t.id)}
-                  className={`${styles.tplBtn} ${templateId === t.id ? styles.tplBtnActive : ''}`}
-                  title={t.tagline}
-                >
-                  <span className={styles.tplDot} style={{ background: t.accent }} aria-hidden="true" />
-                  <span>{t.name}</span>
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileTab('design')}
+              className={`${styles.secondaryToolBtn} ${mobileTab === 'design' ? styles.shareBtnActive : ''}`}
+              title="Open 22+ Theme Gallery & Design Studio"
+            >
+              <span
+                className={styles.tplDot}
+                style={{ background: resumeData.designConfig?.colors?.primary || getThemeById(templateId).accent }}
+                aria-hidden="true"
+              />
+              <Palette size={14} />
+              <span>{getThemeById(templateId).name}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={undoStack.length === 0}
+              className={styles.secondaryToolBtn}
+              title="Undo"
+              aria-label="Undo"
+            >
+              <Undo2 size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={redoStack.length === 0}
+              className={styles.secondaryToolBtn}
+              title="Redo"
+              aria-label="Redo"
+            >
+              <Redo2 size={14} />
+            </button>
           </div>
 
           <div className={styles.toolbarRight}>
@@ -662,10 +846,17 @@ export default function ResumeBuilderPage() {
           </button>
           <button
             type="button"
+            onClick={() => setMobileTab('design')}
+            className={`${styles.subTabBtn} ${mobileTab === 'design' ? styles.subTabActive : ''}`}
+          >
+            <Palette size={14} /> Design &amp; Themes (22)
+          </button>
+          <button
+            type="button"
             onClick={() => setMobileTab('preview')}
             className={`${styles.subTabBtn} ${mobileTab === 'preview' ? styles.subTabActive : ''} ${styles.mobileOnlyTab}`}
           >
-            <Eye size={14} /> Live A4 Preview
+            <Eye size={14} /> Live Preview
           </button>
           <button
             type="button"
@@ -853,44 +1044,133 @@ export default function ResumeBuilderPage() {
           /* Desktop Split-Screen / Mobile Tab Switch */
           <div className={styles.splitGrid}>
             <div className={`${styles.editorCol} ${styles.noPrint} ${mobileTab === 'preview' ? styles.hideOnMobile : ''}`}>
-              <ResumeCopilotPanel
-                targetTrack={targetTrack}
-                onTargetTrackChange={setTargetTrack}
-                hasResumeData={hasResumeData}
-                canUndoAi={Boolean(undoSnapshot)}
-                onUndoAi={handleUndoAi}
-                busy={aiBusy}
-                error={aiError}
-                proposal={aiProposal}
-                onRunCopilot={handleRunCopilot}
-                onRunReview={handleRunReview}
-                onApplyProposal={handleApplyProposal}
-                onRejectProposal={() => setAiProposal(null)}
-                onUpdateProposalSummary={(text) =>
-                  setAiProposal((prev) => (prev ? { ...prev, patch: { ...(prev.patch || {}), summary: text } } : prev))
-                }
-              />
+              {conversionNotice && (
+                <div className={styles.conversionBanner}>
+                  <div className={styles.conversionHead}>
+                    <strong>Converted to {conversionNotice.targetType.label}</strong>
+                    <button type="button" onClick={() => setConversionNotice(null)} aria-label="Dismiss conversion notice">
+                      <X size={14} />
+                    </button>
+                  </div>
+                  {conversionNotice.nonFittingSections.length > 0 && (
+                    <p>
+                      Kept your data in: <em>{conversionNotice.nonFittingSections.map((s) => `${s.label} (${s.count})`).join(', ')}</em>. You can keep them visible or hide them from Design Studio / Section Editor.
+                    </p>
+                  )}
+                  {conversionNotice.missingSuggested.length > 0 && (
+                    <p>
+                      Suggested sections to fill for this type: <em>{conversionNotice.missingSuggested.join(', ')}</em>.
+                    </p>
+                  )}
+                </div>
+              )}
 
-              <ResumeSectionEditor
-                resumeData={resumeData}
-                onChange={setResumeData}
-                onSectionAiAssist={(action, targetSection) =>
-                  handleRunCopilot({ prompt: '', action, targetSection })
-                }
-                aiBusy={aiBusy}
-                onSaveNow={() => persistResume({ explicit: true })}
-              />
+              {mobileTab === 'design' ? (
+                <ResumeDesignStudio
+                  templateId={templateId}
+                  resumeData={resumeData}
+                  onSelectTheme={handleSelectTheme}
+                  onConvertResumeType={(typeId) => handleSelectResumeType(typeId, { applyRecommendedTheme: false })}
+                  onUpdateDesignConfig={handleUpdateDesignConfig}
+                  onApplyAiDesignPrompt={handleApplyAiDesignPrompt}
+                  onPreviewSwitch={() => setMobileTab('preview')}
+                />
+              ) : (
+                <>
+                  <ResumeCopilotPanel
+                    targetTrack={targetTrack}
+                    onTargetTrackChange={setTargetTrack}
+                    outputLanguage={resumeData.designConfig?.outputLanguage || 'english'}
+                    onOutputLanguageChange={(lang) => handleUpdateDesignConfig({ outputLanguage: lang })}
+                    hasResumeData={hasResumeData}
+                    canUndoAi={Boolean(undoSnapshot)}
+                    onUndoAi={handleUndoAi}
+                    busy={aiBusy}
+                    error={aiError}
+                    proposal={aiProposal}
+                    onRunCopilot={handleRunCopilot}
+                    onRunReview={handleRunReview}
+                    onApplyProposal={handleApplyProposal}
+                    onRejectProposal={() => setAiProposal(null)}
+                    onUpdateProposalSummary={(text) =>
+                      setAiProposal((prev) => (prev ? { ...prev, patch: { ...(prev.patch || {}), summary: text } } : prev))
+                    }
+                  />
+
+                  <ResumeSectionEditor
+                    resumeData={resumeData}
+                    onChange={setResumeData}
+                    onSectionAiAssist={(action, targetSection) =>
+                      handleRunCopilot({ prompt: '', action, targetSection })
+                    }
+                    aiBusy={aiBusy}
+                    onSaveNow={() => persistResume({ explicit: true })}
+                  />
+                </>
+              )}
             </div>
 
             <div className={`${styles.previewCol} ${mobileTab !== 'preview' ? styles.hideOnMobilePreview : ''}`}>
               <div className={`${styles.previewHeaderBar} ${styles.noPrint}`}>
-                <span>Live A4 Preview — {RESUME_TEMPLATES.find((t) => t.id === templateId)?.name}</span>
-                <span>ATS-Friendly • Single-Column Flow</span>
+                <span>
+                  {getThemeById(templateId).name} • {getResumeTypeById(resumeTypeId).label}
+                </span>
+                <div className={styles.previewControlsBar}>
+                  <div className={styles.zoomGroup}>
+                    <button
+                      type="button"
+                      onClick={() => setZoomPercent((z) => Math.max(65, z - 10))}
+                      title="Zoom out"
+                      aria-label="Zoom out"
+                    >
+                      <ZoomOut size={13} />
+                    </button>
+                    <span>{zoomPercent}%</span>
+                    <button
+                      type="button"
+                      onClick={() => setZoomPercent((z) => Math.min(115, z + 10))}
+                      title="Zoom in"
+                      aria-label="Zoom in"
+                    >
+                      <ZoomIn size={13} />
+                    </button>
+                  </div>
+                  <div className={styles.viewportGroup}>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewViewport('desktop')}
+                      className={previewViewport === 'desktop' ? styles.vpActive : ''}
+                      title="Desktop / Full Page View"
+                      aria-label="Desktop view"
+                    >
+                      <Monitor size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewViewport('mobile')}
+                      className={previewViewport === 'mobile' ? styles.vpActive : ''}
+                      title="Mobile Narrow View"
+                      aria-label="Mobile view"
+                    >
+                      <Smartphone size={13} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateDesignConfig({ atsMode: !resumeData.designConfig?.atsMode })}
+                    className={`${styles.atsQuickToggle} ${resumeData.designConfig?.atsMode ? styles.atsQuickActive : ''}`}
+                    title="Toggle ATS-Friendly Linear Mode"
+                  >
+                    {resumeData.designConfig?.atsMode ? 'ATS: ON' : (resumeData.designConfig?.page?.paperSize === 'LETTER' ? 'US Letter' : 'A4')}
+                  </button>
+                </div>
               </div>
               <ResumeDocumentPreview
                 title={title}
                 templateId={templateId}
                 resumeData={resumeData}
+                zoomPercent={zoomPercent}
+                previewViewport={previewViewport}
               />
             </div>
           </div>

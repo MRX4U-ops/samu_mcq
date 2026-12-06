@@ -14,15 +14,8 @@ const { supabaseAdmin } = require('../config/supabase');
 
 const BUCKET = 'system-state';
 const MAX_RESUMES_PER_USER = 25;
-const ALLOWED_TEMPLATES = new Set([
-  'classic',
-  'modern-teal',
-  'usmle-compact',
-  'royal-academic',
-  'minimal-slate',
-  'emerald-nhs',
-  'executive-navy',
-]);
+const SAFE_THEME_RE = /^[a-z0-9-]{2,50}$/;
+const SAFE_HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const LOCAL_FALLBACK_DIR = path.join(__dirname, '..', '..', 'scratch', 'resume_fallback');
 
 let pgTablesAvailable = null;
@@ -94,8 +87,97 @@ function makeItemId(existingId) {
 }
 
 function sanitizeTemplateId(tid) {
-  const t = sanitizeText(tid, 40).toLowerCase();
-  return ALLOWED_TEMPLATES.has(t) ? t : 'modern-teal';
+  const t = sanitizeText(tid, 50).toLowerCase();
+  return SAFE_THEME_RE.test(t) ? t : 'modern-teal';
+}
+
+function sanitizeHex(val, fallback) {
+  const s = sanitizeText(val, 16);
+  return SAFE_HEX_RE.test(s) ? s.toUpperCase() : fallback;
+}
+
+function createDefaultDesignConfig() {
+  return {
+    resumeTypeId: 'medical-student-cv',
+    colors: {
+      primary: '#0D9488',
+      secondary: '#0A3154',
+      accent: '#0E6BA8',
+      text: '#1E293B',
+      heading: '#0A3154',
+      background: '#FFFFFF',
+      divider: '#0D9488',
+    },
+    typography: {
+      headingFont: 'Plus Jakarta Sans',
+      bodyFont: 'Plus Jakarta Sans',
+      fontSize: 10.5,
+      lineHeight: 1.45,
+      textAlign: 'left',
+    },
+    layout: {
+      columnLayout: 'single',
+      sidebarPosition: 'left',
+      margins: 'standard',
+      sectionSpacing: 'standard',
+      headerAlign: 'left',
+      showIcons: false,
+      bulletStyle: 'disc',
+    },
+    page: {
+      paperSize: 'A4',
+    },
+    atsMode: false,
+    outputLanguage: 'English',
+    hiddenSections: [],
+    favoriteThemes: [],
+  };
+}
+
+function sanitizeDesignConfig(raw) {
+  const def = createDefaultDesignConfig();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return def;
+  const rc = raw.colors && typeof raw.colors === 'object' ? raw.colors : {};
+  const rt = raw.typography && typeof raw.typography === 'object' ? raw.typography : {};
+  const rl = raw.layout && typeof raw.layout === 'object' ? raw.layout : {};
+  const rp = raw.page && typeof raw.page === 'object' ? raw.page : {};
+  const fSize = Number(rt.fontSize);
+  const lHeight = Number(rt.lineHeight);
+  return {
+    resumeTypeId: sanitizeText(raw.resumeTypeId, 60) || def.resumeTypeId,
+    colors: {
+      primary: sanitizeHex(rc.primary, def.colors.primary),
+      secondary: sanitizeHex(rc.secondary, def.colors.secondary),
+      accent: sanitizeHex(rc.accent, def.colors.accent),
+      text: sanitizeHex(rc.text, def.colors.text),
+      heading: sanitizeHex(rc.heading, def.colors.heading),
+      background: sanitizeHex(rc.background, def.colors.background),
+      divider: sanitizeHex(rc.divider, def.colors.divider),
+    },
+    typography: {
+      headingFont: sanitizeText(rt.headingFont, 60) || def.typography.headingFont,
+      bodyFont: sanitizeText(rt.bodyFont, 60) || def.typography.bodyFont,
+      fontSize: Number.isFinite(fSize) ? Math.min(13, Math.max(8.5, fSize)) : def.typography.fontSize,
+      lineHeight: Number.isFinite(lHeight) ? Math.min(1.8, Math.max(1.15, lHeight)) : def.typography.lineHeight,
+      textAlign: rt.textAlign === 'justify' ? 'justify' : 'left',
+    },
+    layout: {
+      columnLayout: rl.columnLayout === 'two-column' ? 'two-column' : 'single',
+      sidebarPosition: rl.sidebarPosition === 'right' ? 'right' : 'left',
+      margins: ['compact', 'standard', 'wide'].includes(rl.margins) ? rl.margins : 'standard',
+      sectionSpacing: ['compact', 'standard', 'relaxed'].includes(rl.sectionSpacing) ? rl.sectionSpacing : 'standard',
+      headerAlign: ['left', 'center'].includes(rl.headerAlign) ? rl.headerAlign : 'left',
+      showIcons: Boolean(rl.showIcons),
+      bulletStyle: ['disc', 'dash', 'square'].includes(rl.bulletStyle) ? rl.bulletStyle : 'disc',
+    },
+    page: {
+      paperSize: rp.paperSize === 'LETTER' ? 'LETTER' : 'A4',
+    },
+    atsMode: Boolean(raw.atsMode),
+    outputLanguage: sanitizeText(raw.outputLanguage, 40) || 'English',
+    hiddenSections: sanitizeStringArray(raw.hiddenSections, 20, 40),
+    favoriteThemes: sanitizeStringArray(raw.favoriteThemes, 40, 50),
+  };
 }
 
 function createEmptyResumeData() {
@@ -119,6 +201,9 @@ function createEmptyResumeData() {
     experience: [],
     research: [],
     certifications: [],
+    licenses: [],
+    exams: [],
+    teaching: [],
     skills: [],
     languages: [],
     awards: [],
@@ -126,13 +211,17 @@ function createEmptyResumeData() {
     references: [],
     showReferences: true,
     referencesAvailableOnRequest: false,
+    designConfig: createDefaultDesignConfig(),
     sectionOrder: [
       'summary',
       'education',
       'rotations',
       'experience',
       'research',
+      'exams',
       'certifications',
+      'licenses',
+      'teaching',
       'skills',
       'languages',
       'awards',
@@ -252,6 +341,43 @@ function sanitizeResumeData(raw) {
     }));
   }
 
+  if (Array.isArray(raw.licenses)) {
+    base.licenses = raw.licenses.slice(0, 20).map((l) => ({
+      id: makeItemId(l?.id),
+      title: sanitizeText(l?.title, 180),
+      authority: sanitizeText(l?.authority, 180),
+      licenseNumber: sanitizeText(l?.licenseNumber, 100),
+      jurisdiction: sanitizeText(l?.jurisdiction, 120),
+      status: sanitizeText(l?.status, 60) || 'Active',
+      issueDate: sanitizeText(l?.issueDate, 40),
+      expiryDate: sanitizeText(l?.expiryDate, 40),
+    }));
+  }
+
+  if (Array.isArray(raw.exams)) {
+    const allowedExamStatus = new Set(['Passed', 'Scheduled', 'Planned', 'In Preparation', 'Attempted']);
+    base.exams = raw.exams.slice(0, 20).map((ex) => ({
+      id: makeItemId(ex?.id),
+      examName: sanitizeText(ex?.examName, 160),
+      status: allowedExamStatus.has(ex?.status) ? ex.status : 'Planned',
+      scoreOrResult: sanitizeText(ex?.scoreOrResult, 80),
+      date: sanitizeText(ex?.date, 50),
+      notes: sanitizeText(ex?.notes, 300),
+    }));
+  }
+
+  if (Array.isArray(raw.teaching)) {
+    base.teaching = raw.teaching.slice(0, 20).map((t) => ({
+      id: makeItemId(t?.id),
+      role: sanitizeText(t?.role, 160),
+      institution: sanitizeText(t?.institution, 180),
+      courseOrTopic: sanitizeText(t?.courseOrTopic, 180),
+      startDate: sanitizeText(t?.startDate, 40),
+      endDate: sanitizeText(t?.endDate, 40),
+      description: sanitizeText(t?.description, 1000),
+    }));
+  }
+
   if (Array.isArray(raw.skills)) {
     base.skills = raw.skills.slice(0, 60).map((s) => ({
       id: makeItemId(s?.id),
@@ -306,6 +432,7 @@ function sanitizeResumeData(raw) {
 
   base.showReferences = raw.showReferences !== false;
   base.referencesAvailableOnRequest = Boolean(raw.referencesAvailableOnRequest);
+  base.designConfig = sanitizeDesignConfig(raw.designConfig);
 
   if (Array.isArray(raw.sectionOrder)) {
     const validOrder = raw.sectionOrder.filter((k) => base.sectionOrder.includes(k));

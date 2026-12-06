@@ -1,105 +1,19 @@
-export const RESUME_TEMPLATES = [
-  {
-    id: 'classic',
-    name: 'Clinical Classic',
-    tagline: 'Traditional ATS-clean hospital & clinical CV',
-    accent: '#0A3154',
-    accentSoft: '#EBF5FB',
-  },
-  {
-    id: 'modern-teal',
-    name: 'Modern Teal Academic',
-    tagline: 'SAMU clinical teal-blue layout for MBBS & research',
-    accent: '#0D9488',
-    accentSoft: '#F0FDFA',
-  },
-  {
-    id: 'usmle-compact',
-    name: 'USMLE / Residency Compact',
-    tagline: 'High-density layout prioritizing rotations & research',
-    accent: '#0D3B66',
-    accentSoft: '#EFF6FF',
-  },
-  {
-    id: 'royal-academic',
-    name: 'Academic Burgundy',
-    tagline: 'Scholarly serif & crimson accent for research/fellowships',
-    accent: '#881337',
-    accentSoft: '#FFF1F2',
-  },
-  {
-    id: 'minimal-slate',
-    name: 'Minimalist Clinical',
-    tagline: 'Crisp monochrome ATS-first layout for strict parsers',
-    accent: '#1E293B',
-    accentSoft: '#F8FAFC',
-  },
-  {
-    id: 'emerald-nhs',
-    name: 'NHS / PLAB Emerald',
-    tagline: 'UK NHS Foundation & SHO clinical portfolio theme',
-    accent: '#047857',
-    accentSoft: '#ECFDF5',
-  },
-  {
-    id: 'executive-navy',
-    name: 'Physician Executive',
-    tagline: 'Deep navy & warm gold trim for senior clinical roles',
-    accent: '#B45309',
-    accentSoft: '#FFFBEB',
-  },
-];
+import {
+  DESIGN_THEMES_LIBRARY,
+  RESUME_TYPE_CATALOG,
+  getResumeTypeById,
+  getThemeById,
+} from './resumeStudioCatalog.js';
 
-export const RESUME_TYPES = [
-  {
-    id: 'mbbs-student',
-    label: 'MBBS Clinical Student CV',
-    defaultTitle: 'MBBS Clinical CV',
-    templateId: 'modern-teal',
-    targetTrack: 'MBBS Clinical Rotations / Electives',
-    sectionOrder: ['summary', 'education', 'rotations', 'certifications', 'skills', 'research', 'languages', 'awards', 'memberships', 'experience', 'references'],
-  },
-  {
-    id: 'usmle-eras',
-    label: 'USMLE / ERAS Residency',
-    defaultTitle: 'USMLE Residency CV',
-    templateId: 'usmle-compact',
-    targetTrack: 'USMLE / ERAS Residency',
-    sectionOrder: ['summary', 'education', 'rotations', 'research', 'experience', 'certifications', 'awards', 'memberships', 'skills', 'languages', 'references'],
-  },
-  {
-    id: 'plab-nhs',
-    label: 'PLAB / UK NHS Doctor',
-    defaultTitle: 'NHS Clinical CV',
-    templateId: 'emerald-nhs',
-    targetTrack: 'PLAB / UK NHS Foundation',
-    sectionOrder: ['summary', 'education', 'experience', 'rotations', 'certifications', 'skills', 'research', 'memberships', 'awards', 'languages', 'references'],
-  },
-  {
-    id: 'medical-intern',
-    label: 'Medical Intern / House Officer',
-    defaultTitle: 'Medical Internship CV',
-    templateId: 'classic',
-    targetTrack: 'Hospital Medical Officer / Internship',
-    sectionOrder: ['summary', 'education', 'rotations', 'experience', 'certifications', 'skills', 'languages', 'awards', 'research', 'memberships', 'references'],
-  },
-  {
-    id: 'research-academic',
-    label: 'Research & Academic CV',
-    defaultTitle: 'Academic Research CV',
-    templateId: 'royal-academic',
-    targetTrack: 'Medical Research & Academic',
-    sectionOrder: ['summary', 'education', 'research', 'awards', 'rotations', 'experience', 'skills', 'certifications', 'memberships', 'languages', 'references'],
-  },
-  {
-    id: 'hospital-physician',
-    label: 'Hospital Medical Officer / GP',
-    defaultTitle: 'Hospital Physician CV',
-    templateId: 'executive-navy',
-    targetTrack: 'Hospital Medical Officer / Internship',
-    sectionOrder: ['summary', 'experience', 'education', 'certifications', 'rotations', 'skills', 'research', 'memberships', 'awards', 'languages', 'references'],
-  },
-];
+export const RESUME_TEMPLATES = DESIGN_THEMES_LIBRARY;
+export const RESUME_TYPES = RESUME_TYPE_CATALOG;
+
+export {
+  DESIGN_THEMES_LIBRARY,
+  RESUME_TYPE_CATALOG,
+  getThemeById,
+  getResumeTypeById,
+};
 
 export function toTitleCaseName(name) {
   const clean = String(name || '').trim();
@@ -174,29 +88,74 @@ export const SECTION_LABELS = {
   summary: '2. Professional Summary',
   education: '3. Medical Education',
   rotations: '4. Clinical Rotations & Electives',
-  experience: '5. Work Experience',
-  research: '6. Research & Publications',
-  certifications: '7. Certifications & Courses',
-  skills: '8. Clinical & Technical Skills',
-  languages: '9. Languages',
-  awards: '10. Awards & Achievements',
-  memberships: '11. Memberships & Volunteering',
-  references: '12. References',
+  experience: '5. Clinical / Work Experience & Internships',
+  research: '6. Research, Publications & Presentations',
+  exams: '7. Medical Examinations & USMLE Progress',
+  certifications: '8. Medical Certifications & Courses',
+  licenses: '9. Licenses & Registrations',
+  teaching: '10. Teaching Experience',
+  skills: '11. Clinical, Software & Technical Skills',
+  languages: '12. Languages',
+  awards: '13. Awards & Achievements',
+  memberships: '14. Memberships & Volunteering',
+  references: '15. References',
 };
+
+export const EXAM_STATUS_OPTIONS = [
+  'Planned',
+  'In Preparation',
+  'Scheduled',
+  'Passed',
+  'Attempted',
+];
 
 export const DEFAULT_SECTION_ORDER = [
   'summary',
   'education',
   'rotations',
   'experience',
+  'exams',
   'research',
   'certifications',
+  'licenses',
+  'teaching',
   'skills',
   'languages',
   'awards',
   'memberships',
   'references',
 ];
+
+export function createDefaultDesignConfig(themeId = 'modern-teal') {
+  const theme = getThemeById(themeId);
+  return {
+    resumeTypeId: 'medical-student-cv',
+    colors: { ...theme.colors },
+    typography: {
+      headingFont: theme.headingFont,
+      bodyFont: theme.bodyFont,
+      fontSize: theme.fontSize,
+      lineHeight: theme.lineHeight,
+      textAlign: 'left',
+    },
+    layout: {
+      columnLayout: theme.columnLayout,
+      sidebarPosition: theme.sidebarPosition,
+      margins: 'standard',
+      sectionSpacing: 'standard',
+      headerAlign: theme.headerAlign,
+      showIcons: false,
+      bulletStyle: 'disc',
+    },
+    page: {
+      paperSize: 'A4',
+    },
+    atsMode: false,
+    outputLanguage: 'English',
+    hiddenSections: [],
+    favoriteThemes: [],
+  };
+}
 
 export function uid(prefix = 'id') {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -224,6 +183,9 @@ export function createEmptyResumeData() {
     experience: [],
     research: [],
     certifications: [],
+    licenses: [],
+    exams: [],
+    teaching: [],
     skills: [],
     languages: [],
     awards: [],
@@ -231,6 +193,7 @@ export function createEmptyResumeData() {
     references: [],
     showReferences: true,
     referencesAvailableOnRequest: false,
+    designConfig: createDefaultDesignConfig(),
     sectionOrder: [...DEFAULT_SECTION_ORDER],
   };
 }
@@ -238,6 +201,7 @@ export function createEmptyResumeData() {
 export function normalizeResumeData(raw) {
   const base = createEmptyResumeData();
   if (!raw || typeof raw !== 'object') return base;
+  const rawDesign = raw.designConfig && typeof raw.designConfig === 'object' ? raw.designConfig : {};
   return {
     ...base,
     ...raw,
@@ -247,11 +211,24 @@ export function normalizeResumeData(raw) {
     experience: Array.isArray(raw.experience) ? raw.experience.map((x) => ({ id: x.id || uid('exp'), bullets: [], ...x })) : [],
     research: Array.isArray(raw.research) ? raw.research.map((p) => ({ id: p.id || uid('pub'), ...p })) : [],
     certifications: Array.isArray(raw.certifications) ? raw.certifications.map((c) => ({ id: c.id || uid('crt'), ...c })) : [],
+    licenses: Array.isArray(raw.licenses) ? raw.licenses.map((l) => ({ id: l.id || uid('lic'), ...l })) : [],
+    exams: Array.isArray(raw.exams) ? raw.exams.map((ex) => ({ id: ex.id || uid('exm'), ...ex })) : [],
+    teaching: Array.isArray(raw.teaching) ? raw.teaching.map((t) => ({ id: t.id || uid('tch'), ...t })) : [],
     skills: Array.isArray(raw.skills) ? raw.skills.map((s) => (typeof s === 'string' ? { id: uid('sk'), name: s, category: 'Clinical', proficiency: '' } : { id: s.id || uid('sk'), ...s })) : [],
     languages: Array.isArray(raw.languages) ? raw.languages.map((l) => ({ id: l.id || uid('lng'), ...l })) : [],
     awards: Array.isArray(raw.awards) ? raw.awards.map((a) => ({ id: a.id || uid('awd'), ...a })) : [],
     memberships: Array.isArray(raw.memberships) ? raw.memberships.map((m) => ({ id: m.id || uid('mem'), ...m })) : [],
     references: Array.isArray(raw.references) ? raw.references.map((r) => ({ id: r.id || uid('ref'), ...r })) : [],
+    designConfig: {
+      ...base.designConfig,
+      ...rawDesign,
+      colors: { ...base.designConfig.colors, ...(rawDesign.colors || {}) },
+      typography: { ...base.designConfig.typography, ...(rawDesign.typography || {}) },
+      layout: { ...base.designConfig.layout, ...(rawDesign.layout || {}) },
+      page: { ...base.designConfig.page, ...(rawDesign.page || {}) },
+      hiddenSections: Array.isArray(rawDesign.hiddenSections) ? rawDesign.hiddenSections : [],
+      favoriteThemes: Array.isArray(rawDesign.favoriteThemes) ? rawDesign.favoriteThemes : [],
+    },
     sectionOrder: Array.isArray(raw.sectionOrder) && raw.sectionOrder.length > 0
       ? [...raw.sectionOrder, ...DEFAULT_SECTION_ORDER.filter((k) => !raw.sectionOrder.includes(k))]
       : [...DEFAULT_SECTION_ORDER],
@@ -308,6 +285,9 @@ export function applyCopilotPatchToResume(currentData, patch, replaceExisting = 
     { key: 'experience', matchKey: (item) => `${(item.jobTitle || '').toLowerCase()}|${(item.organization || '').toLowerCase()}` },
     { key: 'research', matchKey: (item) => (item.title || '').toLowerCase() },
     { key: 'certifications', matchKey: (item) => (item.name || '').toLowerCase() },
+    { key: 'licenses', matchKey: (item) => (item.title || '').toLowerCase() },
+    { key: 'exams', matchKey: (item) => (item.examName || '').toLowerCase() },
+    { key: 'teaching', matchKey: (item) => `${(item.role || '').toLowerCase()}|${(item.institution || '').toLowerCase()}` },
     { key: 'skills', matchKey: (item) => (item.name || '').toLowerCase() },
     { key: 'languages', matchKey: (item) => (item.language || '').toLowerCase() },
     { key: 'awards', matchKey: (item) => (item.title || '').toLowerCase() },
@@ -336,6 +316,98 @@ export function applyCopilotPatchToResume(currentData, patch, replaceExisting = 
   }
 
   return next;
+}
+
+/**
+ * Non-destructive Smart Resume Type Converter:
+ * Preserves ALL existing user data, reorders sections cleanly for the target type,
+ * detects sections with data that are less common for non-medical/corporate types
+ * (never deleting them automatically), and returns actionable guidance.
+ */
+export function convertResumeType(currentData, targetTypeId) {
+  const normalized = normalizeResumeData(currentData);
+  const targetType = getResumeTypeById(targetTypeId);
+  const nextOrder = [
+    ...targetType.sectionOrder,
+    ...DEFAULT_SECTION_ORDER.filter((k) => !targetType.sectionOrder.includes(k)),
+  ];
+
+  const isMedicalTarget = targetType.category === 'Medical & Healthcare' || targetType.category === 'Academic & Research';
+  const nonFittingSections = [];
+  if (!isMedicalTarget) {
+    if ((normalized.rotations?.length || 0) > 0) nonFittingSections.push({ key: 'rotations', label: 'Clinical Rotations', count: normalized.rotations.length });
+    if ((normalized.exams?.length || 0) > 0) nonFittingSections.push({ key: 'exams', label: 'Medical Examinations', count: normalized.exams.length });
+    if ((normalized.licenses?.length || 0) > 0) nonFittingSections.push({ key: 'licenses', label: 'Medical Licenses', count: normalized.licenses.length });
+  }
+
+  const missingSuggested = (targetType.suggestedSections || []).filter((sec) => {
+    const val = normalized[sec];
+    return Array.isArray(val) ? val.length === 0 : !val;
+  });
+
+  const nextData = {
+    ...normalized,
+    sectionOrder: nextOrder,
+    designConfig: {
+      ...normalized.designConfig,
+      resumeTypeId: targetType.id,
+    },
+  };
+
+  return {
+    nextData,
+    targetType,
+    nonFittingSections,
+    missingSuggested,
+  };
+}
+
+/**
+ * Transparent, verifiable ATS readiness audit (never invents an arbitrary score).
+ */
+export function evaluateAtsReadiness(rawData) {
+  const data = normalizeResumeData(rawData);
+  const cfg = data.designConfig || createDefaultDesignConfig();
+  const isSingleCol = cfg.atsMode || cfg.layout?.columnLayout === 'single';
+  const hasPhoto = Boolean(data.personal?.showPhoto && data.personal?.photoUrl && !cfg.atsMode);
+
+  const checks = [
+    {
+      id: 'single-col',
+      label: 'Single-column reading order',
+      passed: isSingleCol,
+      detail: isSingleCol ? 'Linear single-column flow ensures clean ATS text extraction.' : 'Two-column sidebars can confuse older ATS parsers; enable ATS Mode or switch to Single Column.',
+    },
+    {
+      id: 'contact',
+      label: 'Essential contact details (Name, Email, Phone)',
+      passed: Boolean(data.personal?.fullName && data.personal?.email && data.personal?.phone),
+      detail: (data.personal?.fullName && data.personal?.email) ? 'Core contact fields present in document header.' : 'Add full name, email, and phone number in Section 1.',
+    },
+    {
+      id: 'no-photo',
+      label: 'No embedded portrait image in ATS stream',
+      passed: !hasPhoto,
+      detail: !hasPhoto ? 'Clean text-only header.' : 'Profile photo is visible; ATS Mode automatically hides photos on export.',
+    },
+    {
+      id: 'dates',
+      label: 'Chronological dates on Education & Experience',
+      passed: [...(data.education || []), ...(data.rotations || []), ...(data.experience || [])].every((x) => Boolean(x.startDate || x.startYear || x.completionYear || x.expectedGraduationYear || x.duration)),
+      detail: 'Dates help ATS parsers compute experience duration.',
+    },
+    {
+      id: 'selectable-text',
+      label: 'Selectable vector PDF & OpenXML DOCX',
+      passed: true,
+      detail: 'Both PDF and DOCX exports generate real selectable text (not flattened images).',
+    },
+  ];
+
+  return {
+    checks,
+    limitationNote: 'ATS parsers vary across hospitals and ERAS/NHS portals; these transparent structural checks verify readability rather than claiming an unverified percentage score.',
+  };
 }
 
 // Local temporary cache helpers (resilience only — backend is primary storage)

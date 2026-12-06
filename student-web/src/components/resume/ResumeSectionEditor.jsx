@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react';
 import {
-  ChevronDown, ChevronUp, Plus, Trash2, ArrowUp, ArrowDown, Sparkles, Camera, Eye, EyeOff, Check,
+  ChevronDown, ChevronUp, Plus, Trash2, ArrowUp, ArrowDown, Sparkles, Camera, Eye, EyeOff, Check, GripVertical,
 } from 'lucide-react';
 import {
   DEFAULT_SECTION_ORDER,
+  EXAM_STATUS_OPTIONS,
   LANGUAGE_PROFICIENCY_OPTIONS,
   PUBLICATION_STATUSES,
   SECTION_LABELS,
@@ -52,6 +53,7 @@ export default function ResumeSectionEditor({
   const [skillInput, setSkillInput] = useState('');
   const [skillCategory, setSkillCategory] = useState('Clinical');
   const [skillProficiency, setSkillProficiency] = useState('');
+  const [dragSec, setDragSec] = useState(null);
   const photoInputRef = useRef(null);
 
   const toggleSection = (key) => {
@@ -147,13 +149,60 @@ export default function ResumeSectionEditor({
     setSkillProficiency('');
   };
 
+  const hiddenSections = Array.isArray(resumeData.designConfig?.hiddenSections)
+    ? resumeData.designConfig.hiddenSections
+    : [];
+
+  const toggleSectionVisibility = (secKey) => {
+    onChange((prev) => {
+      const curHidden = Array.isArray(prev.designConfig?.hiddenSections) ? prev.designConfig.hiddenSections : [];
+      const nextHidden = curHidden.includes(secKey)
+        ? curHidden.filter((x) => x !== secKey)
+        : [...curHidden, secKey];
+      return {
+        ...prev,
+        designConfig: { ...(prev.designConfig || {}), hiddenSections: nextHidden },
+      };
+    });
+  };
+
+  const handleDropSection = (targetSec) => {
+    if (!dragSec || dragSec === targetSec) {
+      setDragSec(null);
+      return;
+    }
+    onChange((prev) => {
+      const order = [...(prev.sectionOrder || DEFAULT_SECTION_ORDER)];
+      const fromIdx = order.indexOf(dragSec);
+      const toIdx = order.indexOf(targetSec);
+      if (fromIdx === -1 || toIdx === -1) return prev;
+      const [moved] = order.splice(fromIdx, 1);
+      order.splice(toIdx, 0, moved);
+      return { ...prev, sectionOrder: order };
+    });
+    setDragSec(null);
+  };
+
   const renderSectionChrome = (secKey, countBadge, children, showOrder = true, aiAction = null) => {
     const isOpen = openSections.has(secKey);
+    const isHidden = hiddenSections.includes(secKey);
     const orderList = resumeData.sectionOrder || DEFAULT_SECTION_ORDER;
     const ordIdx = orderList.indexOf(secKey);
     return (
-      <div key={secKey} className={styles.accordionCard}>
+      <div
+        key={secKey}
+        className={`${styles.accordionCard} ${isHidden ? styles.accordionCardHidden : ''}`}
+        draggable={showOrder}
+        onDragStart={() => showOrder && setDragSec(secKey)}
+        onDragOver={(e) => { if (showOrder) e.preventDefault(); }}
+        onDrop={() => showOrder && handleDropSection(secKey)}
+      >
         <div className={styles.accordionHeader}>
+          {showOrder && (
+            <span className={styles.dragHandle} title="Drag to reorder section">
+              <GripVertical size={14} />
+            </span>
+          )}
           <button
             type="button"
             onClick={() => toggleSection(secKey)}
@@ -162,6 +211,7 @@ export default function ResumeSectionEditor({
           >
             <span className={styles.accordionTitle}>{SECTION_LABELS[secKey]}</span>
             {countBadge !== null && <span className={styles.countBadge}>{countBadge}</span>}
+            {isHidden && <span className={styles.hiddenBadge}>Hidden</span>}
             {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
 
@@ -169,6 +219,14 @@ export default function ResumeSectionEditor({
             {aiAction}
             {showOrder && (
               <>
+                <button
+                  type="button"
+                  onClick={() => toggleSectionVisibility(secKey)}
+                  className={styles.smallIconBtn}
+                  title={isHidden ? 'Show section in CV' : 'Hide optional section from CV'}
+                >
+                  {isHidden ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
                 <button
                   type="button"
                   onClick={() => moveSectionOrder(secKey, -1)}
@@ -640,6 +698,149 @@ export default function ResumeSectionEditor({
                 className={styles.addBtn}
               >
                 <Plus size={15} /> Add Certification / Course
+              </button>
+            </div>
+          );
+        }
+
+        if (sec === 'exams') {
+          const list = resumeData.exams || [];
+          return renderSectionChrome(
+            'exams',
+            list.length,
+            <div className={styles.sectionStackInner}>
+              {list.map((ex, idx) => (
+                <div key={ex.id} className={styles.itemCard}>
+                  <ItemHeader
+                    title={ex.examName || `Examination #${idx + 1}`}
+                    idx={idx}
+                    total={list.length}
+                    onMoveUp={() => moveItem('exams', idx, -1)}
+                    onMoveDown={() => moveItem('exams', idx, 1)}
+                    onDelete={() => deleteItem('exams', idx)}
+                  />
+                  <div className={styles.formGrid2}>
+                    <Field label="Examination Name *">
+                      <input value={ex.examName || ''} onChange={(e) => updateItem('exams', ex.id, { examName: e.target.value })} placeholder="USMLE Step 1 / PLAB 1 / NEET PG / FMGE" />
+                    </Field>
+                    <Field label="Status *">
+                      <select value={ex.status || 'Planned'} onChange={(e) => updateItem('exams', ex.id, { status: e.target.value })}>
+                        {EXAM_STATUS_OPTIONS.map((st) => <option key={st} value={st}>{st}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Score / Result (if completed)">
+                      <input value={ex.scoreOrResult || ''} onChange={(e) => updateItem('exams', ex.id, { scoreOrResult: e.target.value })} placeholder="Pass / 252 (leave blank if planned)" />
+                    </Field>
+                    <Field label="Exam Date / Expected Window">
+                      <input value={ex.date || ''} onChange={(e) => updateItem('exams', ex.id, { date: e.target.value })} placeholder="e.g., Expected Q3 2026" />
+                    </Field>
+                    <Field label="Notes" full>
+                      <input value={ex.notes || ''} onChange={(e) => updateItem('exams', ex.id, { notes: e.target.value })} placeholder="e.g., First-attempt pass / ECFMG pathway" />
+                    </Field>
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => addItem('exams', { examName: '', status: 'Planned', scoreOrResult: '', date: '', notes: '' })}
+                className={styles.addBtn}
+              >
+                <Plus size={15} /> Add Medical Exam / USMLE Progress
+              </button>
+            </div>
+          );
+        }
+
+        if (sec === 'licenses') {
+          const list = resumeData.licenses || [];
+          return renderSectionChrome(
+            'licenses',
+            list.length,
+            <div className={styles.sectionStackInner}>
+              {list.map((lic, idx) => (
+                <div key={lic.id} className={styles.itemCard}>
+                  <ItemHeader
+                    title={lic.title || `License #${idx + 1}`}
+                    idx={idx}
+                    total={list.length}
+                    onMoveUp={() => moveItem('licenses', idx, -1)}
+                    onMoveDown={() => moveItem('licenses', idx, 1)}
+                    onDelete={() => deleteItem('licenses', idx)}
+                  />
+                  <div className={styles.formGrid2}>
+                    <Field label="License / Registration Title *">
+                      <input value={lic.title || ''} onChange={(e) => updateItem('licenses', lic.id, { title: e.target.value })} placeholder="Provisional Medical Registration / GMC" />
+                    </Field>
+                    <Field label="Licensing Authority">
+                      <input value={lic.authority || ''} onChange={(e) => updateItem('licenses', lic.id, { authority: e.target.value })} placeholder="NMC / GMC / State Medical Council" />
+                    </Field>
+                    <Field label="Registration / License Number">
+                      <input value={lic.licenseNumber || ''} onChange={(e) => updateItem('licenses', lic.id, { licenseNumber: e.target.value })} />
+                    </Field>
+                    <Field label="Jurisdiction / Country">
+                      <input value={lic.jurisdiction || ''} onChange={(e) => updateItem('licenses', lic.id, { jurisdiction: e.target.value })} />
+                    </Field>
+                    <Field label="Status">
+                      <input value={lic.status || 'Active'} onChange={(e) => updateItem('licenses', lic.id, { status: e.target.value })} />
+                    </Field>
+                    <Field label="Issue Date">
+                      <input value={lic.issueDate || ''} onChange={(e) => updateItem('licenses', lic.id, { issueDate: e.target.value })} />
+                    </Field>
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => addItem('licenses', { title: '', authority: '', licenseNumber: '', jurisdiction: '', status: 'Active', issueDate: '', expiryDate: '' })}
+                className={styles.addBtn}
+              >
+                <Plus size={15} /> Add License / Registration
+              </button>
+            </div>
+          );
+        }
+
+        if (sec === 'teaching') {
+          const list = resumeData.teaching || [];
+          return renderSectionChrome(
+            'teaching',
+            list.length,
+            <div className={styles.sectionStackInner}>
+              {list.map((t, idx) => (
+                <div key={t.id} className={styles.itemCard}>
+                  <ItemHeader
+                    title={t.role || `Teaching Role #${idx + 1}`}
+                    idx={idx}
+                    total={list.length}
+                    onMoveUp={() => moveItem('teaching', idx, -1)}
+                    onMoveDown={() => moveItem('teaching', idx, 1)}
+                    onDelete={() => deleteItem('teaching', idx)}
+                  />
+                  <div className={styles.formGrid2}>
+                    <Field label="Teaching Role *">
+                      <input value={t.role || ''} onChange={(e) => updateItem('teaching', t.id, { role: e.target.value })} placeholder="Peer Anatomy Tutor / OSCE Instructor" />
+                    </Field>
+                    <Field label="Institution">
+                      <input value={t.institution || ''} onChange={(e) => updateItem('teaching', t.id, { institution: e.target.value })} />
+                    </Field>
+                    <Field label="Course / Subject">
+                      <input value={t.courseOrTopic || ''} onChange={(e) => updateItem('teaching', t.id, { courseOrTopic: e.target.value })} placeholder="Pharmacology & Clinical Examination" />
+                    </Field>
+                    <Field label="Dates">
+                      <input value={[t.startDate, t.endDate].filter(Boolean).join(' - ')} onChange={(e) => updateItem('teaching', t.id, { startDate: e.target.value, endDate: '' })} placeholder="2024 – Present" />
+                    </Field>
+                    <Field label="Responsibilities & Impact" full>
+                      <textarea rows={2} value={t.description || ''} onChange={(e) => updateItem('teaching', t.id, { description: e.target.value })} />
+                    </Field>
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => addItem('teaching', { role: '', institution: '', courseOrTopic: '', startDate: '', endDate: '', description: '' })}
+                className={styles.addBtn}
+              >
+                <Plus size={15} /> Add Teaching Experience
               </button>
             </div>
           );

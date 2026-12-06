@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.resumes (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     title TEXT NOT NULL DEFAULT 'Medical CV',
-    template_id TEXT NOT NULL DEFAULT 'modern-teal' CHECK (template_id IN ('classic', 'modern-teal', 'usmle-compact', 'royal-academic', 'minimal-slate', 'emerald-nhs', 'executive-navy')),
+    template_id TEXT NOT NULL DEFAULT 'modern-teal',
     resume_data JSONB NOT NULL DEFAULT '{}'::jsonb,
     version INTEGER NOT NULL DEFAULT 1,
     is_default BOOLEAN NOT NULL DEFAULT FALSE,
