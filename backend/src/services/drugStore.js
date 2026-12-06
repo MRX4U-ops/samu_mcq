@@ -119,9 +119,24 @@ async function getAllClassifications(force = false) {
       if (!seedCls) return c;
       const mergedIds = Array.from(new Set([...(c.drugIds || []), ...(seedCls.drugIds || [])]));
       const mergedPts = Array.from(new Set([...(c.mbbsPoints || []), ...(seedCls.mbbsPoints || [])]));
-      if (mergedIds.length !== (c.drugIds || []).length || mergedPts.length !== (c.mbbsPoints || []).length) {
+      const needsTreeSync = seedCls.tree && JSON.stringify(c.tree || null) !== JSON.stringify(seedCls.tree);
+      const needsSubSync = seedCls.subclasses && JSON.stringify(c.subclasses || []) !== JSON.stringify(seedCls.subclasses);
+      if (
+        mergedIds.length !== (c.drugIds || []).length ||
+        mergedPts.length !== (c.mbbsPoints || []).length ||
+        needsTreeSync ||
+        needsSubSync ||
+        (seedCls.name && c.name !== seedCls.name)
+      ) {
         changed = true;
-        return { ...c, drugIds: mergedIds, mbbsPoints: mergedPts };
+        return {
+          ...c,
+          name: seedCls.name || c.name,
+          subclasses: seedCls.subclasses || c.subclasses,
+          tree: seedCls.tree || c.tree,
+          drugIds: mergedIds,
+          mbbsPoints: mergedPts,
+        };
       }
       return c;
     });

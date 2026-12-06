@@ -1,3 +1,8 @@
+const {
+  EXACT_STANDALONE_CLASSIFICATIONS,
+  EXACT_CLASSIFICATION_TREES,
+} = require('./drugCatalogExactTrees');
+
 // Applies Q21-50 step-by-step arrow MOAs, Q51-200 Remember mnemonics & clinical pearls,
 // and syncs all new EXAM_ADDITION_SPECS drugIds into matching DRUG_CLASSIFICATIONS.
 const MOA_FLOWS_BY_KEY = {
@@ -1354,7 +1359,13 @@ function applyExamEnrichments(drugs, classifications) {
     };
   });
 
-  const enrichedClasses = classifications.map((c) => {
+  const existingClassIds = new Set(classifications.filter(Boolean).map((c) => c.id));
+  const mergedClassInput = [
+    ...classifications.filter(Boolean),
+    ...EXACT_STANDALONE_CLASSIFICATIONS.filter((c) => !existingClassIds.has(c.id)),
+  ];
+
+  const enrichedClasses = mergedClassInput.map((c) => {
     if (!c) return c;
     const mergedIds = new Set(c.drugIds || []);
     const linked = classToDrugIds.get(c.id);
@@ -1365,11 +1376,35 @@ function applyExamEnrichments(drugs, classifications) {
     for (const tip of (CLASS_REMEMBERS[c.id] || [])) {
       if (!mbbsPoints.includes(tip)) mbbsPoints.push(tip);
     }
-    return {
+    const exactTree = EXACT_CLASSIFICATION_TREES[c.id];
+    let updated = {
       ...c,
       drugIds: Array.from(mergedIds),
       mbbsPoints,
     };
+    if (c.id === 'antitubercular-drugs') {
+      updated = {
+        ...updated,
+        name: 'Antitubercular Drugs (First- & Second-Line Regimens)',
+        subclasses: [
+          { name: 'First line drugs', drugs: ['Isoniazid', 'Rifampin', 'Pyrazinamide', 'Ethambutol', 'Streptomycin'] },
+          { name: 'Second line — Fluoroquinolones', drugs: ['Ofloxacin', 'Levofloxacin', 'Moxifloxacin', 'Ciprofloxacin'] },
+          { name: 'Second line — Other oral drugs', drugs: ['Ethionamide', 'Prothionamide', 'Cycloserine', 'Terizidone', 'Paraamino-salicylic acid (PAS)', 'Rifabutin', 'Rifapentine'] },
+          { name: 'Second line — Injectable drugs', drugs: ['Kanamycin', 'Amikacin', 'Capreomycin'] },
+        ],
+        drugIds: Array.from(new Set([
+          ...mergedIds,
+          'isoniazid', 'rifampicin', 'pyrazinamide', 'ethambutol', 'streptomycin',
+          'ofloxacin', 'levofloxacin', 'moxifloxacin', 'ciprofloxacin',
+          'ethionamide', 'prothionamide', 'cycloserine', 'terizidone', 'para-aminosalicylic-acid',
+          'rifabutin', 'rifapentine', 'kanamycin', 'amikacin', 'capreomycin',
+        ])),
+      };
+    }
+    if (exactTree) {
+      updated.tree = exactTree;
+    }
+    return updated;
   });
 
   return { drugs: enrichedDrugs, classifications: enrichedClasses };

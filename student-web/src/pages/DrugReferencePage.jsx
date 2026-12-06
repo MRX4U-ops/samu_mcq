@@ -39,6 +39,7 @@ const KEY_PHARM_RE = /\b(beta-1|beta-2|alpha-1|AT1|RAAS|ACEi?|ARBs?|β1|β2|α1|
 const DRUG_NAME_ALIASES = {
   'sodium cromoglicate': 'sodium-cromoglycate',
   'sod cromoglicate': 'sodium-cromoglycate',
+  'sod. cromoglycate': 'sodium-cromoglycate',
   'glyceryl trinitrate': 'nitroglycerin',
   'adrenaline': 'adrenaline',
   'epinephrine': 'adrenaline',
@@ -56,27 +57,76 @@ const DRUG_NAME_ALIASES = {
   'meperidine': 'pethidine',
   'paracetamol': 'paracetamol',
   'acetaminophen': 'paracetamol',
+  'paracetamol (acetaminophen)': 'paracetamol',
   'unfractionated heparin': 'heparin',
+  'heparin (unfractionated)': 'heparin',
   'regular insulin': 'insulin-regular',
   'ecothiophate': 'echothiophate',
   'flupentixol': 'flupenthixol',
   'sulfamethoxazole': 'co-trimoxazole',
+  'sulfonamides': 'co-trimoxazole',
   'trimethoprim-sulfamethoxazole': 'co-trimoxazole',
   'vit k': 'vitamin-k1',
   'vitamin k1': 'vitamin-k1',
   'opv / ipv polio vaccine': 'polio-vaccine',
   'valproate sod': 'sodium-valproate',
+  'valproate sod (valproic acid)': 'sodium-valproate',
   'valproic acid': 'sodium-valproate',
+  'divalproex': 'sodium-valproate',
   'warfarin sod.': 'warfarin',
+  'bishydroxycoumarin (dicumarol)': 'dicumarol',
+  'bishydroxycoumarin': 'dicumarol',
+  'acenocoumarol (nicoumalone)': 'acenocoumarol',
+  'ethyl-biscoumr-acetate': 'ethyl-biscoumacetate',
+  'ethyl biscoumacetate': 'ethyl-biscoumacetate',
+  'dabigatran etexilate': 'dabigatran',
   'sod. nitroprusside': 'sodium-nitroprusside',
+  'nitroprusside sod.': 'sodium-nitroprusside',
   'sodium nitroprusside': 'sodium-nitroprusside',
   'beclomethasone dipropionate': 'beclomethasone',
   'fluticasone propionate': 'fluticasone',
   'ipratropium br.': 'ipratropium',
-  'tiotropium br.': 'tiotropium',
-  'dabigatran etexilate': 'dabigatran',
+  'tiotropium br.': 'tiotropium-bromide',
+  'tiotropium': 'tiotropium-bromide',
+  'doxophylline': 'doxofylline',
+  'doxofylline': 'doxofylline',
   'ether': 'diethyl-ether',
+  'rifampin': 'rifampicin',
+  'adefovir dipivoxil': 'adefovir',
+  'interferon α': 'interferon-alfa',
+  'interferon alpha': 'interferon-alfa',
+  'interferon alfa': 'interferon-alfa',
+  'ciclopirox olamine': 'ciclopirox-olamine',
+  'ciclopirox': 'ciclopirox-olamine',
+  'sod. thiosulfate': 'sodium-thiosulfate',
+  'sodium thiosulfate': 'sodium-thiosulfate',
+  'paraamino-salicylic acid (pas)': 'para-aminosalicylic-acid',
+  'paraamino-salicylic acid': 'para-aminosalicylic-acid',
+  'para amino-salicylic acid': 'para-aminosalicylic-acid',
+  'sotalol (class ii as well)': 'sotalol',
+  'isosorbide dinitrate (sublingual)': 'isosorbide-dinitrate',
+  'isosorbide dinitrate (oral)': 'isosorbide-dinitrate',
+  'penicillins': 'penicillin-g',
+  'cephalosporins': 'ceftriaxone',
+  'carbapenems': 'meropenem',
+  'monobactams': 'aztreonam',
+  'tetracyclines': 'tetracycline',
+  'sulfones': 'dapsone',
+  'polymyxin': 'polymyxin-b',
+  'amphotericin b': 'amphotericin-b',
 };
+
+const NON_DRUG_NOTES = new Set([
+  '(others)',
+  'others',
+  '(other macrolides)',
+  '(other fluoroquinolones)',
+  'other glucocorticoids',
+]);
+
+function isStaticNoteLabel(label) {
+  return NON_DRUG_NOTES.has(String(label || '').toLowerCase().trim());
+}
 
 function renderHighlightedPharmText(text) {
   if (!text) return null;
@@ -799,60 +849,157 @@ export default function DrugReferencePage() {
                   </div>
 
                   {/* VISUAL HIERARCHICAL CLASSIFICATION FLOWCHART TREE */}
-                  {(selectedClassification.subclasses || []).length > 0 && (
-                    <div className={styles.classFlowchartWrap}>
-                      <div className={styles.flowchartTopHint}>
-                        <span>📊 Classification Flowchart Diagram</span>
-                        <span className={styles.flowchartTapCue}>Click any drug box to view full monograph details →</span>
-                      </div>
+                  {(selectedClassification.tree || (selectedClassification.subclasses || []).length > 0) && (() => {
+                    const charts = selectedClassification.tree?.charts
+                      ? selectedClassification.tree.charts
+                      : selectedClassification.tree
+                        ? [selectedClassification.tree]
+                        : [
+                            {
+                              title: selectedClassification.name.toUpperCase(),
+                              theme: 'red',
+                              branches: (selectedClassification.subclasses || []).map((sc, i) => ({
+                                label: sc.name,
+                                tone: branchThemes[i % branchThemes.length],
+                                drugs: sc.drugs || [],
+                              })),
+                            },
+                          ];
 
-                      <div className={styles.treeRootArea}>
-                        <div className={styles.treeRootBox}>
-                          {selectedClassification.name.toUpperCase()}
-                        </div>
-                        <div className={styles.treeTrunkStem} aria-hidden="true" />
-                      </div>
+                    const getHeaderClass = (tone, fallbackIdx = 0) => {
+                      if (tone === 'peach') return styles.treeBranchHeadPeach;
+                      if (tone === 'red') return styles.treeBranchHeadRed;
+                      if (tone === 'blue' || tone === 'sky') return styles.treeBranchHeadSky;
+                      if (tone === 'teal') return styles.treeBranchHeadTeal;
+                      if (tone === 'amber') return styles.treeBranchHeadAmber;
+                      const variant = branchThemes[fallbackIdx % branchThemes.length];
+                      if (variant === 'red') return styles.treeBranchHeadRed;
+                      if (variant === 'sky') return styles.treeBranchHeadSky;
+                      if (variant === 'teal') return styles.treeBranchHeadTeal;
+                      return styles.treeBranchHeadAmber;
+                    };
 
-                      <div className={styles.treeBranchesGrid}>
-                        {(selectedClassification.subclasses || []).map((sc, i) => {
-                          const variant = branchThemes[i % branchThemes.length];
-                          const headCls =
-                            variant === 'red'
-                              ? styles.treeBranchHeadRed
-                              : variant === 'sky'
-                                ? styles.treeBranchHeadSky
-                                : variant === 'teal'
-                                  ? styles.treeBranchHeadTeal
-                                  : styles.treeBranchHeadAmber;
+                    const renderDrugItem = (entry, idx) => {
+                      if (entry && typeof entry === 'object' && Array.isArray(entry.items)) {
+                        return (
+                          <div key={`grp-${idx}`} className={styles.treeGroupedDrugBox}>
+                            <div className={styles.treeGroupedDrugTitle}>• {entry.groupTitle}:</div>
+                            <div className={styles.treeGroupedDrugChips}>
+                              {entry.items.map((item) => {
+                                const resolved = findDrugByNameLoose(item);
+                                return (
+                                  <button
+                                    key={item}
+                                    type="button"
+                                    className={`${styles.treeMiniChipBtn} ${resolved ? styles.treeDrugBtnLinked : ''}`}
+                                    onClick={() => handleSubclassDrugClick(item)}
+                                    title={`Click for full details: ${resolved?.genericName || item}`}
+                                  >
+                                    <span>{item}</span>
+                                    <ArrowRight size={10} className={styles.treeDrugArrow} />
+                                  </button>
+                                );
+                              })}
+                              {entry.suffix && (
+                                <span className={styles.treeStaticNote}>({entry.suffix})</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
 
-                          return (
-                            <div key={i} className={styles.treeBranchNode}>
-                              <div className={styles.treeNodeTick} aria-hidden="true" />
-                              <div className={headCls}>{sc.name}</div>
+                      const label = String(entry || '');
+                      if (isStaticNoteLabel(label)) {
+                        return (
+                          <div key={`note-${idx}`} className={styles.treeStaticNoteRow}>
+                            {label}
+                          </div>
+                        );
+                      }
+
+                      const resolved = findDrugByNameLoose(label);
+                      return (
+                        <button
+                          key={`${label}-${idx}`}
+                          type="button"
+                          className={`${styles.treeDrugBtn} ${resolved ? styles.treeDrugBtnLinked : ''}`}
+                          onClick={() => handleSubclassDrugClick(label)}
+                          title={`Click for full details: ${resolved?.genericName || label}`}
+                        >
+                          <span>{label}</span>
+                          <ArrowRight size={12} className={styles.treeDrugArrow} />
+                        </button>
+                      );
+                    };
+
+                    const renderTreeNode = (node, idx, depth = 0) => {
+                      const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+                      const hasDrugs = Array.isArray(node.drugs) && node.drugs.length > 0;
+                      return (
+                        <div key={`${node.label}-${idx}`} className={styles.treeBranchNode}>
+                          <div className={styles.treeNodeTick} aria-hidden="true" />
+                          <div className={getHeaderClass(node.tone, idx)}>{node.label}</div>
+
+                          {hasChildren && (
+                            <>
+                              <div className={styles.treeTrunkStemShort} aria-hidden="true" />
+                              <div
+                                className={
+                                  depth >= 1 && node.children.length >= 3
+                                    ? styles.treeSubBranchesCompact
+                                    : styles.treeSubBranchesGrid
+                                }
+                              >
+                                {node.children.map((child, ci) => renderTreeNode(child, ci, depth + 1))}
+                              </div>
+                            </>
+                          )}
+
+                          {hasDrugs && (
+                            <>
                               <div className={styles.treeSubArrow} aria-hidden="true">↓</div>
                               <div className={styles.treeLeafBox}>
-                                {(sc.drugs || []).map((drugName) => {
-                                  const resolved = findDrugByNameLoose(drugName);
-                                  return (
-                                    <button
-                                      key={drugName}
-                                      type="button"
-                                      className={`${styles.treeDrugBtn} ${resolved ? styles.treeDrugBtnLinked : ''}`}
-                                      onClick={() => handleSubclassDrugClick(drugName)}
-                                      title={`Click for full details: ${resolved?.genericName || drugName}`}
-                                    >
-                                      <span>{drugName}</span>
-                                      <ArrowRight size={12} className={styles.treeDrugArrow} />
-                                    </button>
-                                  );
-                                })}
+                                {node.drugs.map((drugItem, di) => renderDrugItem(drugItem, di))}
                               </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    };
+
+                    return (
+                      <div className={styles.classFlowchartWrap}>
+                        <div className={styles.flowchartTopHint}>
+                          <span>📊 Classification Flowchart Diagram</span>
+                          <span className={styles.flowchartTapCue}>Click any drug box to view full monograph details →</span>
+                        </div>
+
+                        <div className={styles.treeChartsStack}>
+                          {charts.map((chart, cIdx) => (
+                            <div key={`${chart.title}-${cIdx}`} className={styles.treeChartSection}>
+                              <div className={styles.treeRootArea}>
+                                <div className={chart.theme === 'blue' ? styles.treeRootBoxBlue : styles.treeRootBox}>
+                                  <span>{chart.title}</span>
+                                  {chart.subtitle && (
+                                    <span className={styles.treeRootSubtitle}>{chart.subtitle}</span>
+                                  )}
+                                </div>
+                                <div className={styles.treeTrunkStem} aria-hidden="true" />
+                              </div>
+
+                              <div className={styles.treeBranchesGrid}>
+                                {(chart.branches || []).map((branch, bIdx) => renderTreeNode(branch, bIdx, 0))}
+                              </div>
+
+                              {chart.footerNote && (
+                                <div className={styles.treeFooterNote}>{chart.footerNote}</div>
+                              )}
                             </div>
-                          );
-                        })}
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {/* TOP 2-COLUMN OVERVIEW PANEL */}
                   <div className={styles.classTopGrid2}>
