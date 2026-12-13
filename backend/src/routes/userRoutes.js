@@ -4,6 +4,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { protect: jwtProtect } = require('../middleware/authMiddleware');
 const { sessionLimiter } = require('../middleware/securityMiddleware');
 const paymentStore = require('../services/paymentStore');
+const { sendWelcomeEmailIfNeeded } = require('../services/welcomeEmailService');
 
 // Legacy route callers must still present a valid JWT; userId is always derived from req.user.id
 const legacyHeaderProtect = (req, res, next) => {
@@ -483,6 +484,17 @@ router.get('/session/check', sessionLimiter, jwtProtect, async (req, res) => {
     res.json({ valid, activeSessionId: latest.device_id });
   } catch (error) {
     res.status(500).json({ message: 'Failed to verify session' });
+  }
+});
+
+// Idempotent first-time registration / first-login welcome email trigger
+router.post('/welcome-email', sessionLimiter, jwtProtect, async (req, res) => {
+  try {
+    const result = await sendWelcomeEmailIfNeeded(req.user);
+    res.json(result);
+  } catch (error) {
+    // Never block login flow on email errors
+    res.json({ sent: false, reason: error.message || 'welcome_email_error' });
   }
 });
 

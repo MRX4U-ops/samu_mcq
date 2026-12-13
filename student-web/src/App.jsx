@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'r
 import { AuthProvider } from './context/AuthContext';
 import { BookmarkProvider } from './context/BookmarkContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import WelcomeModal from './components/WelcomeModal';
 import { supabase } from './lib/supabase';
 
 function ScrollToTop() {
@@ -128,6 +129,7 @@ export default function App() {
         <HashRouter>
         <ScrollToTop />
         <RecoveryRedirect />
+        <WelcomeModal />
         <Suspense fallback={<PageLoader />}>
           <Routes>
             {/* Public */}

@@ -23,6 +23,43 @@ export function AuthProvider({ children }) {
   const [subscription, setSubscription] = useState(null);
   const [subscriptionState, setSubscriptionState] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [welcomeBanner, setWelcomeBanner] = useState(null);
+
+  const dismissWelcomeBanner = () => setWelcomeBanner(null);
+
+  const maybeSendWelcomeEmail = async (session) => {
+    const u = session?.user;
+    const token = session?.access_token;
+    if (!u?.id || !u?.email || !token) return;
+    if (u.user_metadata?.welcome_email_sent === true) return;
+    const lsKey = `samu_welcome_checked_${u.id}`;
+    try {
+      if (localStorage.getItem(lsKey) === '1') return;
+      localStorage.setItem(lsKey, '1');
+    } catch {}
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/users/welcome-email`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.firstTime || data.sent) {
+        setWelcomeBanner({
+          visible: true,
+          name: data.displayName || u.user_metadata?.full_name || 'Future Doctor',
+          email: u.email,
+          emailSent: Boolean(data.sent),
+        });
+      }
+    } catch {
+      // Silent: never block login if welcome email fails
+    }
+  };
 
   useEffect(() => {
     // 1. Initial session check — unblock UI immediately
@@ -31,6 +68,7 @@ export function AuthProvider({ children }) {
       setLoading(false);
       if (session?.user) {
         fetchUserData(session.user.id, session.user.email);
+        maybeSendWelcomeEmail(session);
       }
     });
 
@@ -40,6 +78,9 @@ export function AuthProvider({ children }) {
       setLoading(false);
       if (session?.user) {
         fetchUserData(session.user.id, session.user.email);
+        if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+          maybeSendWelcomeEmail(session);
+        }
       } else {
         setProfile(null);
         setSubscription(null);
@@ -375,6 +416,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{ 
       user, profile, subscription, subscriptionState, loading, isSubscribed, isSuperAdmin,
+      welcomeBanner, dismissWelcomeBanner,
       signIn, signUp, signOut, verifyOTP, resendOTP, resetPassword, updatePassword, reauthenticateForPassword,
       updateUserProfile, refreshSubscription
     }}>
