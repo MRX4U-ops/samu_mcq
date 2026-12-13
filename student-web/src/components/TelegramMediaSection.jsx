@@ -1,12 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Play, FileText, Download, Search, RefreshCw, X,
   Film, BookOpen, Clock, HardDrive, ExternalLink, AlertCircle,
-  ChevronRight, ArrowLeft, GraduationCap, FolderOpen, Layers
+  ChevronRight, ArrowLeft, GraduationCap, FolderOpen, Layers, CheckCircle2
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import BookmarkButton from './BookmarkButton';
+import { cacheGet, cacheSet } from '../utils/lectureCache';
+import { buildLectureSearchIndex, searchLectureIndex, getHighlightParts } from '../utils/lectureSearchEngine';
 import styles from './TelegramMediaSection.module.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://samu-mcqs.onrender.com';
@@ -126,16 +128,55 @@ function getSubjectsForCourse(courseObj, allTopics) {
   });
 }
 
+function getLocalWatchStatus(itemId) {
+  if (!itemId || typeof localStorage === 'undefined') return 'unwatched';
+  try {
+    const suffix = `/api/telegram/stream/${itemId}`;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('samu_video_progress_') && k.includes(suffix)) {
+        const parsed = JSON.parse(localStorage.getItem(k) || '{}');
+        if (parsed.completed) return 'completed';
+        if (parsed.lastPosition > 5) return 'in_progress';
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 'unwatched';
+}
+
+const HighlightedTitle = memo(function HighlightedTitle({ text, query }) {
+  const parts = useMemo(() => getHighlightParts(text, query), [text, query]);
+  return (
+    <>
+      {parts.map((p, idx) =>
+        p.match ? (
+          <mark key={idx} className={styles.searchHighlight}>
+            {p.text}
+          </mark>
+        ) : (
+          <span key={idx}>{p.text}</span>
+        )
+      )}
+    </>
+  );
+});
+
 export default function TelegramMediaSection({ compact = false, initialLimit = 300, channel = 'default' }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [topics, setTopics] = useState([]);
-  const [selectedYear, setSelectedYear] = useState('all');
-  const [selectedTopicId, setSelectedTopicId] = useState(0);
+  const [selectedYear, setSelectedYear] = useState(() => (!compact ? searchParams.get('course') || 'all' : 'all'));
+  const [selectedTopicId, setSelectedTopicId] = useState(() => (!compact ? Number(searchParams.get('subject') || 0) : 0));
   const [browseAllSubjects, setBrowseAllSubjects] = useState(false);
   const [groupTitle, setGroupTitle] = useState(channel === 'notes' ? 'Study Notes Channel' : 'SAMU TIGERS');
-  const [filter, setFilter] = useState('all'); // 'all' | 'video' | 'pdf'
-  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState(() => (!compact ? searchParams.get('type') || 'all' : 'all'));
+  const [watchStatus, setWatchStatus] = useState(() => (!compact ? searchParams.get('status') || 'all' : 'all'));
+  const [search, setSearch] = useState(() => (!compact ? searchParams.get('q') || '' : ''));
+  const [debouncedSearch, setDebouncedSearch] = useState(() => (!compact ? searchParams.get('q') || '' : ''));
+  const [visibleCount, setVisibleCount] = useState(24);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [configured, setConfigured] = useState(true);
@@ -156,6 +197,28 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   const [accessToken, setAccessToken] = useState('');
   const videoRef = useRef(null);
   const pendingSeekRef = useRef(null);
+  const sentinelRef = useRef(null);
+
+  // 250ms debounced search for zero-lag typing
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setVisibleCount(24);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Sync filters with URL query params (when not compact)
+  useEffect(() => {
+    if (compact) return;
+    const next = new URLSearchParams();
+    if (selectedYear !== 'all') next.set('course', selectedYear);
+    if (selectedTopicId > 0) next.set('subject', String(selectedTopicId));
+    if (filter !== 'all') next.set('type', filter);
+    if (watchStatus !== 'all') next.set('status', watchStatus);
+    if (debouncedSearch.trim()) next.set('q', debouncedSearch.trim());
+    setSearchParams(next, { replace: true });
+  }, [compact, selectedYear, selectedTopicId, filter, watchStatus, debouncedSearch, setSearchParams]);
 
   const getToken = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -165,6 +228,15 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   };
 
   const fetchTopics = async (forceRefresh = false) => {
+    const cacheKey = `tg_topics_${channel}`;
+    if (!forceRefresh) {
+      const cached = await cacheGet(cacheKey, 15 * 60 * 1000);
+      if (cached?.data) {
+        if (cached.data.groupTitle) setGroupTitle(cached.data.groupTitle);
+        if (Array.isArray(cached.data.topics)) setTopics(cached.data.topics);
+        if (!cached.isStale) return;
+      }
+    }
     try {
       const tok = await getToken();
       const params = new URLSearchParams();
@@ -178,17 +250,34 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       const data = await res.json();
       if (data.groupTitle) setGroupTitle(data.groupTitle);
       if (Array.isArray(data.topics)) setTopics(data.topics);
+      cacheSet(cacheKey, data);
     } catch {
       // handled by feed call
     }
   };
 
   const fetchFeed = async (reset = true, offset = 0, selectedType = filter, topicId = selectedTopicId, forceRefresh = false) => {
+    const cacheKey = `tg_feed_${channel}_${selectedType}_${topicId}`;
+    let servedFromCache = false;
+    if (reset && !forceRefresh) {
+      const cached = await cacheGet(cacheKey, 10 * 60 * 1000);
+      if (cached?.data && Array.isArray(cached.data.items)) {
+        servedFromCache = true;
+        setConfigured(true);
+        if (cached.data.groupTitle) setGroupTitle(cached.data.groupTitle);
+        setItems(cached.data.items);
+        setNextOffsetId(cached.data.nextOffsetId || null);
+        setHasMore(Boolean(cached.data.hasMore));
+        setLoading(false);
+        if (!cached.isStale) return;
+      }
+    }
+
     try {
-      if (reset) {
+      if (reset && !servedFromCache) {
         setLoading(true);
         setError('');
-      } else {
+      } else if (!reset) {
         setLoadingMore(true);
       }
 
@@ -223,8 +312,11 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       setItems((prev) => (reset ? data.items || [] : [...prev, ...(data.items || [])]));
       setNextOffsetId(data.nextOffsetId || null);
       setHasMore(Boolean(data.hasMore));
+      if (reset) cacheSet(cacheKey, data);
     } catch (err) {
-      setError(err.message || 'Unable to connect to Telegram library');
+      if (!servedFromCache) {
+        setError(err.message || 'Unable to connect to Telegram library');
+      }
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -250,20 +342,19 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     }
   }, [playbackRate, activeMedia, videoQuality]);
 
-  const filteredItems = items.filter((item) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return (
-      (item.title && item.title.toLowerCase().includes(q)) ||
-      (item.caption && item.caption.toLowerCase().includes(q)) ||
-      (item.fileName && item.fileName.toLowerCase().includes(q))
-    );
-  });
-
-  const activeYearObj = YEAR_FILTERS.find((y) => y.id === selectedYear) || YEAR_FILTERS[0];
-  const visibleTopics = getSubjectsForCourse(activeYearObj, topics);
-  const activeSubject = topics.find((t) => t.id === selectedTopicId) || null;
-  const hasSearch = search.trim().length > 0;
+  const activeYearObj = useMemo(
+    () => YEAR_FILTERS.find((y) => y.id === selectedYear) || YEAR_FILTERS[0],
+    [selectedYear]
+  );
+  const visibleTopics = useMemo(
+    () => getSubjectsForCourse(activeYearObj, topics),
+    [activeYearObj, topics]
+  );
+  const activeSubject = useMemo(
+    () => topics.find((t) => t.id === selectedTopicId) || null,
+    [topics, selectedTopicId]
+  );
+  const hasSearch = debouncedSearch.trim().length > 0 || search.trim().length > 0;
   const viewStep =
     selectedTopicId > 0 || hasSearch
       ? 'topics'
@@ -271,19 +362,57 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         ? 'subjects'
         : 'courses';
 
-  const displayItems = (() => {
-    const mapped = filteredItems.map((item, idx) => {
-      const parsed = parseTopicTitle(item.title || item.fileName, idx);
-      return { item, parsed, origIdx: idx };
-    });
-    if (selectedTopicId > 0) {
-      mapped.sort((a, b) => {
+  const parsedEntries = useMemo(
+    () =>
+      items.map((item, idx) => ({
+        item,
+        parsed: parseTopicTitle(item.title || item.fileName, idx),
+        origIdx: idx,
+        status: item.type === 'video' ? getLocalWatchStatus(item.id) : 'unwatched',
+      })),
+    [items]
+  );
+
+  const searchIndex = useMemo(() => buildLectureSearchIndex(parsedEntries), [parsedEntries]);
+
+  const displayItems = useMemo(() => {
+    let results = debouncedSearch.trim()
+      ? searchLectureIndex(searchIndex, debouncedSearch)
+      : [...parsedEntries];
+
+    if (watchStatus !== 'all') {
+      results = results.filter((entry) => entry.status === watchStatus);
+    }
+
+    if (selectedTopicId > 0 && !debouncedSearch.trim()) {
+      results.sort((a, b) => {
         if (a.parsed.topicNo !== b.parsed.topicNo) return a.parsed.topicNo - b.parsed.topicNo;
         return a.origIdx - b.origIdx;
       });
     }
-    return mapped;
-  })();
+    return results;
+  }, [debouncedSearch, searchIndex, parsedEntries, watchStatus, selectedTopicId]);
+
+  const visibleDisplayItems = useMemo(
+    () => displayItems.slice(0, visibleCount),
+    [displayItems, visibleCount]
+  );
+
+  // IntersectionObserver for progressive rendering (keeps DOM lightweight for 1,000+ lectures)
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || visibleCount >= displayItems.length) return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(displayItems.length, c + 24));
+        }
+      },
+      { rootMargin: '260px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [visibleCount, displayItems.length]);
 
   const QUALITY_PRESETS = [
     { id: '144', label: '144p', rate: '~1.2 MB/min' },
@@ -707,22 +836,44 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
               </button>
             </div>
 
-        <div className={styles.searchBox}>
-          <input
-            type="text"
-            placeholder="Filter lectures, PDFs..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={styles.searchInput}
-          />
-          {search ? (
-            <button type="button" className={styles.clearSearch} onClick={() => setSearch('')}>
-              <X size={13} />
-            </button>
-          ) : (
-            <Search size={15} className={styles.searchIcon} />
-          )}
-        </div>
+          <div className={styles.searchBox}>
+            <input
+              type="text"
+              placeholder="Instant search lectures, topics, PDFs..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={styles.searchInput}
+            />
+            {search ? (
+              <button type="button" className={styles.clearSearch} onClick={() => setSearch('')}>
+                <X size={13} />
+              </button>
+            ) : (
+              <Search size={15} className={styles.searchIcon} />
+            )}
+          </div>
+      </div>
+
+      {/* Watch Status Multi-Faceted Filter Row */}
+      <div className={styles.statusFilterRow}>
+        {[
+          { id: 'all', label: 'All Status' },
+          { id: 'unwatched', label: 'Unwatched' },
+          { id: 'in_progress', label: 'In Progress' },
+          { id: 'completed', label: 'Completed' },
+        ].map((st) => (
+          <button
+            type="button"
+            key={st.id}
+            className={`${styles.statusChip} ${watchStatus === st.id ? styles.statusChipActive : ''}`}
+            onClick={() => setWatchStatus(st.id)}
+          >
+            {st.label}
+          </button>
+        ))}
+        <span className={styles.resultCountText}>
+          {displayItems.length} {displayItems.length === 1 ? 'lecture' : 'lectures'}
+        </span>
       </div>
 
       {/* Not configured */}
@@ -751,7 +902,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       )}
 
       {/* Empty */}
-      {!loading && configured && !error && filteredItems.length === 0 && (
+      {!loading && configured && !error && displayItems.length === 0 && (
         <div className={styles.emptyState}>
           <BookOpen size={32} />
           <p>
@@ -766,7 +917,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       {!loading && displayItems.length > 0 && (
         <>
           <div className={styles.grid}>
-            {displayItems.map(({ item, parsed }) => {
+            {visibleDisplayItems.map(({ item, parsed, status }) => {
               const subjectLabel = activeSubject?.title || item.topicTitle || '';
               const openProPlayer = () => {
                 const params = new URLSearchParams();
@@ -809,6 +960,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                           alt={item.title}
                           className={styles.thumbImg}
                           loading="lazy"
+                          decoding="async"
                         />
                       ) : (
                         <div className={styles.videoPlaceholder}>
@@ -859,8 +1011,18 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   <div className={styles.topicHeaderLine}>
                     <span className={styles.topicNoBadge}>Topic {parsed.topicNo}</span>
                     {subjectLabel && <span className={styles.topicSubjectLabel}>{subjectLabel}</span>}
+                    {status === 'completed' && (
+                      <span className={styles.statusDoneBadge}>
+                        <CheckCircle2 size={11} /> Done
+                      </span>
+                    )}
+                    {status === 'in_progress' && (
+                      <span className={styles.statusProgressBadge}>In Progress</span>
+                    )}
                   </div>
-                  <h3 className={styles.cardTitle}>{parsed.topicName}</h3>
+                  <h3 className={styles.cardTitle}>
+                    <HighlightedTitle text={parsed.topicName} query={debouncedSearch} />
+                  </h3>
                   {item.caption && item.caption !== item.title && (
                     <p className={styles.cardCaption}>{item.caption}</p>
                   )}
@@ -953,6 +1115,12 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
               );
             })}
           </div>
+
+          {visibleCount < displayItems.length && (
+            <div ref={sentinelRef} className={styles.sentinelLoader}>
+              Loading more lectures ({visibleCount} / {displayItems.length})...
+            </div>
+          )}
 
           {hasMore && nextOffsetId && (
             <div className={styles.loadMoreWrap}>

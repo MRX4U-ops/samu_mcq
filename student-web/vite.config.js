@@ -18,6 +18,14 @@ export default defineConfig({
           if (id.includes('@supabase') || id.includes('supabase')) {
             return 'vendor-supabase';
           }
+          // Video HLS player — only loaded when watching video lectures
+          if (id.includes('hls.js')) {
+            return 'vendor-hls';
+          }
+          // Document export libs — only loaded in Resume Builder
+          if (id.includes('jspdf') || id.includes('docx') || id.includes('html2canvas')) {
+            return 'vendor-docs';
+          }
           // All other node_modules
           if (id.includes('node_modules')) {
             return 'vendor-others';

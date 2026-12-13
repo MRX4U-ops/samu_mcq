@@ -1343,3 +1343,102 @@
   border-color: rgba(45, 212, 191, 0.3);
   color: #5eead4;
 }
+
+/* Watch Status Filters, Search Highlight, Progressive Sentinel & Shimmer */
+.statusFilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.statusChip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.statusChip:hover {
+  border-color: #0d9488;
+  color: #0d9488;
+}
+
+.statusChipActive {
+  background: #0d3b66;
+  border-color: #0d3b66;
+  color: #ffffff;
+}
+
+.resultCountText {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.searchHighlight {
+  background: rgba(250, 204, 21, 0.42);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+
+.statusDoneBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.statusProgressBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sentinelLoader {
+  text-align: center;
+  padding: 18px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+:global(html.dark) .statusChip {
+  background: #0f172a;
+  border-color: #1e293b;
+  color: #cbd5e1;
+}
+
+:global(html.dark) .statusChipActive {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
+
+:global(html.dark) .statusDoneBadge {
+  background: rgba(22, 163, 74, 0.22);
+  color: #86efac;
+}
+
+:global(html.dark) .statusProgressBadge {
+  background: rgba(217, 119, 6, 0.22);
+  color: #fde68a;
+}
