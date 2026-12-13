@@ -324,6 +324,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
 
       if (res.status === 503 || data.configured === false) {
         setConfigured(false);
+        setError(data.error || '');
         setItems([]);
         return;
       }
@@ -984,7 +985,12 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       {!configured && !loading && (
         <div className={styles.infoBox}>
           <AlertCircle size={18} />
-          <span>Telegram group sync is waiting for backend environment variables.</span>
+          <span>
+            {error ||
+              (channel === 'notes'
+                ? 'Study Notes channel is not configured yet. Set Telegram Notes Group ID in Admin Panel → App Settings (or TELEGRAM_NOTES_GROUP_ID on Render).'
+                : 'Telegram group sync is waiting for backend environment variables.')}
+          </span>
         </div>
       )}
 
