@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { useParams, useLocation, Link, useNavigate } from 'react-router-dom';
+import { useParams, useLocation, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import {
   ChevronLeft, BookOpen, FileText, PlayCircle, Stethoscope,
   Sparkles, Lock, ExternalLink, CheckCircle2
@@ -36,6 +36,7 @@ export default function LibraryPlayerPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [requiresUpgrade, setRequiresUpgrade] = useState(false);
@@ -59,9 +60,20 @@ export default function LibraryPlayerPage() {
         if (cancelled) return;
         setToken(tok);
 
-        // If opened from live Telegram item without a library DB id
-        if (resourceId?.startsWith('tg-') && location.state?.resource) {
-          setResource(location.state.resource);
+        // If opened from live Telegram item without a library DB id (supports browser refresh via query params)
+        if (resourceId?.startsWith('tg-')) {
+          const tgMsgId = resourceId.slice(3);
+          const fallbackChannel = searchParams.get('channel') === 'notes' ? 'notes' : 'default';
+          const fallbackResource = location.state?.resource || {
+            id: resourceId,
+            title: searchParams.get('title') || 'Lecture Video',
+            description: '',
+            resourceType: 'video',
+            provider: 'Medical Learning Library',
+            subjectName: searchParams.get('subject') || '',
+            sourceUrl: `telegram://${fallbackChannel}/${tgMsgId}`,
+          };
+          setResource(fallbackResource);
           setRelated({
             relatedMcqTopics: [],
             relatedMcqItems: [],
