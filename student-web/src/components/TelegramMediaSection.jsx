@@ -190,6 +190,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [topics, setTopics] = useState([]);
+  const [topicsLoaded, setTopicsLoaded] = useState(false);
   const [selectedYear, setSelectedYear] = useState(() => (!compact ? searchParams.get('course') || 'all' : 'all'));
   const [selectedTopicId, setSelectedTopicId] = useState(() => (!compact ? Number(searchParams.get('subject') || 0) : 0));
   const [selectedCourseModule, setSelectedCourseModule] = useState(() => (!compact ? searchParams.get('module') || '' : ''));
@@ -230,10 +231,11 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Sync filters with URL query params (when not compact)
+  // Sync filters with URL query params (when not compact) — preserve channel=notes!
   useEffect(() => {
     if (compact) return;
     const next = new URLSearchParams();
+    if (channel && channel !== 'default') next.set('channel', channel);
     if (selectedYear !== 'all') next.set('course', selectedYear);
     if (selectedTopicId > 0) next.set('subject', String(selectedTopicId));
     if (selectedCourseModule) next.set('module', selectedCourseModule);
@@ -241,7 +243,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     if (watchStatus !== 'all') next.set('status', watchStatus);
     if (debouncedSearch.trim()) next.set('q', debouncedSearch.trim());
     setSearchParams(next, { replace: true });
-  }, [compact, selectedYear, selectedTopicId, selectedCourseModule, filter, watchStatus, debouncedSearch, setSearchParams]);
+  }, [compact, channel, selectedYear, selectedTopicId, selectedCourseModule, filter, watchStatus, debouncedSearch, setSearchParams]);
 
   const getToken = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -347,17 +349,18 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   };
 
   useEffect(() => {
-    fetchTopics();
-  }, []);
+    Promise.resolve(fetchTopics()).finally(() => setTopicsLoaded(true));
+  }, [channel]);
 
-  // ZERO upfront video/feed fetch on Step 1: only fetch when a Subject is selected or user searches
+  // ZERO upfront video/feed fetch on Step 1: only fetch when a Subject is selected, user searches, or channel has no topic folders (e.g. SamDTU Notes WB)
   useEffect(() => {
-    if (selectedTopicId === 0 && !debouncedSearch.trim()) {
+    const isFlatNotesChannel = topicsLoaded && topics.length === 0;
+    if (selectedTopicId === 0 && !debouncedSearch.trim() && !isFlatNotesChannel) {
       setLoading(false);
       return;
     }
     fetchFeed(true, 0, filter, selectedTopicId);
-  }, [filter, selectedTopicId, debouncedSearch]);
+  }, [filter, selectedTopicId, debouncedSearch, channel, topicsLoaded, topics.length]);
 
   useEffect(() => {
     setStreamStart(0);
@@ -383,8 +386,9 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     [topics, selectedTopicId]
   );
   const hasSearch = debouncedSearch.trim().length > 0 || search.trim().length > 0;
+  const isFlatNotesChannel = topicsLoaded && topics.length === 0;
   const viewStep =
-    (selectedTopicId > 0 && selectedCourseModule) || hasSearch
+    (selectedTopicId > 0 && selectedCourseModule) || hasSearch || isFlatNotesChannel
       ? 'lectures'
       : selectedTopicId > 0
         ? 'modules'
