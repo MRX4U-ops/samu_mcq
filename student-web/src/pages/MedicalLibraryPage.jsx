@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ChevronLeft, Search, PlayCircle, BookOpen, FileText, Clock,
-  Sparkles, Lock, ChevronRight
+  ChevronLeft, Search, PlayCircle, BookOpen, FileText,
+  Sparkles, Lock
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import BottomNav from '../components/BottomNav';
@@ -45,8 +45,6 @@ export default function MedicalLibraryPage() {
 
   const [categories, setCategories] = useState([]);
   const [resources, setResources] = useState([]);
-  const [continueLearning, setContinueLearning] = useState([]);
-  const [recentlyWatched, setRecentlyWatched] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Filters
@@ -63,10 +61,9 @@ export default function MedicalLibraryPage() {
       try {
         const token = await getToken();
         const headers = token ? { Authorization: `Bearer ${token}` } : {};
-        const [catRes, resRes, progRes] = await Promise.all([
+        const [catRes, resRes] = await Promise.all([
           fetch(`${API_BASE_URL}/api/library/categories`, { headers }),
           fetch(`${API_BASE_URL}/api/library/resources?limit=60`, { headers }),
-          fetch(`${API_BASE_URL}/api/library/progress`, { headers }),
         ]);
         if (catRes.ok && !cancelled) {
           const cData = await catRes.json();
@@ -75,11 +72,6 @@ export default function MedicalLibraryPage() {
         if (resRes.ok && !cancelled) {
           const rData = await resRes.json();
           setResources(rData.items || []);
-        }
-        if (progRes.ok && !cancelled) {
-          const pData = await progRes.json();
-          setContinueLearning(pData.continueLearning || []);
-          setRecentlyWatched(pData.recentlyWatched || []);
         }
       } catch {}
       finally {
@@ -199,87 +191,6 @@ export default function MedicalLibraryPage() {
             </div>
           )}
         </section>
-
-        {/* Continue Learning & Recently Watched */}
-        {(continueLearning.length > 0 || recentlyWatched.length > 0) && (
-          <section className={styles.resumeGrid}>
-            {continueLearning.length > 0 && (
-              <div className={styles.resumePanel}>
-                <div className={styles.sectionHeader}>
-                  <h2 className={styles.sectionTitle}>
-                    <PlayCircle size={18} color="#0D9488" /> Continue Learning
-                  </h2>
-                </div>
-                <div className={styles.hScroll}>
-                  {continueLearning.map((p) => {
-                    const pct = p.totalDuration > 0
-                      ? Math.min(100, Math.round((p.lastPosition / p.totalDuration) * 100))
-                      : 40;
-                    const mins = Math.floor((p.lastPosition || 0) / 60);
-                    const secs = Math.floor((p.lastPosition || 0) % 60);
-                    return (
-                      <div
-                        key={p.resourceId}
-                        className={styles.continueCard}
-                        onClick={() => openResource(p, p.lastPosition)}
-                      >
-                        <div className={styles.continueTopRow}>
-                          <span className={styles.continueProvider}>
-                            {p.provider || 'Lecture'} {p.subjectName ? `· ${p.subjectName}` : ''}
-                          </span>
-                          <span className={styles.resumeTimeBadge}>
-                            Resume at {mins}m {secs}s
-                          </span>
-                        </div>
-                        <div className={styles.continueTitle}>
-                          {p.title || 'Resume Lecture'}
-                        </div>
-                        <div className={styles.progressTrack}>
-                          <div className={styles.progressFill} style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {recentlyWatched.length > 0 && (
-              <div className={styles.resumePanel}>
-                <div className={styles.sectionHeader}>
-                  <h2 className={styles.sectionTitle}>
-                    <Clock size={17} color="#0284C7" /> Recently Watched &amp; Opened
-                  </h2>
-                </div>
-                <div className={styles.recentList}>
-                  {recentlyWatched.slice(0, 4).map((p) => {
-                    const isPdf = String(p.resourceType || '').toLowerCase() === 'pdf' || String(p.title || '').toLowerCase().endsWith('.pdf');
-                    return (
-                      <div
-                        key={`rw-${p.resourceId}`}
-                        className={styles.recentItemCard}
-                        onClick={() => openResource(p, p.lastPosition)}
-                      >
-                        <span className={isPdf ? styles.recentTypePdf : styles.recentTypeVideo}>
-                          {isPdf ? 'PDF' : 'VIDEO'}
-                        </span>
-                        <div className={styles.recentInfo}>
-                          <div className={styles.recentTitle}>{p.title}</div>
-                          <div className={styles.recentDate}>
-                            {new Date(p.lastAccessedAt).toLocaleDateString()}
-                          </div>
-                        </div>
-                        <span className={styles.recentArrowBtn}>
-                          <ChevronRight size={15} />
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </section>
-        )}
 
         {/* Curated Library Section (shown when curated resources exist) */}
         {!loading && resources.length > 0 && (
