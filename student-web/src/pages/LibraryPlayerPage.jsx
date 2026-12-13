@@ -77,7 +77,7 @@ export default function LibraryPlayerPage() {
           setRelated({
             relatedMcqTopics: [],
             relatedMcqItems: [],
-            relatedBooksAndPdfs: [],
+            relatedBooksAndPdfs: Array.isArray(location.state?.attachedNotes) ? location.state.attachedNotes : [],
             relatedNotes: [],
             relatedVideos: [],
             relatedClinicalCases: [],
@@ -290,6 +290,25 @@ export default function LibraryPlayerPage() {
                       {resource.subjectName && <span className={styles.badgeSoft}>{resource.subjectName}</span>}
                       {resource.duration && <span className={styles.badgeSoft}>{resource.duration}</span>}
                       {resource.fileSize && <span className={styles.badgeSoft}>{resource.fileSize}</span>}
+                      {resource.resourceType === 'video' && (
+                        <button
+                          type="button"
+                          onClick={() => document.getElementById('lecture-mcqs-section')?.scrollIntoView({ behavior: 'smooth' })}
+                          style={{
+                            marginLeft: 'auto',
+                            padding: '5px 12px',
+                            borderRadius: 999,
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #4F46E5, #0D9488)',
+                            color: '#FFFFFF',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Practice Related MCQs ↓
+                        </button>
+                      )}
                     </div>
                     <h1 className={styles.title}>{resource.title}</h1>
                     {resource.faculty && (
@@ -303,12 +322,14 @@ export default function LibraryPlayerPage() {
               </div>
 
               {resource.resourceType === 'video' && token && (
-                <LectureMcqPanel
-                  videoId={resource.id}
-                  title={resource.title}
-                  subjectName={resource.subjectName || resource.provider || ''}
-                  token={token}
-                />
+                <div id="lecture-mcqs-section">
+                  <LectureMcqPanel
+                    videoId={resource.id}
+                    title={resource.title}
+                    subjectName={resource.subjectName || resource.provider || ''}
+                    token={token}
+                  />
+                </div>
               )}
             </div>
 

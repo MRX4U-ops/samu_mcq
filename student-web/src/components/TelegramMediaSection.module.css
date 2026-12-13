@@ -1442,3 +1442,170 @@
   background: rgba(217, 119, 6, 0.22);
   color: #fde68a;
 }
+
+/* Step 3: Lightweight Text-Only Lecture List */
+.lectureList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lectureRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.lectureRow:hover {
+  border-color: #0d9488;
+  box-shadow: 0 4px 14px -6px rgba(13, 148, 136, 0.25);
+  transform: translateY(-1px);
+}
+
+.lectureRowLeft {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lectureNumBadge {
+  flex-shrink: 0;
+  min-width: 38px;
+  text-align: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #0d3b66, #0d9488);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.lectureRowInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lectureRowTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.lectureRowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.lectureRowMeta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lectureRowRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.lectureBadges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.badgeMcq {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badgeNotes {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lectureRowActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lectureOpenBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #0d3b66, #0d9488);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lectureOpenBtn:hover {
+  filter: brightness(1.08);
+}
+
+:global(html.dark) .lectureRow {
+  background: #0f172a;
+  border-color: #1e293b;
+}
+
+:global(html.dark) .lectureRowTitle {
+  color: #f8fafc;
+}
+
+:global(html.dark) .lectureRowMeta {
+  color: #94a3b8;
+}
+
+:global(html.dark) .badgeMcq {
+  background: rgba(99, 102, 241, 0.2);
+  color: #a5b4fc;
+}
+
+:global(html.dark) .badgeNotes {
+  background: rgba(13, 148, 136, 0.2);
+  color: #5eead4;
+}
+
+@media (max-width: 700px) {
+  .lectureRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .lectureRowRight {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

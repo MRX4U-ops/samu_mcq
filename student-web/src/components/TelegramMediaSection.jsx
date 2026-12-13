@@ -128,6 +128,28 @@ function getSubjectsForCourse(courseObj, allTopics) {
   });
 }
 
+const MODULE_MATCHERS = [
+  { name: 'Cerebellum', patterns: ['cerebellum'] },
+  { name: 'BTR (Bhatia)', patterns: ['btr'] },
+  { name: 'Rapid Revision', patterns: ['rapid revision', 'lrr', 'revision'] },
+  { name: 'Marrow', patterns: ['marrow'] },
+  { name: 'PrepLadder', patterns: ['prepladder', 'prep ladder'] },
+  { name: 'Dr. Najeeb', patterns: ['najeeb', 'najëeb'] },
+  { name: 'Osmosis', patterns: ['osmosis'] },
+  { name: 'DAMS', patterns: ['dams'] },
+];
+
+function detectCourseModule(item) {
+  const hay = `${item.title || ''} ${item.caption || ''} ${item.fileName || ''}`.toLowerCase();
+  for (const mod of MODULE_MATCHERS) {
+    if (mod.patterns.some((p) => hay.includes(p))) return mod.name;
+  }
+  if (item.type === 'pdf' || item.type === 'document' || item.type === 'note' || item.type === 'image') {
+    return 'Notes, PDFs & Slides';
+  }
+  return 'Core Subject Lectures';
+}
+
 function getLocalWatchStatus(itemId) {
   if (!itemId || typeof localStorage === 'undefined') return 'unwatched';
   try {
@@ -170,14 +192,14 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   const [topics, setTopics] = useState([]);
   const [selectedYear, setSelectedYear] = useState(() => (!compact ? searchParams.get('course') || 'all' : 'all'));
   const [selectedTopicId, setSelectedTopicId] = useState(() => (!compact ? Number(searchParams.get('subject') || 0) : 0));
-  const [browseAllSubjects, setBrowseAllSubjects] = useState(false);
+  const [selectedCourseModule, setSelectedCourseModule] = useState(() => (!compact ? searchParams.get('module') || '' : ''));
   const [groupTitle, setGroupTitle] = useState(channel === 'notes' ? 'Study Notes Channel' : 'SAMU TIGERS');
   const [filter, setFilter] = useState(() => (!compact ? searchParams.get('type') || 'all' : 'all'));
   const [watchStatus, setWatchStatus] = useState(() => (!compact ? searchParams.get('status') || 'all' : 'all'));
   const [search, setSearch] = useState(() => (!compact ? searchParams.get('q') || '' : ''));
   const [debouncedSearch, setDebouncedSearch] = useState(() => (!compact ? searchParams.get('q') || '' : ''));
-  const [visibleCount, setVisibleCount] = useState(24);
-  const [loading, setLoading] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(40);
+  const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [error, setError] = useState('');
@@ -203,7 +225,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-      setVisibleCount(24);
+      setVisibleCount(40);
     }, 250);
     return () => clearTimeout(timer);
   }, [search]);
@@ -214,11 +236,12 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     const next = new URLSearchParams();
     if (selectedYear !== 'all') next.set('course', selectedYear);
     if (selectedTopicId > 0) next.set('subject', String(selectedTopicId));
+    if (selectedCourseModule) next.set('module', selectedCourseModule);
     if (filter !== 'all') next.set('type', filter);
     if (watchStatus !== 'all') next.set('status', watchStatus);
     if (debouncedSearch.trim()) next.set('q', debouncedSearch.trim());
     setSearchParams(next, { replace: true });
-  }, [compact, selectedYear, selectedTopicId, filter, watchStatus, debouncedSearch, setSearchParams]);
+  }, [compact, selectedYear, selectedTopicId, selectedCourseModule, filter, watchStatus, debouncedSearch, setSearchParams]);
 
   const getToken = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -327,9 +350,14 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     fetchTopics();
   }, []);
 
+  // ZERO upfront video/feed fetch on Step 1: only fetch when a Subject is selected or user searches
   useEffect(() => {
+    if (selectedTopicId === 0 && !debouncedSearch.trim()) {
+      setLoading(false);
+      return;
+    }
     fetchFeed(true, 0, filter, selectedTopicId);
-  }, [filter, selectedTopicId]);
+  }, [filter, selectedTopicId, debouncedSearch]);
 
   useEffect(() => {
     setStreamStart(0);
@@ -356,22 +384,56 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
   );
   const hasSearch = debouncedSearch.trim().length > 0 || search.trim().length > 0;
   const viewStep =
-    selectedTopicId > 0 || hasSearch
-      ? 'topics'
-      : selectedYear !== 'all' || browseAllSubjects
-        ? 'subjects'
-        : 'courses';
+    (selectedTopicId > 0 && selectedCourseModule) || hasSearch
+      ? 'lectures'
+      : selectedTopicId > 0
+        ? 'modules'
+        : 'subjects';
 
   const parsedEntries = useMemo(
     () =>
       items.map((item, idx) => ({
         item,
         parsed: parseTopicTitle(item.title || item.fileName, idx),
+        moduleName: detectCourseModule(item),
         origIdx: idx,
         status: item.type === 'video' ? getLocalWatchStatus(item.id) : 'unwatched',
       })),
     [items]
   );
+
+  // Linked PDFs / Notes in the active subject for Step 4 Study Workspace
+  const subjectAttachedNotes = useMemo(
+    () =>
+      items
+        .filter((it) => it.type === 'pdf' || it.type === 'document' || it.type === 'note')
+        .slice(0, 12)
+        .map((it) => ({
+          id: `tg-${it.id}`,
+          title: it.title || it.fileName || 'Attached Note',
+          provider: detectCourseModule(it),
+          resourceType: it.type,
+          fileSize: it.size ? formatBytes(it.size) : '',
+          rawItem: it,
+        })),
+    [items]
+  );
+
+  // Step 2: Group subject items into Courses / Faculty Modules (zero videos rendered)
+  const courseModules = useMemo(() => {
+    const map = new Map();
+    for (const entry of parsedEntries) {
+      const name = entry.moduleName;
+      if (!map.has(name)) {
+        map.set(name, { name, total: 0, videos: 0, notes: 0 });
+      }
+      const m = map.get(name);
+      m.total++;
+      if (entry.item.type === 'video') m.videos++;
+      else m.notes++;
+    }
+    return Array.from(map.values()).sort((a, b) => b.total - a.total);
+  }, [parsedEntries]);
 
   const searchIndex = useMemo(() => buildLectureSearchIndex(parsedEntries), [parsedEntries]);
 
@@ -379,6 +441,10 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
     let results = debouncedSearch.trim()
       ? searchLectureIndex(searchIndex, debouncedSearch)
       : [...parsedEntries];
+
+    if (selectedCourseModule && selectedCourseModule !== '__ALL__' && !debouncedSearch.trim()) {
+      results = results.filter((entry) => entry.moduleName === selectedCourseModule);
+    }
 
     if (watchStatus !== 'all') {
       results = results.filter((entry) => entry.status === watchStatus);
@@ -391,7 +457,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
       });
     }
     return results;
-  }, [debouncedSearch, searchIndex, parsedEntries, watchStatus, selectedTopicId]);
+  }, [debouncedSearch, searchIndex, parsedEntries, selectedCourseModule, watchStatus, selectedTopicId]);
 
   const visibleDisplayItems = useMemo(
     () => displayItems.slice(0, visibleCount),
@@ -512,11 +578,12 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
             <button
               type="button"
               key={y.id}
-              className={`${styles.yearTab} ${selectedYear === y.id && !browseAllSubjects ? styles.yearTabActive : ''}`}
+              className={`${styles.yearTab} ${selectedYear === y.id ? styles.yearTabActive : ''}`}
               onClick={() => {
                 setSelectedYear(y.id);
                 setSelectedTopicId(0);
-                setBrowseAllSubjects(false);
+                setSelectedCourseModule('');
+                setSearch('');
               }}
             >
               {y.label}
@@ -533,36 +600,35 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         )}
       </div>
 
-      {/* Step Breadcrumb & Quick Search */}
+      {/* Step Breadcrumb & Back Navigation */}
       <div className={styles.breadcrumbBar}>
         <div className={styles.breadcrumbTrail}>
           <button
             type="button"
-            className={`${styles.breadcrumbNode} ${viewStep === 'courses' ? styles.breadcrumbNodeActive : ''}`}
+            className={`${styles.breadcrumbNode} ${viewStep === 'subjects' ? styles.breadcrumbNodeActive : ''}`}
             onClick={() => {
-              setSelectedYear('all');
               setSelectedTopicId(0);
-              setBrowseAllSubjects(false);
+              setSelectedCourseModule('');
               setSearch('');
             }}
           >
             <GraduationCap size={14} />
-            <span>Courses</span>
+            <span>Library</span>
           </button>
 
-          {(selectedYear !== 'all' || browseAllSubjects) && (
+          {selectedYear !== 'all' && (
             <>
               <ChevronRight size={14} className={styles.breadcrumbSep} />
               <button
                 type="button"
-                className={`${styles.breadcrumbNode} ${viewStep === 'subjects' ? styles.breadcrumbNodeActive : ''}`}
+                className={styles.breadcrumbNode}
                 onClick={() => {
                   setSelectedTopicId(0);
+                  setSelectedCourseModule('');
                   setSearch('');
                 }}
               >
-                <FolderOpen size={14} />
-                <span>{browseAllSubjects && selectedYear === 'all' ? 'All Subjects' : activeYearObj.label}</span>
+                <span>{activeYearObj.label}</span>
               </button>
             </>
           )}
@@ -570,21 +636,52 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
           {activeSubject && (
             <>
               <ChevronRight size={14} className={styles.breadcrumbSep} />
+              <button
+                type="button"
+                className={`${styles.breadcrumbNode} ${viewStep === 'modules' ? styles.breadcrumbNodeActive : ''}`}
+                onClick={() => {
+                  setSelectedCourseModule('');
+                  setSearch('');
+                }}
+              >
+                <FolderOpen size={14} />
+                <span>{activeSubject.title}</span>
+              </button>
+            </>
+          )}
+
+          {selectedCourseModule && viewStep === 'lectures' && (
+            <>
+              <ChevronRight size={14} className={styles.breadcrumbSep} />
               <span className={`${styles.breadcrumbNode} ${styles.breadcrumbNodeActive}`}>
                 <Layers size={14} />
-                <span>{activeSubject.title}</span>
+                <span>{selectedCourseModule === '__ALL__' ? 'All Lectures' : selectedCourseModule}</span>
               </span>
             </>
           )}
         </div>
 
         <div className={styles.breadcrumbActions}>
-          {viewStep === 'topics' && selectedTopicId > 0 && (
+          {viewStep === 'lectures' && selectedTopicId > 0 && (
+            <button
+              type="button"
+              className={styles.breadcrumbBackBtn}
+              onClick={() => {
+                setSelectedCourseModule('');
+                setSearch('');
+              }}
+            >
+              <ArrowLeft size={14} />
+              <span>Back to Courses</span>
+            </button>
+          )}
+          {(viewStep === 'modules' || (viewStep === 'lectures' && hasSearch)) && (
             <button
               type="button"
               className={styles.breadcrumbBackBtn}
               onClick={() => {
                 setSelectedTopicId(0);
+                setSelectedCourseModule('');
                 setSearch('');
               }}
             >
@@ -592,125 +689,25 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
               <span>Back to Subjects</span>
             </button>
           )}
-          {viewStep === 'subjects' && (
-            <button
-              type="button"
-              className={styles.breadcrumbBackBtn}
-              onClick={() => {
-                setSelectedYear('all');
-                setBrowseAllSubjects(false);
-              }}
-            >
-              <ArrowLeft size={14} />
-              <span>Back to Courses</span>
-            </button>
-          )}
         </div>
       </div>
 
-      {/* STEP 1: Course Cards Grid */}
-      {viewStep === 'courses' && (
-        <div className={styles.stepSection}>
-          <div className={styles.stepToolbar}>
-            <div>
-              <h3 className={styles.stepHeading}>Step 1 · Select Your Course</h3>
-              <p className={styles.stepSub}>Choose a medical year to view its subjects, numbered topics, video lectures &amp; topic MCQs</p>
-            </div>
-            <div className={styles.searchBox}>
-              <input
-                type="text"
-                placeholder="Search any topic or lecture..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className={styles.searchInput}
-              />
-              {search ? (
-                <button type="button" className={styles.clearSearch} onClick={() => setSearch('')}>
-                  <X size={13} />
-                </button>
-              ) : (
-                <Search size={15} className={styles.searchIcon} />
-              )}
-            </div>
-          </div>
-
-          <div className={styles.courseCardsGrid}>
-            {YEAR_FILTERS.filter((y) => y.id !== 'all').map((course) => {
-              const count = getSubjectsForCourse(course, topics).length;
-              return (
-                <button
-                  type="button"
-                  key={course.id}
-                  className={styles.courseCard}
-                  onClick={() => {
-                    setSelectedYear(course.id);
-                    setSelectedTopicId(0);
-                    setBrowseAllSubjects(false);
-                  }}
-                >
-                  <div className={styles.courseCardTop}>
-                    <span className={styles.courseIconBox}>
-                      <GraduationCap size={18} />
-                    </span>
-                    <span className={styles.courseCountBadge}>
-                      {count} {count === 1 ? 'Subject' : 'Subjects'}
-                    </span>
-                  </div>
-                  <div className={styles.courseCardTitle}>{course.label}</div>
-                  {course.phase && <div className={styles.courseCardPhase}>{course.phase}</div>}
-                  {course.subjectsText && (
-                    <div className={styles.courseCardSubjects}>{course.subjectsText}</div>
-                  )}
-                  <div className={styles.courseCardFooter}>
-                    <span>View Subjects</span>
-                    <ChevronRight size={15} />
-                  </div>
-                </button>
-              );
-            })}
-
-            {topics.length > 0 && (
-              <button
-                type="button"
-                className={`${styles.courseCard} ${styles.courseCardAll}`}
-                onClick={() => {
-                  setSelectedYear('all');
-                  setSelectedTopicId(0);
-                  setBrowseAllSubjects(true);
-                }}
-              >
-                <div className={styles.courseCardTop}>
-                  <span className={styles.courseIconBox}>
-                    <Layers size={18} />
-                  </span>
-                  <span className={styles.courseCountBadge}>{topics.length} Subjects</span>
-                </div>
-                <div className={styles.courseCardTitle}>All Subjects Directory</div>
-                <div className={styles.courseCardPhase}>Browse every subject folder across all years</div>
-                <div className={styles.courseCardFooter}>
-                  <span>Browse All</span>
-                  <ChevronRight size={15} />
-                </div>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* STEP 2: Subjects Grid for Selected Course */}
+      {/* STEP 1: Academic Years & Subjects Grid (ZERO videos or thumbnails loaded) */}
       {viewStep === 'subjects' && (
         <div className={styles.stepSection}>
           <div className={styles.stepToolbar}>
             <div>
               <h3 className={styles.stepHeading}>
-                Step 2 · {browseAllSubjects && selectedYear === 'all' ? 'All Subjects' : `${activeYearObj.label} Subjects`} ({visibleTopics.length})
+                Step 1 · {selectedYear === 'all' ? 'All Subjects' : `${activeYearObj.label} Subjects`} ({visibleTopics.length})
               </h3>
-              <p className={styles.stepSub}>Select a subject to view numbered topics, video lectures &amp; related MCQs</p>
+              <p className={styles.stepSub}>
+                Select a subject to view its courses &amp; faculty modules — zero videos loaded until you open a lecture
+              </p>
             </div>
             <div className={styles.searchBox}>
               <input
                 type="text"
-                placeholder="Search any topic or lecture..."
+                placeholder="Search any lecture or topic..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={styles.searchInput}
@@ -728,7 +725,7 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
           {visibleTopics.length === 0 ? (
             <div className={styles.emptyState}>
               <FolderOpen size={32} />
-              <p>No subjects found for this course yet.</p>
+              <p>No subjects found for this academic year yet.</p>
             </div>
           ) : (
             <div className={styles.subjectsGrid}>
@@ -737,17 +734,20 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   type="button"
                   key={subj.id}
                   className={styles.subjectCard}
-                  onClick={() => setSelectedTopicId(subj.id)}
+                  onClick={() => {
+                    setSelectedTopicId(subj.id);
+                    setSelectedCourseModule('');
+                  }}
                 >
                   <div className={styles.subjectCardHeader}>
                     <span className={styles.subjectIndexBadge}>#{idx + 1}</span>
                     {subj.count > 0 && (
-                      <span className={styles.subjectCountPill}>{subj.count} Topics</span>
+                      <span className={styles.subjectCountPill}>{subj.count} Items</span>
                     )}
                   </div>
                   <div className={styles.subjectCardTitle}>{subj.title}</div>
                   <div className={styles.subjectCardFooter}>
-                    <span>Open Topics &amp; Videos</span>
+                    <span>View Courses &amp; Modules</span>
                     <ChevronRight size={15} />
                   </div>
                 </button>
@@ -757,8 +757,102 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         </div>
       )}
 
-      {/* STEP 3: Topics List (Left Sidebar + Right Topics/Videos + Related MCQs) */}
-      {viewStep === 'topics' && (
+      {/* STEP 2: Related Courses / Faculty Modules Only (ZERO videos or thumbnails loaded) */}
+      {viewStep === 'modules' && (
+        <div className={styles.stepSection}>
+          <div className={styles.stepToolbar}>
+            <div>
+              <h3 className={styles.stepHeading}>
+                Step 2 · {activeSubject?.title || 'Subject'} — Courses &amp; Modules
+              </h3>
+              <p className={styles.stepSub}>
+                Choose a course or faculty module to view its topic-wise lecture list
+              </p>
+            </div>
+            <div className={styles.searchBox}>
+              <input
+                type="text"
+                placeholder={`Search in ${activeSubject?.title || 'subject'}...`}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={styles.searchInput}
+              />
+              {search ? (
+                <button type="button" className={styles.clearSearch} onClick={() => setSearch('')}>
+                  <X size={13} />
+                </button>
+              ) : (
+                <Search size={15} className={styles.searchIcon} />
+              )}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className={styles.courseCardsGrid}>
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className={styles.skeletonCard} />
+              ))}
+            </div>
+          ) : courseModules.length === 0 ? (
+            <div className={styles.emptyState}>
+              <Layers size={32} />
+              <p>No courses or lectures found in this subject yet.</p>
+            </div>
+          ) : (
+            <div className={styles.courseCardsGrid}>
+              {courseModules.map((mod) => (
+                <button
+                  type="button"
+                  key={mod.name}
+                  className={styles.courseCard}
+                  onClick={() => setSelectedCourseModule(mod.name)}
+                >
+                  <div className={styles.courseCardTop}>
+                    <span className={styles.courseIconBox}>
+                      <Layers size={18} />
+                    </span>
+                    <span className={styles.courseCountBadge}>
+                      {mod.total} {mod.total === 1 ? 'Item' : 'Items'}
+                    </span>
+                  </div>
+                  <div className={styles.courseCardTitle}>{mod.name}</div>
+                  <div className={styles.courseCardPhase}>
+                    {mod.videos > 0 ? `${mod.videos} Video Lectures` : ''}{mod.videos > 0 && mod.notes > 0 ? ' · ' : ''}{mod.notes > 0 ? `${mod.notes} Notes / PDFs` : ''}
+                  </div>
+                  <div className={styles.courseCardFooter}>
+                    <span>Open Topic List</span>
+                    <ChevronRight size={15} />
+                  </div>
+                </button>
+              ))}
+
+              {courseModules.length > 1 && (
+                <button
+                  type="button"
+                  className={`${styles.courseCard} ${styles.courseCardAll}`}
+                  onClick={() => setSelectedCourseModule('__ALL__')}
+                >
+                  <div className={styles.courseCardTop}>
+                    <span className={styles.courseIconBox}>
+                      <FolderOpen size={18} />
+                    </span>
+                    <span className={styles.courseCountBadge}>{parsedEntries.length} Total</span>
+                  </div>
+                  <div className={styles.courseCardTitle}>All {activeSubject?.title} Lectures</div>
+                  <div className={styles.courseCardPhase}>View complete topic-wise list across all modules</div>
+                  <div className={styles.courseCardFooter}>
+                    <span>View All Topics</span>
+                    <ChevronRight size={15} />
+                  </div>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STEP 3: Lightweight Text-Only Topic-Wise Lecture List (NO videos, thumbnails, or iframes) */}
+      {viewStep === 'lectures' && (
       <div className={styles.workspaceLayout}>
         {topics.length > 0 && (
           <aside className={styles.topicsSidebar}>
@@ -771,7 +865,10 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
               <button
                 type="button"
                 className={`${styles.topicRowBtn} ${selectedTopicId === 0 ? styles.topicRowBtnActive : ''}`}
-                onClick={() => setSelectedTopicId(0)}
+                onClick={() => {
+                  setSelectedTopicId(0);
+                  setSelectedCourseModule('');
+                }}
               >
                 <span className={styles.topicRowLabel}>All Subjects</span>
                 <span className={styles.topicRowBadge}>{visibleTopics.length}</span>
@@ -781,7 +878,10 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                   type="button"
                   key={t.id}
                   className={`${styles.topicRowBtn} ${selectedTopicId === t.id ? styles.topicRowBtnActive : ''}`}
-                  onClick={() => setSelectedTopicId(t.id)}
+                  onClick={() => {
+                    setSelectedTopicId(t.id);
+                    setSelectedCourseModule('');
+                  }}
                 >
                   <span className={styles.topicRowLabel}>{t.title}</span>
                   {t.count > 0 && <span className={styles.topicRowBadge}>{t.count}</span>}
@@ -913,16 +1013,17 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
         </div>
       )}
 
-      {/* Media Cards (Topics with Topic No. + Topic Name) */}
+      {/* Lightweight Text-Only Lecture List (ZERO video thumbnails, iframes, or <video> tags) */}
       {!loading && displayItems.length > 0 && (
         <>
-          <div className={styles.grid}>
-            {visibleDisplayItems.map(({ item, parsed, status }) => {
+          <div className={styles.lectureList}>
+            {visibleDisplayItems.map(({ item, parsed, moduleName, status }) => {
               const subjectLabel = activeSubject?.title || item.topicTitle || '';
-              const openProPlayer = () => {
+              const openStudyWorkspace = () => {
                 const params = new URLSearchParams();
                 if (parsed.topicName) params.set('title', parsed.topicName);
                 if (subjectLabel) params.set('subject', subjectLabel);
+                if (moduleName) params.set('module', moduleName);
                 if (channel && channel !== 'default') params.set('channel', channel);
                 navigate(`/library/watch/tg-${encodeURIComponent(item.id)}?${params.toString()}`, {
                   state: {
@@ -931,187 +1032,109 @@ export default function TelegramMediaSection({ compact = false, initialLimit = 3
                       title: parsed.topicName || item.title || 'Lecture Video',
                       description: item.caption || '',
                       resourceType: 'video',
-                      provider: groupTitle || 'Medical Learning Library',
+                      provider: moduleName || groupTitle || 'Medical Learning Library',
                       subjectName: subjectLabel,
+                      duration: item.duration ? formatDuration(item.duration) : '',
+                      fileSize: item.size ? formatBytes(item.size) : '',
                       sourceUrl: `telegram://${channel}/${item.id}`,
                     },
+                    attachedNotes: subjectAttachedNotes,
                   },
                 });
               };
+              const isVideo = item.type === 'video';
+              const hasNotesBadge = item.type === 'pdf' || item.type === 'note' || item.type === 'document' || subjectAttachedNotes.length > 0;
               return (
-              <div
-                key={item.id}
-                className={styles.card}
-                onClick={() => {
-                  if (item.type === 'video') {
-                    openProPlayer();
-                  } else {
-                    setPlaybackRate(1);
-                    setActiveMedia(item);
-                  }
-                }}
-              >
-                <div className={styles.thumbWrap}>
-                  {item.type === 'video' ? (
-                    <>
-                      {item.hasThumb ? (
-                        <img
-                          src={thumbUrl(item.id)}
-                          alt={item.title}
-                          className={styles.thumbImg}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      ) : (
-                        <div className={styles.videoPlaceholder}>
-                          <Film size={32} />
-                        </div>
-                      )}
-                      <div className={styles.playOverlay}>
-                        <div className={styles.playCircle}>
-                          <Play size={20} fill="currentColor" />
-                        </div>
+                <div
+                  key={item.id}
+                  className={styles.lectureRow}
+                  onClick={() => {
+                    if (isVideo) {
+                      openStudyWorkspace();
+                    } else {
+                      setPlaybackRate(1);
+                      setActiveMedia(item);
+                    }
+                  }}
+                >
+                  <div className={styles.lectureRowLeft}>
+                    <span className={styles.lectureNumBadge}>#{parsed.topicNo}</span>
+                    <div className={styles.lectureRowInfo}>
+                      <div className={styles.lectureRowTitle}>
+                        <HighlightedTitle text={parsed.topicName} query={debouncedSearch} />
                       </div>
-                      {item.topicTitle && (
-                        <span className={styles.thumbSubjectChip}>{item.topicTitle}</span>
-                      )}
-                      {item.duration > 0 && (
-                        <span className={styles.durationBadge}>
-                          {formatDuration(item.duration)}
+                      <div className={styles.lectureRowMeta}>
+                        {subjectLabel && <span>{subjectLabel}</span>}
+                        {moduleName && <span>· {moduleName}</span>}
+                        {item.duration > 0 && (
+                          <span>
+                            <Clock size={12} /> {formatDuration(item.duration)}
+                          </span>
+                        )}
+                        {item.size > 0 && (
+                          <span>
+                            <HardDrive size={12} /> {formatBytes(item.size)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.lectureRowRight}>
+                    <div className={styles.lectureBadges}>
+                      {isVideo && <span className={styles.badgeMcq}>MCQs</span>}
+                      {hasNotesBadge && <span className={styles.badgeNotes}>Notes/PDF</span>}
+                      {status === 'completed' && (
+                        <span className={styles.statusDoneBadge}>
+                          <CheckCircle2 size={11} /> Done
                         </span>
                       )}
-                    </>
-                  ) : item.type === 'image' ? (
-                    <>
-                      <img
-                        src={thumbUrl(item.id)}
-                        alt={item.title}
-                        className={styles.thumbImg}
-                        loading="lazy"
+                      {status === 'in_progress' && (
+                        <span className={styles.statusProgressBadge}>In Progress</span>
+                      )}
+                    </div>
+
+                    <div className={styles.lectureRowActions} onClick={(e) => e.stopPropagation()}>
+                      <BookmarkButton
+                        item={{
+                          content_type: isVideo ? 'video' : 'study_note',
+                          content_id: String(item.id || item.messageId || item.title),
+                          title: parsed.topicName || item.title || 'Study Resource',
+                          description: item.caption || item.fullText || '',
+                          subject: subjectLabel || groupTitle || 'Videos & Notes',
+                          topic: moduleName || (isVideo ? 'Lecture Video' : 'Study Note'),
+                          target_route: '/telegram-media',
+                          metadata: { mediaId: item.id, type: item.type },
+                        }}
                       />
-                      <span className={styles.durationBadge}>{item.ext || 'PHOTO'}</span>
-                    </>
-                  ) : item.type === 'note' ? (
-                    <div className={styles.notePlaceholder}>
-                      <BookOpen size={24} />
-                      <span className={styles.noteBadge}>NOTE</span>
-                      <p className={styles.noteSnippet}>{item.fullText || item.title}</p>
-                    </div>
-                  ) : (
-                    <div className={styles.pdfPlaceholder}>
-                      <FileText size={34} />
-                      <span className={item.type === 'pdf' ? styles.pdfStampRed : styles.pdfBadge}>
-                        {item.ext || (item.type === 'pdf' ? 'PDF' : 'FILE')}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className={styles.cardBody}>
-                  <div className={styles.topicHeaderLine}>
-                    <span className={styles.topicNoBadge}>Topic {parsed.topicNo}</span>
-                    {subjectLabel && <span className={styles.topicSubjectLabel}>{subjectLabel}</span>}
-                    {status === 'completed' && (
-                      <span className={styles.statusDoneBadge}>
-                        <CheckCircle2 size={11} /> Done
-                      </span>
-                    )}
-                    {status === 'in_progress' && (
-                      <span className={styles.statusProgressBadge}>In Progress</span>
-                    )}
-                  </div>
-                  <h3 className={styles.cardTitle}>
-                    <HighlightedTitle text={parsed.topicName} query={debouncedSearch} />
-                  </h3>
-                  {item.caption && item.caption !== item.title && (
-                    <p className={styles.cardCaption}>{item.caption}</p>
-                  )}
-
-                  <div className={styles.cardRelatedRow}>
-                    <span className={styles.relatedTag}>Topic MCQs Included</span>
-                    <span className={styles.relatedTag}>Video &amp; Notes</span>
-                  </div>
-
-                  <div className={styles.cardMeta}>
-                    {item.size > 0 && (
-                      <span>
-                        <HardDrive size={12} /> {formatBytes(item.size)}
-                      </span>
-                    )}
-                    {item.date && (
-                      <span>
-                        <Clock size={12} /> {formatDate(item.date)}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className={styles.cardActions}>
-                    <BookmarkButton
-                      item={{
-                        content_type: item.type === 'video' ? 'video' : 'study_note',
-                        content_id: String(item.id || item.messageId || item.title),
-                        title: item.title || 'Study Resource',
-                        description: item.caption || item.fullText || '',
-                        subject: item.topicTitle || groupTitle || 'Videos & Notes',
-                        topic: item.ext || (item.type === 'video' ? 'Lecture Video' : 'Study Note'),
-                        target_route: '/telegram-media',
-                        metadata: { mediaId: item.id, type: item.type },
-                      }}
-                    />
-                    {item.type === 'video' ? (
                       <button
                         type="button"
-                        className={styles.watchBtn}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openProPlayer();
+                        className={styles.lectureOpenBtn}
+                        onClick={() => {
+                          if (isVideo) {
+                            openStudyWorkspace();
+                          } else {
+                            setPlaybackRate(1);
+                            setActiveMedia(item);
+                          }
                         }}
                       >
-                        <Play size={14} /> <span>Watch &amp; Practice MCQs</span>
+                        {isVideo ? <Play size={13} /> : <FileText size={13} />}
+                        <span>{isVideo ? 'Study Lecture' : item.type === 'note' ? 'Read Note' : 'Open PDF'}</span>
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.watchBtn}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPlaybackRate(1);
-                          setActiveMedia(item);
-                        }}
-                      >
-                        {item.type === 'note' ? (
-                          <>
-                            <BookOpen size={14} /> <span>Read Note</span>
-                          </>
-                        ) : item.type === 'image' ? (
-                          <>
-                            <BookOpen size={14} /> <span>View Image</span>
-                          </>
-                        ) : item.type === 'pdf' ? (
-                          <>
-                            <BookOpen size={14} /> <span>Open PDF</span>
-                          </>
-                        ) : (
-                          <>
-                            <BookOpen size={14} /> <span>Open {item.ext || 'File'}</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                    {item.type !== 'video' && item.type !== 'note' && (
-                      <a
-                        href={streamUrl(item.id, true)}
-                        download={item.fileName || undefined}
-                        className={styles.downloadIconBtn}
-                        title={`Download ${item.ext || 'File'}`}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Download size={15} />
-                      </a>
-                    )}
+                      {!isVideo && item.type !== 'note' && (
+                        <a
+                          href={streamUrl(item.id, true)}
+                          download={item.fileName || undefined}
+                          className={styles.downloadIconBtn}
+                          title={`Download ${item.ext || 'File'}`}
+                        >
+                          <Download size={14} />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
               );
             })}
           </div>
