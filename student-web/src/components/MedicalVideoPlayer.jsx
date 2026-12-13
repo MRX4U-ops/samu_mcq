@@ -6,22 +6,19 @@ import {
   Settings, Check, Wifi, WifiOff, Leaf
 } from 'lucide-react';
 import {
-  RESOLUTION_PROFILES,
   estimateMbPerHourFromLevel,
   formatDataEstimate,
-  pickSmartTelegramQuality,
   getNetworkSnapshot,
 } from '../utils/videoDataEstimator';
 import styles from './MedicalVideoPlayer.module.css';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
-const QUALITY_STORAGE_KEY = 'samu_video_quality';
 const DATA_SAVER_KEY = 'samu_data_saver';
 const LOCAL_PROGRESS_PREFIX = 'samu_video_progress_';
 
 function getProgressStorageKey(src) {
   if (!src) return '';
-  const cleaned = String(src).replace(/([?&])token=[^&]+/i, '$1').replace(/[?&]$/, '');
+  const cleaned = String(src).replace(/([?&])(token|_r)=[^&]+/gi, '$1').replace(/[?&]$/, '');
   return LOCAL_PROGRESS_PREFIX + cleaned.slice(-120);
 }
 
@@ -55,15 +52,10 @@ function writeLocalProgress(src, pos, dur) {
   }
 }
 
-function buildStreamSrc(baseSrc, quality, startSec) {
-  if (!baseSrc) return '';
-  if (!/\/api\/telegram\/stream\//i.test(baseSrc)) return baseSrc;
+function appendRecoveryParam(baseSrc, nonce) {
+  if (!baseSrc || !nonce) return baseSrc || '';
   const sep = baseSrc.includes('?') ? '&' : '?';
-  let url = `${baseSrc}${sep}quality=${encodeURIComponent(quality || 'original')}`;
-  if (quality && quality !== 'original' && startSec > 0) {
-    url += `&start=${Math.floor(startSec)}`;
-  }
-  return url;
+  return `${baseSrc}${sep}_r=${nonce}`;
 }
 
 function formatTime(sec) {
@@ -91,6 +83,7 @@ export default function MedicalVideoPlayer({
   const resumedRef = useRef(false);
   const retryCountRef = useRef(0);
   const retryTimerRef = useRef(null);
+  const stallTimerRef = useRef(null);
   const lastTapRef = useRef({ time: 0, x: 0 });
   const touchStartRef = useRef(null);
 
@@ -118,24 +111,14 @@ export default function MedicalVideoPlayer({
     }
   });
 
-  const [selectedQuality, setSelectedQuality] = useState(() => {
-    try {
-      return localStorage.getItem(QUALITY_STORAGE_KEY) || 'auto';
-    } catch {
-      return 'auto';
-    }
-  });
-
-  const [streamStartOffset, setStreamStartOffset] = useState(0);
   const [qualityMenuOpen, setQualityMenuOpen] = useState(false);
   const [subtitlesOn, setSubtitlesOn] = useState(Boolean(subtitleUrl));
-  const [retryKey, setRetryKey] = useState(0);
+  const [recoveryNonce, setRecoveryNonce] = useState(0);
   const [hoverSeek, setHoverSeek] = useState(null);
   const [gestureHud, setGestureHud] = useState(null);
   const gestureTimerRef = useRef(null);
   const pendingSeekRef = useRef(null);
   const shouldAutoPlayRef = useRef(false);
-  const knownDurationRef = useRef(0);
 
   const effectiveResumePos = useMemo(() => {
     if (initialPosition > 5) return initialPosition;
@@ -146,22 +129,10 @@ export default function MedicalVideoPlayer({
     return 0;
   }, [src, initialPosition]);
 
-  const isTelegramStream = useMemo(() => /\/api\/telegram\/stream\//i.test(src || ''), [src]);
   const isHlsSource = useMemo(() => /\.m3u8(\?|$)/i.test(src || ''), [src]);
 
-  const resolvedTelegramQuality = useMemo(() => {
-    if (!isTelegramStream) return selectedQuality;
-    if (selectedQuality === 'auto') return pickSmartTelegramQuality(dataSaver);
-    if (dataSaver && (selectedQuality === 'original' || selectedQuality === '1024' || selectedQuality === '720')) {
-      return '480';
-    }
-    return selectedQuality;
-  }, [isTelegramStream, selectedQuality, dataSaver]);
-
-  const effectiveSrc = useMemo(
-    () => (isTelegramStream ? buildStreamSrc(src, resolvedTelegramQuality, streamStartOffset) : src),
-    [src, isTelegramStream, resolvedTelegramQuality, streamStartOffset]
-  );
+  // Always use verified Original HTTP 206 stream for single-file sources (never broken transcoded URLs)
+  const effectiveSrc = useMemo(() => appendRecoveryParam(src, recoveryNonce), [src, recoveryNonce]);
 
   const remainingSeconds = useMemo(
     () => Math.max(0, (duration || 0) - (currentTime || 0)),
@@ -174,13 +145,23 @@ export default function MedicalVideoPlayer({
     gestureTimerRef.current = setTimeout(() => setGestureHud(null), 750);
   }, []);
 
+  const clearTimers = useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (stallTimerRef.current) {
+      clearTimeout(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+  }, []);
+
   const emitProgress = useCallback(
     (force = false) => {
       const v = videoRef.current;
       if (!v) return;
-      const isTranscoded = isTelegramStream && resolvedTelegramQuality !== 'original';
-      const pos = (isTranscoded ? streamStartOffset : 0) + (v.currentTime || 0);
-      const dur = Math.max(knownDurationRef.current, v.duration || 0);
+      const pos = v.currentTime || 0;
+      const dur = v.duration || 0;
       const delta = Math.max(0, pos - lastSavedPosRef.current);
       if (!force && Math.abs(pos - lastSavedPosRef.current) < 5) return;
       lastSavedPosRef.current = pos;
@@ -193,25 +174,56 @@ export default function MedicalVideoPlayer({
         });
       }
     },
-    [onProgress, src, isTelegramStream, resolvedTelegramQuality, streamStartOffset]
+    [onProgress, src]
+  );
+
+  const triggerSilentRecovery = useCallback(
+    (reason = 'Stream interrupted') => {
+      const v = videoRef.current;
+      const attempt = retryCountRef.current + 1;
+      if (attempt > 3) {
+        clearTimers();
+        setLoading(false);
+        setNetworkBanner('');
+        setError('Video stream could not be loaded after 3 automatic retries. Please check your connection and tap Retry.');
+        return false;
+      }
+
+      if (v) {
+        const pos = v.currentTime || currentTime;
+        if (pos > 0.5) pendingSeekRef.current = pos;
+        shouldAutoPlayRef.current = !v.paused || playing;
+      }
+
+      retryCountRef.current = attempt;
+      const delayMs = 1000 * Math.pow(2, attempt - 1); // 1s, 2s, 4s
+      setNetworkBanner(`${reason} — reconnecting (${attempt}/3)...`);
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = setTimeout(() => {
+        setRecoveryNonce((n) => n + 1);
+      }, delayMs);
+      return true;
+    },
+    [clearTimers, currentTime, playing]
   );
 
   useEffect(() => {
-    setStreamStartOffset(0);
     pendingSeekRef.current = null;
     resumedRef.current = false;
-    knownDurationRef.current = 0;
     retryCountRef.current = 0;
+    setRecoveryNonce(0);
     setNetworkBanner('');
+    setError('');
   }, [src]);
 
   useEffect(() => {
-    const onOffline = () => setNetworkBanner('You are offline — playback will resume when connection returns.');
+    const onOffline = () => setNetworkBanner('Connection lost — waiting to resume...');
     const onOnline = () => {
       setNetworkBanner('');
       if (error) {
+        retryCountRef.current = 0;
         setError('');
-        setRetryKey((k) => k + 1);
+        setRecoveryNonce((n) => n + 1);
       }
     };
     window.addEventListener('offline', onOffline);
@@ -222,6 +234,7 @@ export default function MedicalVideoPlayer({
     };
   }, [error]);
 
+  // Attach MP4 (HTTP 206) or HLS (.m3u8) source cleanly
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !effectiveSrc) {
@@ -235,11 +248,6 @@ export default function MedicalVideoPlayer({
     setQualities([]);
     setActiveQuality(-1);
 
-    if (retryTimerRef.current) {
-      clearTimeout(retryTimerRef.current);
-      retryTimerRef.current = null;
-    }
-
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
@@ -252,8 +260,8 @@ export default function MedicalVideoPlayer({
         lowLatencyMode: false,
         startLevel: -1,
         capLevelToPlayerSize: true,
-        maxBufferLength: dataSaver ? 20 : 40,
-        maxMaxBufferLength: dataSaver ? 40 : 80,
+        maxBufferLength: dataSaver ? 18 : 40,
+        maxMaxBufferLength: dataSaver ? 30 : 80,
         abrEwmaDefaultEstimate: net.downlink > 0 ? net.downlink * 1_000_000 : 1_200_000,
       });
       hlsRef.current = hls;
@@ -282,25 +290,19 @@ export default function MedicalVideoPlayer({
 
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (!data?.fatal) return;
-        const attempt = retryCountRef.current + 1;
-        if (attempt <= 3) {
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && retryCountRef.current < 3) {
+          const attempt = retryCountRef.current + 1;
           retryCountRef.current = attempt;
-          const delayMs = 1000 * Math.pow(2, attempt - 1);
-          setNetworkBanner(`Stream interrupted — reconnecting (${attempt}/3)...`);
-          retryTimerRef.current = setTimeout(() => {
-            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-              hls.startLoad();
-            } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-              hls.recoverMediaError();
-            } else {
-              setRetryKey((k) => k + 1);
-            }
-          }, delayMs);
+          setNetworkBanner(`Reconnecting stream (${attempt}/3)...`);
+          retryTimerRef.current = setTimeout(() => hls.startLoad(), 1000 * Math.pow(2, attempt - 1));
           return;
         }
-        setLoading(false);
-        setNetworkBanner('');
-        setError('Unable to stream HLS video. Please check your connection and retry.');
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && retryCountRef.current < 3) {
+          retryCountRef.current += 1;
+          hls.recoverMediaError();
+          return;
+        }
+        triggerSilentRecovery('HLS stream interrupted');
       });
     } else {
       video.src = effectiveSrc;
@@ -309,13 +311,13 @@ export default function MedicalVideoPlayer({
     }
 
     return () => {
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      clearTimers();
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
     };
-  }, [effectiveSrc, isHlsSource, retryKey, dataSaver]);
+  }, [effectiveSrc, isHlsSource, dataSaver, clearTimers]);
 
   useEffect(() => {
     const hls = hlsRef.current;
@@ -361,17 +363,10 @@ export default function MedicalVideoPlayer({
     (delta) => {
       const v = videoRef.current;
       if (!v) return;
-      const isTranscoded = isTelegramStream && resolvedTelegramQuality !== 'original';
-      if (isTranscoded) {
-        const target = Math.max(0, Math.min(knownDurationRef.current || Infinity, streamStartOffset + (v.currentTime || 0) + delta));
-        shouldAutoPlayRef.current = !v.paused;
-        setStreamStartOffset(Math.floor(target));
-      } else {
-        v.currentTime = Math.max(0, Math.min(v.duration || 0, (v.currentTime || 0) + delta));
-      }
+      v.currentTime = Math.max(0, Math.min(v.duration || 0, (v.currentTime || 0) + delta));
       showHud(delta > 0 ? `+${delta}s` : `${delta}s`, delta > 0 ? 'right' : 'left');
     },
-    [isTelegramStream, resolvedTelegramQuality, streamStartOffset, showHud]
+    [showHud]
   );
 
   const handleSpeedChange = useCallback((val) => {
@@ -392,34 +387,13 @@ export default function MedicalVideoPlayer({
     setQualityMenuOpen(false);
   };
 
-  const handleResolutionSelect = (qualityId) => {
-    setQualityMenuOpen(false);
-    if (qualityId === selectedQuality) return;
-    const v = videoRef.current;
-    const isCurrentlyTranscoded = isTelegramStream && resolvedTelegramQuality !== 'original';
-    const currentPos = v ? (isCurrentlyTranscoded ? streamStartOffset : 0) + (v.currentTime || 0) : 0;
-    shouldAutoPlayRef.current = Boolean(v && !v.paused);
-    try {
-      localStorage.setItem(QUALITY_STORAGE_KEY, qualityId);
-    } catch {}
-    const nextResolved = qualityId === 'auto' ? pickSmartTelegramQuality(dataSaver) : qualityId;
-    if (nextResolved === 'original') {
-      pendingSeekRef.current = currentPos;
-      setStreamStartOffset(0);
-    } else {
-      pendingSeekRef.current = null;
-      setStreamStartOffset(Math.floor(currentPos));
-    }
-    setSelectedQuality(qualityId);
-  };
-
   const toggleDataSaver = () => {
     setDataSaver((prev) => {
       const next = !prev;
       try {
         localStorage.setItem(DATA_SAVER_KEY, next ? '1' : '0');
       } catch {}
-      showHud(next ? 'Data Saver ON (≤480p)' : 'Data Saver OFF', 'center');
+      showHud(next ? 'Data Saver ON (Buffer Throttled)' : 'Data Saver OFF', 'center');
       return next;
     });
   };
@@ -596,17 +570,24 @@ export default function MedicalVideoPlayer({
     }
   };
 
+  const scheduleStallRecovery = () => {
+    if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
+    stallTimerRef.current = setTimeout(() => {
+      const v = videoRef.current;
+      if (v && !v.paused && v.readyState < 3) {
+        triggerSilentRecovery('Stream stalled');
+      }
+    }, 7500);
+  };
+
   const activeQualityLabel = useMemo(() => {
     if (qualities.length > 0) {
       return activeQuality === -1
         ? (dataSaver ? 'Auto (Saver)' : 'Auto')
         : (qualities.find((q) => q.idx === activeQuality)?.label || 'Auto');
     }
-    if (selectedQuality === 'auto') {
-      return `Auto (${resolvedTelegramQuality === 'original' ? 'HD' : `${resolvedTelegramQuality}p`})`;
-    }
-    return RESOLUTION_PROFILES.find((q) => q.id === selectedQuality)?.label || 'Original';
-  }, [qualities, activeQuality, dataSaver, selectedQuality, resolvedTelegramQuality]);
+    return dataSaver ? 'Original (Saver)' : 'Original';
+  }, [qualities, activeQuality, dataSaver]);
 
   return (
     <div
@@ -625,47 +606,55 @@ export default function MedicalVideoPlayer({
         preload="metadata"
         onClick={togglePlay}
         onLoadStart={() => setLoading(true)}
-        onCanPlay={() => setLoading(false)}
-        onWaiting={() => setLoading(true)}
+        onCanPlay={() => {
+          setLoading(false);
+          if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
+        }}
+        onWaiting={() => {
+          setLoading(true);
+          scheduleStallRecovery();
+        }}
+        onStalled={() => {
+          scheduleStallRecovery();
+        }}
+        onSuspend={() => {
+          if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
+        }}
         onPlaying={() => {
           setLoading(false);
           setPlaying(true);
           setNetworkBanner('');
+          retryCountRef.current = 0;
+          if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
           if (hlsRef.current) {
             try { hlsRef.current.startLoad(); } catch {}
           }
         }}
         onPause={() => {
           setPlaying(false);
+          if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
           emitProgress(true);
         }}
         onEnded={() => {
           setPlaying(false);
+          if (stallTimerRef.current) clearTimeout(stallTimerRef.current);
           emitProgress(true);
         }}
         onLoadedMetadata={(e) => {
           const v = e.currentTarget;
-          const isTranscoded = isTelegramStream && resolvedTelegramQuality !== 'original';
           if (Number.isFinite(v.duration) && v.duration > 0) {
-            const candidate = isTranscoded ? streamStartOffset + v.duration : v.duration;
-            if (!isTranscoded || candidate > knownDurationRef.current) {
-              knownDurationRef.current = candidate;
-            }
-            setDuration(Math.max(knownDurationRef.current, candidate));
+            setDuration(v.duration);
           }
           v.playbackRate = speed;
           v.preservesPitch = true;
           setLoading(false);
+          setNetworkBanner('');
           if (pendingSeekRef.current !== null && pendingSeekRef.current > 0) {
             const target = pendingSeekRef.current;
             pendingSeekRef.current = null;
             if (target < (v.duration || Infinity) - 1) v.currentTime = target;
           } else if (!resumedRef.current && effectiveResumePos > 5 && effectiveResumePos < (v.duration || Infinity) - 5) {
-            if (isTranscoded) {
-              setStreamStartOffset(Math.floor(effectiveResumePos));
-            } else {
-              v.currentTime = effectiveResumePos;
-            }
+            v.currentTime = effectiveResumePos;
             resumedRef.current = true;
             showHud(`Resumed at ${formatTime(effectiveResumePos)}`, 'center');
           }
@@ -676,33 +665,15 @@ export default function MedicalVideoPlayer({
         }}
         onDurationChange={(e) => {
           const v = e.currentTarget;
-          const isTranscoded = isTelegramStream && resolvedTelegramQuality !== 'original';
           if (Number.isFinite(v.duration) && v.duration > 0) {
-            const candidate = isTranscoded ? streamStartOffset + v.duration : v.duration;
-            if (!isTranscoded || candidate > knownDurationRef.current) {
-              knownDurationRef.current = candidate;
-            }
-            setDuration(Math.max(knownDurationRef.current, candidate));
+            setDuration(v.duration);
           }
         }}
         onTimeUpdate={(e) => {
-          const isTranscoded = isTelegramStream && resolvedTelegramQuality !== 'original';
-          const t = (isTranscoded ? streamStartOffset : 0) + (e.currentTarget.currentTime || 0);
-          setCurrentTime(t);
-          if (isTranscoded && t > knownDurationRef.current) {
-            knownDurationRef.current = t;
-            setDuration(t);
-          }
+          setCurrentTime(e.currentTarget.currentTime || 0);
         }}
         onError={() => {
-          if (isTelegramStream && resolvedTelegramQuality !== 'original') {
-            try { localStorage.setItem(QUALITY_STORAGE_KEY, 'original'); } catch {}
-            setStreamStartOffset(0);
-            setSelectedQuality('original');
-            return;
-          }
-          setLoading(false);
-          setError('Video source could not be loaded. It may be unavailable or your network interrupted.');
+          triggerSilentRecovery('Stream connection dropped');
         }}
       >
         {subtitleUrl && (
@@ -740,7 +711,9 @@ export default function MedicalVideoPlayer({
       {loading && !error && (
         <div className={styles.centerOverlay} style={{ pointerEvents: 'none' }}>
           <div className={styles.spinner} />
-          <span style={{ fontSize: 13, fontWeight: 600 }}>Loading lecture stream...</span>
+          <span style={{ fontSize: 13, fontWeight: 600 }}>
+            {networkBanner ? 'Reconnecting stream...' : 'Loading lecture stream...'}
+          </span>
         </div>
       )}
 
@@ -754,7 +727,8 @@ export default function MedicalVideoPlayer({
             className={styles.retryBtn}
             onClick={() => {
               retryCountRef.current = 0;
-              setRetryKey((k) => k + 1);
+              setError('');
+              setRecoveryNonce((n) => n + 1);
             }}
           >
             <RefreshCw size={15} /> Retry Playback
@@ -791,10 +765,7 @@ export default function MedicalVideoPlayer({
               onChange={(e) => {
                 const t = Number(e.target.value);
                 setCurrentTime(t);
-                if (isTelegramStream && resolvedTelegramQuality !== 'original') {
-                  shouldAutoPlayRef.current = Boolean(videoRef.current && !videoRef.current.paused);
-                  setStreamStartOffset(Math.floor(t));
-                } else if (videoRef.current) {
+                if (videoRef.current) {
                   videoRef.current.currentTime = t;
                 }
               }}
@@ -863,91 +834,79 @@ export default function MedicalVideoPlayer({
               ))}
             </select>
 
-            {(qualities.length > 0 || isTelegramStream) && (
-              <div className={styles.qualityWrap}>
-                <button
-                  type="button"
-                  className={`${styles.ctrlBtn} ${qualityMenuOpen || dataSaver || selectedQuality !== 'original' ? styles.qualityBtnActive : ''}`}
-                  onClick={() => setQualityMenuOpen((o) => !o)}
-                  aria-label="Video quality"
-                  title="Video quality & MB data saver"
-                >
-                  <Settings size={14} />
-                  <span>{activeQualityLabel}</span>
-                </button>
+            <div className={styles.qualityWrap}>
+              <button
+                type="button"
+                className={`${styles.ctrlBtn} ${qualityMenuOpen || dataSaver ? styles.qualityBtnActive : ''}`}
+                onClick={() => setQualityMenuOpen((o) => !o)}
+                aria-label="Video quality"
+                title="Stream quality & data saver"
+              >
+                <Settings size={14} />
+                <span>{activeQualityLabel}</span>
+              </button>
 
-                {qualityMenuOpen && (
-                  <div className={styles.qualityPanel} role="menu" aria-label="Video quality options">
-                    <div className={styles.qualityHeader}>
-                      <span>Quality &amp; Data</span>
-                      <span className={styles.qualitySub}>MB/hr &amp; remaining</span>
-                    </div>
+              {qualityMenuOpen && (
+                <div className={styles.qualityPanel} role="menu" aria-label="Video quality options">
+                  <div className={styles.qualityHeader}>
+                    <span>Quality &amp; Data</span>
+                    <span className={styles.qualitySub}>
+                      {qualities.length > 0 ? 'HLS Adaptive' : 'HTTP 206 Stream'}
+                    </span>
+                  </div>
 
-                    <button
-                      type="button"
-                      className={`${styles.dataSaverRow} ${dataSaver ? styles.dataSaverRowActive : ''}`}
-                      onClick={toggleDataSaver}
-                    >
-                      <span className={styles.dataSaverLabel}>
-                        <Leaf size={13} /> Data Saver Mode
-                      </span>
-                      <span className={styles.dataSaverState}>{dataSaver ? 'ON (≤480p)' : 'OFF'}</span>
-                    </button>
+                  <button
+                    type="button"
+                    className={`${styles.dataSaverRow} ${dataSaver ? styles.dataSaverRowActive : ''}`}
+                    onClick={toggleDataSaver}
+                  >
+                    <span className={styles.dataSaverLabel}>
+                      <Leaf size={13} /> Data Saver Mode
+                    </span>
+                    <span className={styles.dataSaverState}>{dataSaver ? 'ON' : 'OFF'}</span>
+                  </button>
 
-                    {qualities.length > 0 ? (
-                      <>
+                  {qualities.length > 0 ? (
+                    <>
+                      <button
+                        type="button"
+                        className={`${styles.qualityOption} ${activeQuality === -1 ? styles.qualityOptionActive : ''}`}
+                        onClick={() => handleQualityChange(-1)}
+                      >
+                        <span>Auto (ABR)</span>
+                        <span className={styles.qualityMeta}>
+                          {dataSaver ? '≤480p' : 'Adaptive'} {activeQuality === -1 && <Check size={13} />}
+                        </span>
+                      </button>
+                      {qualities.map((q) => (
                         <button
                           type="button"
-                          className={`${styles.qualityOption} ${activeQuality === -1 ? styles.qualityOptionActive : ''}`}
-                          onClick={() => handleQualityChange(-1)}
+                          key={q.idx}
+                          className={`${styles.qualityOption} ${activeQuality === q.idx ? styles.qualityOptionActive : ''}`}
+                          onClick={() => handleQualityChange(q.idx)}
                         >
-                          <span>Auto (ABR)</span>
+                          <span>{q.label}</span>
                           <span className={styles.qualityMeta}>
-                            {dataSaver ? '≤480p' : 'Adaptive'} {activeQuality === -1 && <Check size={13} />}
+                            <span>{formatDataEstimate(q.mbPerHour, remainingSeconds)}</span>
+                            {activeQuality === q.idx && <Check size={13} />}
                           </span>
                         </button>
-                        {qualities.map((q) => (
-                          <button
-                            type="button"
-                            key={q.idx}
-                            className={`${styles.qualityOption} ${activeQuality === q.idx ? styles.qualityOptionActive : ''}`}
-                            onClick={() => handleQualityChange(q.idx)}
-                          >
-                            <span>{q.label}</span>
-                            <span className={styles.qualityMeta}>
-                              <span>{formatDataEstimate(q.mbPerHour, remainingSeconds)}</span>
-                              {activeQuality === q.idx && <Check size={13} />}
-                            </span>
-                          </button>
-                        ))}
-                      </>
-                    ) : (
-                      RESOLUTION_PROFILES.map((q) => {
-                        const isActive = selectedQuality === q.id;
-                        return (
-                          <button
-                            type="button"
-                            key={q.id}
-                            className={`${styles.qualityOption} ${isActive ? styles.qualityOptionActive : ''}`}
-                            onClick={() => handleResolutionSelect(q.id)}
-                          >
-                            <span>{q.label}</span>
-                            <span className={styles.qualityMeta}>
-                              <span>
-                                {q.isAuto
-                                  ? `Smart (${resolvedTelegramQuality}p)`
-                                  : formatDataEstimate(q.mbPerHour, remainingSeconds)}
-                              </span>
-                              {isActive && <Check size={13} />}
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+                      ))}
+                    </>
+                  ) : (
+                    <div className={styles.qualityOptionActive} style={{ padding: '7px 9px', borderRadius: 8, fontSize: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>Original (Verified)</span>
+                        <Check size={13} />
+                      </div>
+                      <div style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 3 }}>
+                        Single-quality lecture — HTTP 206 byte-range stream for zero cutoff.
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             {subtitleUrl && (
               <button

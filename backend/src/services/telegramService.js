@@ -446,7 +446,7 @@ async function streamMedia(messageId, req, res, channel = 'default') {
       }
 
       const start = parseInt(match[1], 10);
-      const maxChunk = 2 * 1024 * 1024;
+      const maxChunk = 4 * 1024 * 1024;
       const requestedEnd = match[2]
         ? parseInt(match[2], 10)
         : fullRange
@@ -466,6 +466,8 @@ async function streamMedia(messageId, req, res, channel = 'default') {
         'Content-Type': mimeType,
         'Content-Disposition': `${disposition}; filename="${encodeURIComponent(fileName)}"`,
         'Cache-Control': 'public, max-age=3600',
+        'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no',
       });
 
       const alignOffset = Math.floor(start / 4096) * 4096;
@@ -529,9 +531,11 @@ async function streamMedia(messageId, req, res, channel = 'default') {
     if (!outRes.writableEnded) outRes.end();
   };
 
-  // Real-time resolution transcoding when user picks a specific quality (144p..1024p)
+  // Only run real-time ffmpeg transcoding when explicitly opted in via transcode=1;
+  // otherwise always serve rock-solid HTTP 206 byte-range streams so seeking and 1h+ lectures never cut off.
   const requestedQuality = String(req.query.quality || '').replace(/p$/i, '').trim();
-  const preset = isVideoStream ? QUALITY_PRESETS[requestedQuality] : null;
+  const allowTranscode = req.query.transcode === '1';
+  const preset = allowTranscode && isVideoStream ? QUALITY_PRESETS[requestedQuality] : null;
   if (preset && ffmpegPath && activeTranscodes < MAX_CONCURRENT_TRANSCODES) {
     const startSec = Math.max(0, Number(req.query.start) || 0);
     activeTranscodes += 1;
